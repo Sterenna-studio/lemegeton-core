@@ -6,6 +6,7 @@ on:
     paths:
       - 'gallery/**'
       - 'tools/check-gallery.mjs'
+      - 'tools/build-lemegeton-svg.mjs'
       - '.github/workflows/deploy-gallery.yml'
   workflow_dispatch:
 
@@ -52,6 +53,7 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/ | grep -q 'Lemegéton — carnet de création'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/assets/concept-board.webp
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/assets/icon.webp
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton.svg | grep -q 'build-lemegeton-svg'
           curl -fsS https://sterenna.fr/lemegeton/eyes/ | grep -q 'Lemegéton — yeux'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/eyes.js
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/vendor/web-eye-animation.js

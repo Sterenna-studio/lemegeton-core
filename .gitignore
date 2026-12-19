@@ -30,11 +30,13 @@
 !/gallery/index.html
 !/gallery/app.js
 !/gallery/styles.css
+!/gallery/lemegeton.svg
 !/gallery/README.md
 !/gallery/.htaccess
 !/gallery/assets/
 !/gallery/assets/*.webp
 !/tools/check-gallery.mjs
+!/tools/build-lemegeton-svg.mjs
 !/gallery/eyes/
 !/gallery/eyes/*.html
 !/gallery/eyes/*.css

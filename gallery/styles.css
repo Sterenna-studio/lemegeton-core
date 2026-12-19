@@ -54,6 +54,9 @@ h1, h2, p, figure { margin-top: 0; }
 .hero-art { position: relative; width: 100%; max-width: 510px; height: 450px; margin: 0 auto; display: grid; place-items: center; }
 .hero-art::before { content: ""; position: absolute; inset: 8% 7%; border-radius: 48% 52% 42% 58%; background: radial-gradient(ellipse at center, rgba(245,104,216,.10), rgba(232,245,90,.06) 42%, transparent 70%); filter: blur(3px); }
 .hero-art img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 25px 35px rgba(0,0,0,.45)); }
+.hero-art .hero-robot { position: absolute; z-index: 1; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 25px 35px rgba(0,0,0,.45)); }
+.hero-robot svg { display: block; width: 100%; height: 100%; }
+.hero-robot-live:focus-visible { outline: 2px solid var(--acid); outline-offset: 6px; border-radius: 24px; }
 .hero-art figcaption { position: absolute; z-index: 2; right: 4px; bottom: 0; display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 10px; }
 .caption-index { color: var(--pink); font-size: 9px; letter-spacing: .14em; }
 .hero-orbit { position: absolute; border: 1px solid rgba(232,245,90,.18); border-radius: 50%; pointer-events: none; }

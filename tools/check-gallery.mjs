@@ -40,8 +40,22 @@ assert.equal(icon.toString("ascii", 8, 12), "WEBP");
 for (const forbidden of [".glb", ".gltf", ".blend", ".blend1", ".zip", ".png", ".jpg"]) {
   assert.ok(!media.some((file) => file.toLowerCase().endsWith(forbidden)), `Source asset leaked: ${forbidden}`);
 }
-for (const local of ["./styles.css", "./app.js", "./assets/concept-greeting.webp"]) {
+for (const local of ["./styles.css", "./app.js", "./lemegeton.svg"]) {
   assert.ok(html.includes(local), `${local} is not referenced from index.html`);
+}
+// Lemegéton animé : SVG généré par tools/build-lemegeton-svg.mjs, un visage par émotion du canon.
+// Les adresses de la page sont versionnées (Cloudflare garde .js, .css et .svg plusieurs jours).
+const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
+assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
+assert.match(robot, /prefers-reduced-motion/);
+for (const name of ["lemegeton.svg", "styles.css", "app.js"]) {
+  const source = (await readFile(join(gallery, name), "utf8")).replace(/\r\n/g, "\n");
+  const version = createHash("sha256").update(source).digest("hex").slice(0, 10);
+  assert.ok(html.includes(`./${name}?v=${version}"`), `index.html ne référence pas ${name}?v=${version} : relancer node tools/build-lemegeton-svg.mjs`);
+}
+const robotCanon = JSON.parse(await readFile(join(root, "canon", "emotions.json"), "utf8"));
+for (const emotion of robotCanon.emotions) {
+  assert.ok(robot.includes(`data-emotion="${emotion.id}" data-label="${emotion.label.fr}"`), `lemegeton.svg n'a pas de visage pour ${emotion.id} : relancer node tools/build-lemegeton-svg.mjs`);
 }
 // Aperçu des yeux (eyes/) : page, iframe du moteur web et bundle généré par tools/build-eyes.mjs.
 const eyes = join(gallery, "eyes");
@@ -73,6 +87,6 @@ for (const [name, spec] of Object.entries(canon.fallbacks.engines)) {
   const inlined = `moods:{${Object.entries(spec.moods).map(([emotion, mood]) => `${emotion}:"${mood}"`).join(",")}}`;
   assert.ok(bundle.includes(inlined), `eyes.js : la table de repli ${name} diffère du canon : relancer node tools/build-eyes.mjs`);
 }
-console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview present.`);
+console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview and animated SVG present.`);
 
 

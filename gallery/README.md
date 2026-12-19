@@ -35,3 +35,21 @@ semaine. Après avoir modifié `eyes.css` à la main, relancer aussi `build-eyes
 
 La page est en HTML/CSS/JavaScript natifs pour rester légère et éviter de rendre
 les dépendances ou les formats de travail du projet nécessaires au site public.
+
+## Lemegéton animé
+
+`lemegeton.svg`, en haut de la page, est généré par `node tools/build-lemegeton-svg.mjs`
+d'après la fiche technique « concept 04 » (palette, proportions) et la pose du salut :
+bras qui salue, antenne qui émet, balancement, balayage de l'écran et un visage en
+pixels pour chacune des 10 émotions de `canon/emotions.json`. Les yeux sont écrits en
+grilles de texte dans le script (œil gauche, droit calculé en miroir) ; le script refuse
+une ligne vide au milieu d'un œil et une émotion du canon sans visage.
+
+Ouvert seul ou dans une balise `<img>`, le SVG fait défiler ses humeurs en CSS. La page
+l'insère dans un bouton (`app.js`) : les yeux suivent le pointeur, bornés à un pixel d'œil
+pour rester dans l'écran, clignent, et un clic passe à l'émotion suivante (retour à la
+joie après 8 s). Avec « réduire les animations », tout s'arrête sur la joie.
+
+Le script met aussi à jour les adresses versionnées de `index.html` (`lemegeton.svg`,
+`styles.css`, `app.js` : `?v=<empreinte>`) ; `check-gallery.mjs` les vérifie. Après une
+retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.

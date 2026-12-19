@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-19",
+  "updated": "2026-12-20",
   "audit": "08_AUDIT/AUDIT_ECOSYSTEME_2026-10-14.md",
   "description": "Registre des projets où Lemegeton apparaît. « uses » liste ce que chaque projet reprend du canon ; « canon_status » dit s'il s'y aligne déjà. Les dépôts privés n'ont ni adresse interne, ni port, ni chemin local : ce dépôt est public.",
   "canon_status_values": {
@@ -20,8 +20,9 @@
       "visibility": "public",
       "role": "Cœur créatif : références 2D, sources 3D, rigs, scènes Blender, canon",
       "public_url": "https://sterenna.fr/lemegeton/",
-      "uses": ["identité", "visuels", "émotions"],
+      "uses": ["identité", "visuels", "émotions", "animation SVG"],
       "canon_status": "reference",
+      "note": "Depuis le 2026-12-20, le haut de la galerie montre Lemegéton animé en SVG (gallery/lemegeton.svg, généré par tools/build-lemegeton-svg.mjs) : salut, antenne, regard, clignement et un visage en pixels pour chacune des 10 émotions du canon. Ces yeux sont un dessin propre au SVG, sans moteur d'yeux repris.",
       "lineage": {"family": "emotions", "role": "copy", "from": ["Sterenna-studio/nitro-clicker"], "note": "copie identique, dans l'aperçu des yeux (gallery/eyes/vendor)"}
     },
     {
