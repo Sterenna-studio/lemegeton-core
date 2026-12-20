@@ -15,12 +15,13 @@ const toucheDe = (event) => TOUCHES[event.key.length === 1 ? event.key.toLowerCa
  * - surSaut() à l'appui sur Espace (sans la répétition automatique de la touche) ;
  * - surAccroupi() à l'appui sur C (bascule accroupi / debout) ;
  * - surChangement() quand Maj ou Ctrl change ;
- * - surRegard() à l'appui sur R (suivre le pointeur ou arrêter), surEchap() sur Échap.
+ * - surRegard() à l'appui sur R (suivre le pointeur ou arrêter), surEchap() sur Échap ;
+ * - surLumiere() à l'appui sur L (allumer ou éteindre la pièce, lot 5).
  * Espace sur un bouton déclenche un clic au relâcher (qui changerait l'humeur) : on l'empêche.
  * Ctrl + une lettre reste un raccourci du navigateur (Ctrl + W ferme l'onglet, même ici) : pour
  * marcher accroupi, C ou les flèches valent mieux.
  */
-export function brancherClavier(button, keys, { surAppui, surSaut, surAccroupi, surChangement, surRegard = () => {}, surEchap = () => {} }) {
+export function brancherClavier(button, keys, { surAppui, surSaut, surAccroupi, surChangement, surRegard = () => {}, surEchap = () => {}, surLumiere = () => {} }) {
   const modifiers = (event) => {
     const before = keys.has("run") + 2 * keys.has("crouch");
     if (event.shiftKey) keys.add("run"); else keys.delete("run");
@@ -42,6 +43,11 @@ export function brancherClavier(button, keys, { surAppui, surSaut, surAccroupi, 
     if (event.key.toLowerCase() === "r" && !event.ctrlKey && !event.altKey && !event.metaKey) {
       event.preventDefault();
       if (!event.repeat) surRegard();
+      return;
+    }
+    if (event.key.toLowerCase() === "l" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault();
+      if (!event.repeat) surLumiere();
       return;
     }
     if (event.key === "Escape") { surEchap(); return; }

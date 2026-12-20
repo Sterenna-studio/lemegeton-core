@@ -6,15 +6,18 @@
 // accroupi (C ou Ctrl) et saut (Espace), sans traverser les meubles ni sauter par-dessus.
 // Lot 2 : tête articulée et regard en cascade (regard.js) ; il suit le pointeur sur demande
 // (bouton « Suivre du regard » ou R, jusqu'au clic suivant ou Échap) ou après 20 s d'immobilité.
+// Lot 5 : la lumière (bouton ou L) ; dans le noir, seuls l'écran, l'antenne, le socle, la fenêtre
+// et le Minitel du bureau éclairent (lumiere.js). Elle est enregistrée avec le reste.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
 import * as robot from "../robots/v3bis.js?v=2ca8059a36";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
-import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=4d0e7583ec";
+import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=9c4a15a2e3";
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
-import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=d9b82fcc4a";
+import { definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=b03abb0916";
+import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=41ecc795f2";
 
 const R = 420; // demi-côté de la pièce
 const WALL = 520;
@@ -157,6 +160,17 @@ export async function attach({ svg, button, figure, reduced }) {
   const front = layer("esp-front");
   svg.querySelector(".lmg3-under").before(back);
   svg.querySelector(".lmg3-over").after(front);
+  // Nuit (lot 5) : par-dessus tout ; rien n'y est dessiné tant que la lumière est allumée.
+  const nuit = layer("esp-nuit");
+  nuit.innerHTML = nuitDefinitions(VIEW);
+  nuit.setAttribute("display", "none");
+  nuit.setAttribute("pointer-events", "none");
+  front.after(nuit);
+  const fixes = sourcesFixes(cam, { R, WALL, PAD, pitch: CAM.pitch });
+  nuit.querySelector(".esp-trous-fixes").innerHTML = fixes.trous;
+  nuit.querySelector(".esp-lueurs-fixes").innerHTML = fixes.lueurs;
+  const trousRobot = nuit.querySelector(".esp-trous-robot");
+  const lueursRobot = nuit.querySelector(".esp-lueurs-robot");
   const style = document.createElementNS(SVG_NS, "style");
   style.textContent = `.esp .esp-pad-ring{animation:esp-pad 2.4s ease-in-out infinite}@keyframes esp-pad{50%{opacity:.45}}
 .esp .esp-cursor{animation:esp-blink 1s steps(1,end) infinite}@keyframes esp-blink{50%{opacity:0}}
@@ -176,7 +190,8 @@ export async function attach({ svg, button, figure, reduced }) {
   if (blocked(etat.robot.x, etat.robot.z)) etat = { ...etat, robot: { ...etat.robot, ...etatParDefaut().robot } };
   const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false,
     run: 0, crouch: 0, crouchToggle: false, squash: 0, y: 0, vy: 0,
-    regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null };
+    regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null,
+    nuit: etat.lumiere ? 0 : 1 };
   const mood = figure.querySelector("[data-robot-mood]");
   const restingText = mood?.textContent ?? "";
   const tell = (text) => { if (mood && !svg.classList.contains("lmg-truescreen")) mood.textContent = text; };
@@ -187,7 +202,7 @@ export async function attach({ svg, button, figure, reduced }) {
   let ecriture = lu.ecriture;
   const enregistrer = () => {
     if (!ecriture || state.oubli) return;
-    etat = { ...etat, robot: { ...etat.robot, x: Math.round(state.x), z: Math.round(state.z), cap: Math.round(state.heading) } };
+    etat = { ...etat, lumiere: state.lumiere, robot: { ...etat.robot, x: Math.round(state.x), z: Math.round(state.z), cap: Math.round(state.heading) } };
     sauver(etat);
   };
   addEventListener("pagehide", enregistrer);
@@ -229,6 +244,21 @@ export async function attach({ svg, button, figure, reduced }) {
     wake();
   };
   const toggleRegard = () => setSuivi(state.suivi === ETATS.actif ? ETATS.libre : ETATS.actif);
+  // Lumière (lot 5) : bouton ou L ; enregistrée tout de suite.
+  const lumiereChip = figure.querySelector("[data-espace-lumiere]");
+  state.lumiere = etat.lumiere;
+  const markLumiere = () => {
+    if (lumiereChip) lumiereChip.textContent = state.lumiere ? "Éteindre la lumière" : "Allumer la lumière";
+  };
+  markLumiere();
+  const toggleLumiere = () => {
+    state.lumiere = !state.lumiere;
+    markLumiere();
+    tell(state.lumiere ? "Lumière ! L’atelier se rallume." : "Lumière éteinte : seuls l’écran de Lemegéton, son antenne, le socle, la fenêtre et le Minitel éclairent.");
+    state.oubli = false;
+    enregistrer();
+    wake();
+  };
   brancherClavier(button, state.keys, {
     surAppui: () => { state.target = null; wake(); },
     surSaut: jump,
@@ -236,7 +266,9 @@ export async function attach({ svg, button, figure, reduced }) {
     surChangement: () => { markCrouch(); wake(); },
     surRegard: toggleRegard,
     surEchap: () => { if (state.suivi === ETATS.actif) setSuivi(ETATS.libre); },
+    surLumiere: toggleLumiere,
   });
+  lumiereChip?.addEventListener("click", () => { toggleLumiere(); button.focus({ preventScroll: true }); });
   regardChip?.addEventListener("click", () => { toggleRegard(); button.focus({ preventScroll: true }); });
   addEventListener("keydown", (event) => { if (event.key === "Escape" && state.suivi === ETATS.actif) setSuivi(ETATS.libre); });
   // Le pointeur : sa dernière place, et s'il est sur la pièce (la curiosité ne vise que là).
@@ -269,7 +301,7 @@ export async function attach({ svg, button, figure, reduced }) {
   };
   figure.querySelector("[data-espace-sauter]")?.addEventListener("click", () => { jump(); button.focus({ preventScroll: true }); });
   crouchChip?.addEventListener("click", () => { toggleCrouch(); button.focus({ preventScroll: true }); });
-  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
 
   for (const chip of figure.querySelectorAll("[data-espace-go]")) {
     chip.addEventListener("click", () => {
@@ -283,7 +315,8 @@ export async function attach({ svg, button, figure, reduced }) {
   figure.querySelector("[data-espace-oublier]")?.addEventListener("click", () => {
     if (ecriture) effacer();
     etat = etatParDefaut();
-    Object.assign(state, { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, target: null, oubli: true, onPad: false });
+    Object.assign(state, { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, target: null, oubli: true, onPad: false, lumiere: etat.lumiere });
+    markLumiere();
     tell("Sauvegarde oubliée : Lemegéton repart du centre.");
     wake();
   });
@@ -389,9 +422,26 @@ export async function attach({ svg, button, figure, reduced }) {
     svg.querySelector(".lmg3-over").innerHTML = frameOut.over;
     const screen = svg.querySelector(".lmg3-screen");
     if (frameOut.screen) { screen.setAttribute("transform", frameOut.screen); screen.removeAttribute("display"); } else screen.setAttribute("display", "none");
+    // Nuit : le voile s'installe ou s'en va en douceur ; les sources du robot le suivent.
+    const nuitAvant = state.nuit;
+    state.nuit = reduced.matches ? (state.lumiere ? 0 : 1) : Math.max(0, Math.min(1, state.nuit + (state.lumiere ? -1 : 1) * dt * 2.5));
+    if (state.nuit > 0) {
+      const lacet = state.heading + state.regard.tete.lacet;
+      const crouchNow = Math.max(state.crouch, state.squash * .6);
+      const sources = sourcesRobot(cam, {
+        x: state.x, z: state.z, lacet, taille: SIZE, pitch: CAM.pitch, ecran: frameOut.screen,
+        hauteur: (300 + state.y - robot.CROUCH * crouchNow) * SIZE,
+        antenne: [state.x, (426 + state.y - robot.CROUCH * crouchNow) * SIZE, state.z],
+        face: Math.max(0, Math.cos((lacet - CAM.yaw) * Math.PI / 180)),
+      });
+      trousRobot.innerHTML = sources.trous;
+      lueursRobot.innerHTML = sources.lueurs;
+      nuit.setAttribute("opacity", state.nuit.toFixed(3));
+      nuit.removeAttribute("display");
+    } else nuit.setAttribute("display", "none");
 
     const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.squash > 0
-      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning;
+      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant;
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }
   function wake() {
