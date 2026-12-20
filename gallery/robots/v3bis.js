@@ -57,12 +57,37 @@ const headBack = `<rect x="38" y="8" width="124" height="80" rx="10" fill="#7a4d
 <g fill="${K.black}">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="48" y="${16 + i * 11.5}" width="104" height="6" rx="3"/>`).join("")}</g>${screws([[10, 8], [190, 8], [10, 92], [190, 92]])}`;
 
 // Clavier incliné (160 × 98.8) : 4 rangées de 8 touches, touches de fonction à droite.
-function keyboard() {
+/** Nombre de touches de lettres et de touches de fonction du clavier (lot 7). */
+export const TOUCHES = { lettres: 27, fonction: 5 };
+/**
+ * clavier (lot 7, clavier actif) : { lettres: [27 × état], fonction: [5 × état] }, les touches
+ * de lettres de gauche à droite et de haut en bas, puis les touches de fonction dans le même ordre
+ * (vert, jaune, jaune, orange, orange). Un état : { c (couleur allumée), l (lettre projetée),
+ * lc (couleur de la lettre), p (enfoncée) }, ou null (touche d'origine). Absent : la v3.
+ * La rangée du bas et la barre d'espace ne changent jamais : la barre d'espace reste une barre
+ * d'espace.
+ */
+function keyboard(clavier = null) {
   const fn = [[0, 0, 0, 0, 0, 0, K.green, K.yellow], [0, 0, 0, 0, 0, 0, 0, K.yellow], [0, 0, 0, 0, 0, 0, 0, K.orange], [0, 0, 0, 0, 0, 0, 0, K.orange]];
   const key = (x, y, w, color) => `<rect x="${x}" y="${y + 2}" width="${w}" height="11" rx="2.5" fill="${K.black}"/><rect x="${x}" y="${y}" width="${w}" height="11" rx="2.5" fill="${color || K.keyTop}" stroke="${K.black}" stroke-width=".8"/>`;
   let keys = "";
-  fn.forEach((row, r) => row.forEach((color, c) => { keys += key(16 + c * 16.5, 22 + r * 15.5, 13, color); }));
+  let lit = "";
+  let letters = "";
+  let li = 0;
+  let fi = 0;
+  fn.forEach((row, r) => row.forEach((color, c) => {
+    const x = 16 + c * 16.5, y = 22 + r * 15.5;
+    const state = clavier ? (color ? clavier.fonction?.[fi++] : clavier.lettres?.[li++]) : null;
+    if (!state) { keys += key(x, y, 13, color); return; }
+    // Touche enfoncée : le dessus descend sur son ombre.
+    const top = state.p ? y + 1.6 : y;
+    keys += `<rect x="${x}" y="${y + 2}" width="13" height="11" rx="2.5" fill="${K.black}"/><rect x="${x}" y="${top}" width="13" height="11" rx="2.5" fill="${state.c || color || K.keyTop}" stroke="${K.black}" stroke-width=".8"/>`;
+    if (state.c) lit += `<rect x="${x}" y="${top}" width="13" height="11" rx="2.5" fill="${state.c}"/>`;
+    if (state.l) letters += `<text x="${x + 6.5}" y="${(top + 8.4).toFixed(1)}" font-family="Courier New, monospace" font-size="8" font-weight="700" fill="${state.lc || "#00e5ff"}" text-anchor="middle">${state.l}</text>`;
+  }));
   keys += key(16, 85, 13) + key(32.5, 85, 62) + key(98, 85, 13) + key(114.5, 85, 13) + key(131, 85, 13);
+  if (lit) keys += `<g filter="url(#lmg3-glow)" opacity=".85">${lit}</g>`;
+  if (letters) keys += `<g filter="url(#lmg3-glow)">${letters}</g>`;
   return `<rect x="10" y="5" width="48" height="11" rx="2" fill="${K.black}" stroke="#6b6863" stroke-width="1"/>
 <text x="34" y="13.4" font-family="Verdana, sans-serif" font-size="7" font-weight="700" fill="${K.plate}" text-anchor="middle" letter-spacing=".8">MINITEL</text>
 <rect x="118" y="6" width="30" height="8" rx="2" fill="${K.dark}"/><circle class="lmg3-led" cx="143" cy="10" r="2" fill="${K.green}"/>
@@ -140,8 +165,9 @@ function screenFrame(fn) {
  * Bras (lot 8, emotes) : armPoses = [droit, gauche], chacun { pitch, roll, stretch } :
  * roll l'écarte sur le côté (degrés, 180 = tendu vers le haut, négatif = vers l'intérieur), puis
  * pitch le lève vers l'avant (degrés), stretch l'allonge (0 à 1, tuyau spiralé). Absent : les bras de la v3.
+ * Clavier actif (lot 7) : keys, voir keyboard() ; absent, le clavier de la v3.
  */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null } = {}) {
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null } = {}) {
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
   const step = Math.sin(phase) * walk * (1 + run * .5);
   const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk + Math.abs(Math.sin(phase)) * 4 * walk * run;
@@ -161,7 +187,7 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
   const body = [
     prism([[-50, 86], [54, 86], [54, 104], [18, 196], [-40, 196], [-50, 186]], -80, 80, K.wood, {
       e1: frame([-80, 104, 54], [1, 0, 0], [0, -1, 0], bodyStrip),
-      e2: frame([-80, 196, 18], [1, 0, 0], slope, keyboard()),
+      e2: frame([-80, 196, 18], [1, 0, 0], slope, keyboard(keys)),
       e5: frame([80, 186, -50], [-1, 0, 0], [0, -1, 0], bodyBack),
     }),
     box(-26, 26, 192, 212, -24, 14, K.dark),

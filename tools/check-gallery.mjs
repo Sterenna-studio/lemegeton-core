@@ -121,7 +121,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
@@ -181,6 +181,18 @@ assert.ok(!styleEcrans(ECRANS).includes(`[data-ecran="${ECRAN_DEFAUT}"] .lmg`), 
 assert.ok(etatJs.includes('2: (etat) => ({ ...etat, robot: { ...etat.robot, ecran: "crt" } })'), "espace/etat.js : migration du type d'écran (2 → 3) manquante");
 assert.ok(piece.includes("../catalogues/ecrans.js?v=") && piece.includes("./ecrans.js?v=") && piece.includes("surEcran"), "espace/piece.js : types d'écran manquants");
 assert.ok(espaceV2.includes("data-espace-ecrans"), "espace/v2/index.html : menu des écrans manquant");
+// Lot 7 : clavier actif (catalogue de données + rendu), enregistré dans l'état (version 4).
+const { MODES: MODES_CLAVIER, AUTO: AUTO_CLAVIER, CLAVIER_DEFAUT } = await import(pathToFileURL(join(gallery, "catalogues", "claviers.js")).href);
+for (const type of ["repos", "lettres", "rvb", "pixel", "simulation"]) assert.ok(MODES_CLAVIER.some((m) => m.type === type), `catalogues/claviers.js : mode ${type} manquant`);
+assert.ok(MODES_CLAVIER.some((m) => m.id === CLAVIER_DEFAUT) && AUTO_CLAVIER.respect > 0 && AUTO_CLAVIER.choix.every((id) => MODES_CLAVIER.some((m) => m.id === id)), "catalogues/claviers.js : défaut ou mode auto incohérent");
+const { touches: touchesClavier } = await import(pathToFileURL(join(gallery, "espace", "claviers.js")).href);
+for (const m of MODES_CLAVIER) {
+  const k = touchesClavier(m, 1, null);
+  assert.ok(k === null || (k.lettres.length === 27 && k.fonction.length === 5 && k.fonction.every((f) => !f || !f.c)), `espace/claviers.js : état des touches invalide pour ${m.id}`);
+}
+assert.ok(v3bis.includes("keyboard(keys)") && v3bis.includes("export const TOUCHES"), "robots/v3bis.js : clavier adressable manquant");
+assert.ok(etatJs.includes('3: (etat) => ({ ...etat, robot: { ...etat.robot, clavier: { mode: "repos", auto: false } } })'), "espace/etat.js : migration du clavier (3 → 4) manquante");
+assert.ok(piece.includes("../catalogues/claviers.js?v=") && piece.includes("./claviers.js?v=") && espaceV2.includes("data-espace-claviers"), "espace : clavier actif manquant");
 // Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
 assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
 assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");

@@ -12,20 +12,24 @@
 // les bras se lèvent, s'allongent (tuyau spiralé) et reviennent ; bouger les interrompt.
 // Lot 6 : types d'écran (catalogues/ecrans.js, rendus par ecrans.js) par les boutons ou E ;
 // chacun projette sa propre lumière dans la pièce éteinte (le mode lampe l'éclaire toute).
+// Lot 7 : clavier du torse actif (catalogues/claviers.js, rendu par claviers.js) : lettres, RVB,
+// pixel art, simulation des touches tapées sur la page, et mode auto qui respecte votre choix.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=9668967ffe";
+import * as robot from "../robots/v3bis.js?v=4d046158ee";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=48fa027c24";
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
+import { AUTO, CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
+import { auto as clavierAuto, lueur as lueurClavier, toucheDe, touches } from "./claviers.js?v=b171356f2c";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
 import { EMOTES } from "../catalogues/emotes.js?v=ad11164573";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
-import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=ade5da0709";
-import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=8640675cc2";
+import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4fd2325998";
+import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=642ee28703";
 
 const R = 420; // demi-côté de la pièce
 const WALL = 520;
@@ -336,6 +340,66 @@ export async function attach({ svg, button, figure, reduced }) {
     menuEcrans.hidden = false;
   }
   appliquerEcran();
+  // Clavier du torse (lot 7) : un bouton par mode, et « Auto » (Leme choisit ; un choix de votre
+  // part est respecté AUTO.respect secondes). Enregistré tout de suite.
+  const modeDe = (id) => MODES.find((m) => m.id === id) ?? MODES.find((m) => m.id === CLAVIER_DEFAUT);
+  const clavier = { mode: modeDe(etat.robot.clavier.mode).id, auto: etat.robot.clavier.auto, prochain: 0, respecte: 0 };
+  const frappes = { lettres: new Map(), fonction: new Map() };
+  const clavierChips = [];
+  const marquerClavier = () => clavierChips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.clavier === "auto" ? clavier.auto : chip.dataset.clavier === clavier.mode)));
+  const enregistrerClavier = () => {
+    etat = { ...etat, robot: { ...etat.robot, clavier: { mode: clavier.mode, auto: clavier.auto } } };
+    state.oubli = false;
+    enregistrer();
+  };
+  const choisirClavier = (id) => {
+    clavier.mode = modeDe(id).id;
+    const t = performance.now() / 1000;
+    if (clavier.auto) {
+      clavier.respecte = t + AUTO.respect;
+      tell(`${modeDe(id).texte} Lemegéton respecte votre choix pendant ${AUTO.respect} s, puis reprend la main.`);
+    } else tell(modeDe(id).texte);
+    frappes.lettres.clear();
+    frappes.fonction.clear();
+    marquerClavier();
+    enregistrerClavier();
+    wake();
+  };
+  const basculerAuto = () => {
+    clavier.auto = !clavier.auto;
+    clavier.prochain = performance.now() / 1000 + 2;
+    clavier.respecte = 0;
+    tell(clavier.auto ? "Clavier en mode auto : Lemegéton choisit lui-même." : "Mode auto coupé : le clavier garde son mode.");
+    marquerClavier();
+    enregistrerClavier();
+    wake();
+  };
+  const menuClaviers = figure.querySelector("[data-espace-claviers]");
+  if (menuClaviers) {
+    for (const m of [...MODES, { id: "auto", label: "Auto" }]) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "robot-chip";
+      chip.dataset.clavier = m.id;
+      chip.textContent = m.label;
+      chip.addEventListener("click", () => { if (m.id === "auto") basculerAuto(); else choisirClavier(m.id); button.focus({ preventScroll: true }); });
+      menuClaviers.append(chip);
+      clavierChips.push(chip);
+    }
+    menuClaviers.hidden = false;
+  }
+  marquerClavier();
+  // Simulation : les touches tapées sur la page (quand elle a le focus) enfoncent celles du
+  // torse. Seuls l'indice de la touche et l'instant sont gardés, le temps de l'animation ; la
+  // barre d'espace (qui fait sauter) et les touches de modification n'y sont pas.
+  document.addEventListener("keydown", (event) => {
+    if (modeDe(clavier.mode).type !== "simulation" || event.key === " " || ["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Tab"].includes(event.key)) return;
+    const t = performance.now() / 1000;
+    const fonction = FONCTION[event.key];
+    if (fonction) frappes.fonction.set(fonction.touche, t);
+    else frappes.lettres.set(toucheDe(event.key, modeDe("lettres").texte_touches), t);
+    wake();
+  });
   // Lumière (lot 5) : bouton ou L ; enregistrée tout de suite.
   const lumiereChip = figure.querySelector("[data-espace-lumiere]");
   state.lumiere = etat.lumiere;
@@ -414,6 +478,8 @@ export async function attach({ svg, button, figure, reduced }) {
     markLumiere();
     ecran = ecranDe(etat.robot.ecran);
     appliquerEcran();
+    Object.assign(clavier, { mode: etat.robot.clavier.mode, auto: etat.robot.clavier.auto, respecte: 0 });
+    marquerClavier();
     tell("Sauvegarde oubliée : Lemegéton repart du centre.");
     wake();
   });
@@ -494,6 +560,17 @@ export async function attach({ svg, button, figure, reduced }) {
       state.yeux = { ...yeux };
       svg.dispatchEvent(new CustomEvent("lmg-regard", { detail: { x: yeux.x, y: yeux.y } }));
     }
+    // Clavier (lot 7) : le mode auto décide, puis l'état des touches (figé sans mouvement).
+    const tc = now / 1000;
+    if (clavier.auto) {
+      const avantMode = clavier.mode;
+      Object.assign(clavier, clavierAuto(AUTO, clavier, tc, Math.random()));
+      if (clavier.mode !== avantMode) { marquerClavier(); enregistrerClavier(); }
+    }
+    const modeClavier = modeDe(clavier.mode);
+    const tAnim = reduced.matches && modeClavier.type !== "simulation" ? 0 : tc;
+    const keys = touches(modeClavier, tAnim, frappes);
+    const frappeRecente = [...frappes.lettres.values(), ...frappes.fonction.values()].some((instant) => tc - instant < .5);
     // Emote : la pose du moment (rien si elle est finie ou s'il marche), adoucie pour revenir.
     let voulu = reposEmote();
     if (state.emote) {
@@ -521,6 +598,7 @@ export async function attach({ svg, button, figure, reduced }) {
         headYaw: Math.max(-60, Math.min(60, state.regard.tete.lacet + (gesteActif ? g.headYaw : 0))),
         headPitch: Math.max(-20, Math.min(25, state.regard.tete.tangage + (gesteActif ? g.headPitch : 0))),
         armPoses: gesteActif ? g.armPoses : null,
+        keys,
       },
     });
     let marker = "";
@@ -539,6 +617,7 @@ export async function attach({ svg, button, figure, reduced }) {
     state.nuit = reduced.matches ? (state.lumiere ? 0 : 1) : Math.max(0, Math.min(1, state.nuit + (state.lumiere ? -1 : 1) * dt * 2.5));
     if (state.nuit > 0) {
       const lacet = state.heading + state.regard.tete.lacet;
+      const lacetCorps = state.heading * Math.PI / 180;
       const crouchNow = Math.max(state.crouch, state.squash * .6);
       const sources = sourcesRobot(cam, {
         x: state.x, z: state.z, lacet, taille: SIZE, pitch: CAM.pitch, ecran: frameOut.screen,
@@ -546,6 +625,10 @@ export async function attach({ svg, button, figure, reduced }) {
         antenne: [state.x, (426 + state.y - robot.CROUCH * crouchNow) * SIZE, state.z],
         face: Math.max(0, Math.cos((lacet - CAM.yaw) * Math.PI / 180)),
         lumiere: lumiereDe(ecran),
+        clavier: lueurClavier(modeClavier, tAnim) && {
+          couleur: lueurClavier(modeClavier, tAnim),
+          point: [state.x + Math.sin(lacetCorps) * 40 * SIZE, (150 + state.y - robot.CROUCH * crouchNow) * SIZE, state.z + Math.cos(lacetCorps) * 40 * SIZE],
+        },
       });
       // Mode lampe : l'écran lève une part du noir dans toute la pièce.
       voile.setAttribute("fill-opacity", (NUIT.opacite * (1 - lumiereDe(ecran).ambiance)).toFixed(3));
@@ -561,7 +644,7 @@ export async function attach({ svg, button, figure, reduced }) {
     } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();
 
     const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.squash > 0
-      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || gesteActif;
+      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }
   function wake() {
