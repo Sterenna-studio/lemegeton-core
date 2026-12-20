@@ -10,18 +10,22 @@
 // et le Minitel du bureau éclairent (lumiere.js). Elle est enregistrée avec le reste.
 // Lot 8 : emotes (catalogues/emotes.js, lues par emotes.js) par les boutons ou les chiffres ;
 // les bras se lèvent, s'allongent (tuyau spiralé) et reviennent ; bouger les interrompt.
+// Lot 6 : types d'écran (catalogues/ecrans.js, rendus par ecrans.js) par les boutons ou E ;
+// chacun projette sa propre lumière dans la pièce éteinte (le mode lampe l'éclaire toute).
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
 import * as robot from "../robots/v3bis.js?v=9668967ffe";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
-import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=26821094e0";
+import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=48fa027c24";
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
+import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
+import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
 import { EMOTES } from "../catalogues/emotes.js?v=ad11164573";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
-import { definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=b03abb0916";
-import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=41ecc795f2";
+import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=ade5da0709";
+import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=8640675cc2";
 
 const R = 420; // demi-côté de la pièce
 const WALL = 520;
@@ -179,12 +183,19 @@ export async function attach({ svg, button, figure, reduced }) {
   nuit.querySelector(".esp-lueurs-fixes").innerHTML = fixes.lueurs;
   const trousRobot = nuit.querySelector(".esp-trous-robot");
   const lueursRobot = nuit.querySelector(".esp-lueurs-robot");
+  const voile = nuit.querySelector(".esp-voile");
   const style = document.createElementNS(SVG_NS, "style");
   style.textContent = `.esp .esp-pad-ring{animation:esp-pad 2.4s ease-in-out infinite}@keyframes esp-pad{50%{opacity:.45}}
 .esp .esp-cursor{animation:esp-blink 1s steps(1,end) infinite}@keyframes esp-blink{50%{opacity:0}}
 .esp .esp-target{animation:esp-target 1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes esp-target{from{transform:scale(.5);opacity:1}to{transform:scale(1.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){.esp *{animation:none!important}}`;
   svg.prepend(style);
+  // Types d'écran (lot 6) : une feuille de style et des éléments ajoutés à la vitre.
+  const styleEcrans = document.createElementNS(SVG_NS, "style");
+  styleEcrans.textContent = ecranStyle(ECRANS);
+  svg.prepend(styleEcrans);
+  const vitre = svg.querySelector(".lmg3-screen > g");
+  vitre?.insertAdjacentHTML("beforeend", ecranExtras(ECRANS));
 
   const blocked = (x, z) => {
     if (Math.abs(x) > R - BODY + 30 || Math.abs(z) > R - BODY + 30) return true;
@@ -195,7 +206,10 @@ export async function attach({ svg, button, figure, reduced }) {
   // État sauvegardé (etat.js) : le robot reprend sa dernière place, si elle est libre.
   const lu = charger();
   let etat = lu.etat;
-  if (blocked(etat.robot.x, etat.robot.z)) etat = { ...etat, robot: { ...etat.robot, ...etatParDefaut().robot } };
+  if (blocked(etat.robot.x, etat.robot.z)) {
+    const { x, z, cap } = etatParDefaut().robot;
+    etat = { ...etat, robot: { ...etat.robot, x, z, cap } };
+  }
   const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false,
     run: 0, crouch: 0, crouchToggle: false, squash: 0, y: 0, vy: 0,
     regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null,
@@ -290,6 +304,38 @@ export async function attach({ svg, button, figure, reduced }) {
     menu.hidden = false;
   }
   const toggleRegard = () => setSuivi(state.suivi === ETATS.actif ? ETATS.libre : ETATS.actif);
+  // Type d'écran (lot 6) : boutons ou E ; enregistré tout de suite.
+  const ecranChips = [];
+  const ecranDe = (id) => ECRANS.find((e) => e.id === id) ?? ECRANS.find((e) => e.id === ECRAN_DEFAUT);
+  let ecran = ecranDe(etat.robot.ecran);
+  const appliquerEcran = () => {
+    if (ecran.id === ECRAN_DEFAUT) delete svg.dataset.ecran; else svg.dataset.ecran = ecran.id;
+    ecranChips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.ecran === ecran.id)));
+  };
+  const choisirEcran = (id) => {
+    ecran = ecranDe(id);
+    appliquerEcran();
+    tell(ecran.texte);
+    etat = { ...etat, robot: { ...etat.robot, ecran: ecran.id } };
+    state.oubli = false;
+    enregistrer();
+    wake();
+  };
+  const menuEcrans = figure.querySelector("[data-espace-ecrans]");
+  if (menuEcrans) {
+    for (const e of ECRANS) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "robot-chip";
+      chip.dataset.ecran = e.id;
+      chip.textContent = e.label;
+      chip.addEventListener("click", () => { choisirEcran(e.id); button.focus({ preventScroll: true }); });
+      menuEcrans.append(chip);
+      ecranChips.push(chip);
+    }
+    menuEcrans.hidden = false;
+  }
+  appliquerEcran();
   // Lumière (lot 5) : bouton ou L ; enregistrée tout de suite.
   const lumiereChip = figure.querySelector("[data-espace-lumiere]");
   state.lumiere = etat.lumiere;
@@ -313,6 +359,7 @@ export async function attach({ svg, button, figure, reduced }) {
     surRegard: toggleRegard,
     surEchap: () => { if (state.suivi === ETATS.actif) setSuivi(ETATS.libre); },
     surLumiere: toggleLumiere,
+    surEcran: () => choisirEcran(ECRANS[(ECRANS.indexOf(ecran) + 1) % ECRANS.length].id),
     surEmote: (touche) => { const e = EMOTES.find((item) => item.touche === touche); if (e) jouerEmote(e); },
   });
   lumiereChip?.addEventListener("click", () => { toggleLumiere(); button.focus({ preventScroll: true }); });
@@ -348,7 +395,7 @@ export async function attach({ svg, button, figure, reduced }) {
   };
   figure.querySelector("[data-espace-sauter]")?.addEventListener("click", () => { jump(); button.focus({ preventScroll: true }); });
   crouchChip?.addEventListener("click", () => { toggleCrouch(); button.focus({ preventScroll: true }); });
-  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, E pour changer d’écran, 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
 
   for (const chip of figure.querySelectorAll("[data-espace-go]")) {
     chip.addEventListener("click", () => {
@@ -365,6 +412,8 @@ export async function attach({ svg, button, figure, reduced }) {
     etat = etatParDefaut();
     Object.assign(state, { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, target: null, oubli: true, onPad: false, lumiere: etat.lumiere });
     markLumiere();
+    ecran = ecranDe(etat.robot.ecran);
+    appliquerEcran();
     tell("Sauvegarde oubliée : Lemegéton repart du centre.");
     wake();
   });
@@ -496,7 +545,10 @@ export async function attach({ svg, button, figure, reduced }) {
         hauteur: (300 + state.y - robot.CROUCH * crouchNow) * SIZE,
         antenne: [state.x, (426 + state.y - robot.CROUCH * crouchNow) * SIZE, state.z],
         face: Math.max(0, Math.cos((lacet - CAM.yaw) * Math.PI / 180)),
+        lumiere: lumiereDe(ecran),
       });
+      // Mode lampe : l'écran lève une part du noir dans toute la pièce.
+      voile.setAttribute("fill-opacity", (NUIT.opacite * (1 - lumiereDe(ecran).ambiance)).toFixed(3));
       trousRobot.innerHTML = sources.trous;
       lueursRobot.innerHTML = sources.lueurs;
       nuit.setAttribute("opacity", state.nuit.toFixed(3));

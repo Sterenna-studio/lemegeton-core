@@ -62,20 +62,23 @@ export function sourcesFixes(cam, { R, WALL, PAD, pitch }) {
  * Sources du robot : { trous, lueurs }. robot : { x, z, y (saut), lacet (cap + tête, degrés),
  * taille, hauteur (haut de l'écran au-dessus du sol, unités de la pièce), antenne ([x, y, z]),
  * ecran (matrix() de la vitre, ou null si elle ne se voit pas), face (0 à 1 : écran tourné vers
- * la caméra) }.
+ * la caméra), lumiere (type d'écran, lot 6 : { couleur, force, portee }) }.
  */
-export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran, face, pitch }) {
+export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran, face, pitch, lumiere = { couleur: CYAN, force: 1, portee: 1 } }) {
+  const { couleur, force, portee } = lumiere;
   const a = lacet * Math.PI / 180;
   // Flaque devant lui : l'écran éclaire le sol dans la direction où il regarde.
   const sol = [x + Math.sin(a) * 120 * taille, 0, z + Math.cos(a) * 120 * taille];
   const tete = [x + Math.sin(a) * 40 * taille, hauteur, z + Math.cos(a) * 40 * taille];
   const vitre = ecran ? `<rect width="150" height="112" rx="11" transform="${ecran}" fill="#000"/>` : "";
-  const trous = tache(cam, sol, 170 * taille, pitch, "url(#esp-trou)", .85)
-    + rond(cam, tete, 150 * taille, "url(#esp-trou)", .2 + .6 * face)
+  const trous = tache(cam, sol, 170 * taille * portee, pitch, "url(#esp-trou)", .85 * force)
+    + rond(cam, tete, 150 * taille * Math.sqrt(portee), "url(#esp-trou)", (.2 + .6 * face) * force)
     + rond(cam, antenne, 30 * taille, "url(#esp-trou)", .8)
     + vitre;
-  const lueurs = tache(cam, sol, 160 * taille, pitch, "url(#esp-lueur-cyan)", .8)
-    + rond(cam, tete, 130 * taille, "url(#esp-lueur-cyan)", .25 + .35 * face)
+  // Lueur à la couleur de l'écran (son propre dégradé, réécrit à chaque image).
+  const degrade = `<radialGradient id="esp-lueur-ecran"><stop offset="0" stop-color="${couleur}" stop-opacity=".5"/><stop offset=".55" stop-color="${couleur}" stop-opacity=".22"/><stop offset="1" stop-color="${couleur}" stop-opacity="0"/></radialGradient>`;
+  const lueurs = degrade + tache(cam, sol, 160 * taille * portee, pitch, "url(#esp-lueur-ecran)", .8 * force)
+    + rond(cam, tete, 130 * taille * Math.sqrt(portee), "url(#esp-lueur-ecran)", (.25 + .35 * face) * force)
     + rond(cam, antenne, 26 * taille, "url(#esp-lueur-magenta)", .9);
   return { trous, lueurs };
 }

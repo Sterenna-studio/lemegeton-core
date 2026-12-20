@@ -1,7 +1,8 @@
 // État de l'atelier v2 (gallery/espace/v2/) : un seul objet JSON versionné, enregistré dans le
 // navigateur (localStorage, clé « lemegeton.espace ») et rechargé à la visite. Rien ne part sur
 // un serveur. Voir FEUILLE_DE_ROUTE_GALERIE.md, §2.4 ; la graine et les codes de partage
-// viendront aux lots 9 et 10. Version 2 (lot 5) : la lumière de la pièce (allumée ou non).
+// viendront aux lots 9 et 10. Version 2 (lot 5) : la lumière de la pièce (allumée ou non). Version 3 (lot 6) : le type d'écran
+// du robot (robot.ecran, identifiant du catalogue catalogues/ecrans.js).
 //
 // Règles :
 // - chaque changement de forme fait monter VERSION et ajoute une étape à MIGRATIONS : une
@@ -11,18 +12,20 @@
 // - une sauvegarde illisible est remplacée par l'état par défaut à la prochaine écriture.
 
 export const CLE = "lemegeton.espace";
-export const VERSION = 2;
+export const VERSION = 3;
 
 export function etatParDefaut() {
-  return { v: VERSION, piece: "v2", lumiere: true, robot: { version: "v3bis", x: 0, z: 40, cap: 40 } };
+  return { v: VERSION, piece: "v2", lumiere: true, robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt" } };
 }
 
 /**
  * Étapes de migration : MIGRATIONS[n] fait passer un état de la version n à la version n + 1.
  * 1 → 2 (lot 5) : la lumière apparaît, allumée comme avant.
+ * 2 → 3 (lot 6) : le type d'écran apparaît, cathodique comme avant.
  */
 const MIGRATIONS = {
   1: (etat) => ({ ...etat, lumiere: true }),
+  2: (etat) => ({ ...etat, robot: { ...etat.robot, ecran: "crt" } }),
 };
 
 const nombre = (valeur, defaut) => (typeof valeur === "number" && Number.isFinite(valeur) ? valeur : defaut);
@@ -40,6 +43,8 @@ function nettoyer(etat) {
       x: nombre(robot.x, defaut.robot.x),
       z: nombre(robot.z, defaut.robot.z),
       cap: ((nombre(robot.cap, defaut.robot.cap) % 360) + 360) % 360,
+      // Un identifiant de type d'écran ; la pièce revient au défaut s'il n'est pas au catalogue.
+      ecran: typeof robot.ecran === "string" && /^[a-z0-9-]{1,32}$/.test(robot.ecran) ? robot.ecran : defaut.robot.ecran,
     },
   };
 }

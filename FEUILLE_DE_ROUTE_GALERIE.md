@@ -91,11 +91,17 @@ gallery/
     etat.js         état, graine, sauvegarde, code de partage, migrations
     lumiere.js      nuit : voile, masque et lueurs des sources (lot 5)
     emotes.js       lecteur du catalogue des emotes (lot 8)
+    ecrans.js       rendu des types d'écran (lot 6)
 ```
 
 Lot 8 (#35) : `catalogues/` est né avec `emotes.js` (données seulement), son lecteur est
 `espace/emotes.js`. Sept emotes ; la pose d'un bras écarte (roll) puis lève (pitch), pour que
 des mains puissent se rejoindre devant la poitrine.
+
+Lot 6 (#36) : `catalogues/ecrans.js` (cinq types : cathodique, Minitel 1B, Vidéotex couleur, OLED,
+lampe) et son rendu `espace/ecrans.js`, appliqué à la copie vivante du SVG de la v3 par une
+feuille de style (`data-ecran`), sans toucher aux fichiers figés. La v4 (écran bombé) ne les a
+pas encore : ce sera avec I-10 (changer de tête) ou quand la v4 entrera dans la pièce.
 
 Fait au lot 0 (#31), avec trois écarts :
 - le plateau tournant est dans `moteur/rendu.js` ;
@@ -158,7 +164,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 | **3. Bouche (test)** ✅ fait (#29) | Reprise de la bibliothèque de Sigil (§2.6) : les quatre styles, la parole simulée d'une phrase tapée, une bascule yeux seuls / yeux + bouche. Désactivée par défaut. | I-07 | 0 | S | Les quatre styles se choisissent, une phrase tapée fait parler Leme, et le mode est marqué « test » à l'écran. |
 | **4. v4 : écran bombé** ✅ fait (#30) | Verre courbe, reflet, coins arrondis ; même diffusion que la v3. | I-08 | 0 | S | La v4 tourne comme la v3, son écran paraît bombé sous tous les angles. |
 | **5. Lumière de la pièce** ✅ fait (#34) | Interrupteur ; pièce sombre, sources lumineuses (écran, socle, fenêtre). | I-12 | 0 | M | Allumer et éteindre change tout l'éclairage, et l'écran reste lisible dans le noir. |
-| **6. Types d'écran** | Catalogue `ecrans.js` et rendu : Minitel 1B monochrome, Minitel couleur Vidéotex, OLED, mode lampe (éclaire la pièce, lot 5). | I-09 | 4, 5 | L | Chaque type se choisit et se reconnaît au premier coup d'œil. |
+| **6. Types d'écran** ✅ fait (#36) | Catalogue `ecrans.js` et rendu : Minitel 1B monochrome, Minitel couleur Vidéotex, OLED, mode lampe (éclaire la pièce, lot 5). | I-09 | 4, 5 | L | Chaque type se choisit et se reconnaît au premier coup d'œil. |
 | **7. Clavier actif** | Touches adressables une à une ; modes base (lettres), RVB, pixel art, auto, simulation du clavier de l'utilisateur ; touches de fonction à part, barre d'espace intouchable. | I-11 | 0 | L | Chaque mode se choisit, le mode auto respecte un choix de l'utilisateur pendant un temps, et la simulation suit les touches tapées sur la page. |
 | **8. Bras extensibles et emotes** ✅ fait (#35) | Bras en tuyau spiralé (variante de la fiche) ; catalogue `emotes.js` (pose, visage, effet, durée) et un menu. | I-04, I-06 | 1, 2 | M | Au moins cinq emotes jouables, et les bras s'allongent et reviennent. |
 | **9. Personnalisation et graine** | Catalogues de motifs (sol, tapis, murs) ; générateur à graine ; Leme décorateur. | I-13, I-15 | 0 | M | Une même graine donne la même pièce, et Leme sait en changer seul si on le lui permet. |
