@@ -103,6 +103,18 @@ droite, corps clavier incliné, bras sur boules, pieds solides, grille et plaque
 Minitel 1 (`minitel-musee/public/documentation/vues/minitel-1-*.jpg` : arrière biseauté, poignée
 creusée sur le dessus, ouïes d’aération sur les flancs, prises au dos).
 
+## Lemegéton v4, écran bombé
+
+`lemegeton-v4.js` et `tools/build-lemegeton-svg-v4.mjs` sont des copies de la v3, qui reste
+figée (classes et identifiants en `lmg4-`, pour que les deux puissent vivre dans la même page) ;
+le moteur commun sera sorti au lot 0 de `FEUILLE_DE_ROUTE_GALERIE.md`. Seul l’écran change :
+une vitre en volume (prisme dont le profil suit un arc, 6 unités devant la face avant, visible de
+profil et de trois quarts, montrée seulement quand l’écran ne tourne pas le dos), un contour en
+tonneau (bords bombés, coins rentrés), des bords assombris et un reflet calculé comme sur une
+sphère, qui glisse quand le robot tourne ou s’incline. Les yeux, le true screen et la bouche sont
+découpés par la vitre en tonneau. La diffusion reste celle de la v3 : les types d’écran
+(monochrome, Vidéotex couleur, OLED, lampe) sont un autre lot.
+
 ## Modèles 3D
 
 `modeles/*.glb` sont des copies allégées produites par `node tools/build-models.mjs`

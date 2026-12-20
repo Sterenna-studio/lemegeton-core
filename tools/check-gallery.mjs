@@ -64,7 +64,7 @@ for (const emotion of robotCanon.emotions) {
   assert.ok(robot.includes(`data-emotion="${emotion.id}" data-label="${emotion.label.fr}"`), `lemegeton.svg n'a pas de visage pour ${emotion.id} : relancer node tools/build-lemegeton-svg.mjs`);
 }
 // v2 (quatre vues) et v3 (pseudo-modèle 3D) : générés, un visage par émotion, gardés à côté de la v1.
-for (const [file, builder, marker] of [["lemegeton-v2.svg", "build-lemegeton-svg-v2", "lmg2-view-dos"], ["lemegeton-v3.svg", "build-lemegeton-svg-v3", "lmg3-screen"]]) {
+for (const [file, builder, marker] of [["lemegeton-v2.svg", "build-lemegeton-svg-v2", "lmg2-view-dos"], ["lemegeton-v3.svg", "build-lemegeton-svg-v3", "lmg3-screen"], ["lemegeton-v4.svg", "build-lemegeton-svg-v4", "lmg4-reflet"]]) {
   const version = await readFile(join(gallery, file), "utf8");
   assert.ok(version.includes(`généré par tools/${builder}.mjs`), `${file} n'est pas généré par tools/${builder}.mjs`);
   assert.ok(version.includes(marker), `${file} : ${marker} manquant`);
@@ -74,6 +74,10 @@ for (const [file, builder, marker] of [["lemegeton-v2.svg", "build-lemegeton-svg
 const volume = await readFile(join(gallery, "lemegeton-v3.js"), "utf8");
 for (const name of ["export function render", "export function attach", "export const PRESETS"]) assert.ok(volume.includes(name), `lemegeton-v3.js : ${name} manquant`);
 assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes('data-robot-volume="../lemegeton-v3.js?v='), "svg/index.html ne charge pas le module de la v3");
+// v4 (écran bombé) : copie de la v3 avec la vitre en volume et le reflet ; la v3 reste en place.
+const bombe = await readFile(join(gallery, "lemegeton-v4.js"), "utf8");
+for (const name of ["export function render", "export function attach", "export const BOMBE", "reflet:"]) assert.ok(bombe.includes(name), `lemegeton-v4.js : ${name} manquant`);
+assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes('data-robot-volume="../lemegeton-v4.js?v='), "svg/index.html ne charge pas le module de la v4");
 // Atelier (espace/) : la v3 y marche ; module de la scène et module du robot, tous deux versionnés.
 const espaceHtml = await readFile(join(gallery, "espace", "index.html"), "utf8");
 assert.ok(espaceHtml.includes('data-robot-volume="./espace.js?v=') && espaceHtml.includes('data-robot-model="../lemegeton-v3.js?v='), "espace/index.html ne charge pas la scène et le robot");
@@ -134,6 +138,6 @@ for (const model of models) {
   assert.ok(modelsHtml.includes(`src="./${model}"`), `${model} n'est pas montré par modeles/index.html`);
 }
 await stat(join(gallery, "modeles", "vendor", "model-viewer.min.js"));
-console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview, animated SVG v1/v2/v3, workshop, rotation and ${models.length} 3D models present.`);
+console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview, animated SVG v1/v2/v3/v4, workshop, rotation and ${models.length} 3D models present.`);
 
 
