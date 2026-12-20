@@ -138,6 +138,28 @@ sur le sol (projection inverse sur y = 0), collisions avec les murs et les meubl
 le robot change son humeur (`robot.js`), « True screen » marche aussi. La page charge la scène
 par `data-robot-volume` et le module du robot par `data-robot-model`, tous deux versionnés.
 
+## Fondations : moteur commun, v3bis, pièce v2 (lot 0)
+
+- `moteur/geometrie.js` (vecteurs, prismes, boules, transformations) et `moteur/rendu.js`
+  (caméra orthographique, dessin d’une pièce, pose dans une scène, plateau tournant) sont sortis
+  de `lemegeton-v3.js`, à l’identique. Chaque robot passe à `dessinerPiece` le préfixe de ses
+  définitions SVG (`lmg3`, `lmg4`) et ses couleurs.
+- Figés : `lemegeton-v3.js`, `lemegeton-v3.svg` et la pièce v1 (`espace/espace.js`) gardent
+  leur copie. `check-gallery.mjs` vérifie leur empreinte.
+- `robots/v3bis.js` est la v3 posée sur le moteur, avec la même image au caractère près. Elle
+  se dessine dans le SVG de la v3. C’est elle qui évoluera (tête, bras, saut…).
+- `lemegeton-v4.js` s’appuie aussi sur le moteur, et son SVG n’a pas changé.
+- Pièce v2 (`espace/v2/`) : la pièce v1 reprise dans `espace/piece.js` (construction et
+  boucle), `espace/controles.js` (clavier, clic au sol) et `espace/etat.js`.
+  - L’état est un objet JSON versionné, enregistré dans le navigateur (`localStorage`, clé
+    `lemegeton.espace`) quand le robot s’arrête et quand on quitte la page.
+  - `migrer()` fait passer une ancienne sauvegarde d’étape en étape jusqu’à la version
+    courante.
+  - Une sauvegarde plus récente n’est ni lue ni écrasée.
+  - « Oublier sa place » efface la sauvegarde.
+- Les imports entre modules portent aussi leur empreinte (`?v=`) : `versionModules()` de
+  `tools/lemegeton/common.mjs` les réécrit, des feuilles vers les pages, à chaque builder.
+
 ## La bouche (mode test)
 
 Le canon n’a que des yeux : la bouche est un essai, coupé par défaut, sur les trois modèles de

@@ -1,6 +1,7 @@
 // Lemegéton v4 : la v3 avec un écran bombé, comme le tube cathodique d'une vraie télévision.
-// Copie de gallery/lemegeton-v3.js, qui reste figée ; le moteur commun (prismes, caméra, dessin)
-// sera sorti dans un module partagé au lot 0 de FEUILLE_DE_ROUTE_GALERIE.md. Ce qui change :
+// Faite au lot 4 de FEUILLE_DE_ROUTE_GALERIE.md par copie de la v3 (qui reste figée), elle
+// s'appuie depuis le lot 0 sur le moteur commun (gallery/moteur/), sans changer d'image. Ce qui
+// change par rapport à la v3 :
 // - une vitre en volume (prisme « glass ») qui dépasse de 6 unités de la face avant : on la
 //   voit déborder de profil et de trois quarts ;
 // - render() rend aussi la place du reflet sur la vitre, calculée comme un reflet sur une
@@ -21,6 +22,9 @@
 // Ce module sert deux fois : tools/build-lemegeton-svg-v4.mjs en tire le SVG fixe (trois
 // quarts avant) et la page l'importe pour le faire tourner (attach).
 
+import { DEG, add, ball, box, cross, dot, f1, frame, prism, rotX, rotZ, shift, sub, transform, unit } from "./moteur/geometrie.js?v=93c573133c";
+import { LIGHT, arc, camera as cameraMoteur, dessinerPiece, groupDepth, plateau, poser } from "./moteur/rendu.js?v=ca5d40f74d";
+
 export const VIEW = { width: 400, height: 520, cx: 200, cy: 488 };
 export const STILL = { yaw: 32, pitch: 12 };
 /** Écran dans son propre repère (4:3, comme la v2) ; les yeux y sont dessinés. */
@@ -38,70 +42,12 @@ export const K = {
   key: "#2f2e2c", keyTop: "#45433f", green: "#69d400", yellow: "#ffc400", orange: "#ff8a00",
   blue: "#007bff", red: "#e53935", magenta: "#ff3dff", rim: "#5fae66", plate: "#d9d9d9",
 };
-const DEG = Math.PI / 180;
 
-// --- vecteurs ---
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
-const f1 = (n) => (Math.round(n * 10) / 10).toString();
 
-// --- volumes ---
-/**
- * Prisme : un profil convexe [[z, y], …] tiré le long de x, de x0 à x1. Faces : "x0", "x1"
- * (les flancs) et "e0", "e1", … : la bande de l'arête qui part du point i du profil.
- */
-export function prism(profile, x0, x1, fill, decor = {}, { grain = fill === K.wood } = {}) {
-  const faces = [
-    { key: "x0", pts: profile.map(([z, y]) => [x0, y, z]) },
-    { key: "x1", pts: profile.map(([z, y]) => [x1, y, z]) },
-    ...profile.map(([z, y], i) => {
-      const [z2, y2] = profile[(i + 1) % profile.length];
-      return { key: `e${i}`, pts: [[x0, y, z], [x1, y, z], [x1, y2, z2], [x0, y2, z2]] };
-    }),
-  ];
-  for (const face of faces) {
-    face.fill = fill;
-    face.grain = grain;
-    const fr = decor[face.key];
-    if (!fr) continue;
-    // Un décor doit être dans le plan de sa face (sinon la face se dessine de travers).
-    const n = cross(fr.u, fr.v);
-    if (face.pts.some((p) => Math.abs(dot(sub(p, fr.o), n)) > 1e-6)) throw new Error(`Décor hors du plan de la face ${face.key}`);
-    face.decor = fr;
-  }
-  return { kind: "poly", faces };
-}
-/** Pavé : arêtes e0 avant (z1), e1 dessus, e2 arrière, e3 dessous. */
-export const box = (x0, x1, y0, y1, z0, z1, fill, decor, options) => prism([[z1, y0], [z1, y1], [z0, y1], [z0, y0]], x0, x1, fill, decor, options);
-const ball = (c, r, extra = "") => ({ kind: "ball", c, r, extra });
-/** Repère d'un décor : origine o (coin haut gauche), u vers la droite, v vers le bas. */
-export const frame = (o, u, v, svg) => ({ o, u: unit(u), v: unit(v), svg });
-
-function transform(part, fn) {
-  const vec = (o, d) => sub(fn(add(o, d)), fn(o));
-  if (part.kind === "ball") return { ...part, c: fn(part.c) };
-  return {
-    ...part,
-    faces: part.faces.map((face) => ({
-      ...face,
-      pts: face.pts.map(fn),
-      decor: face.decor && { ...face.decor, o: fn(face.decor.o), u: vec(face.decor.o, face.decor.u), v: vec(face.decor.o, face.decor.v) },
-    })),
-  };
-}
-const rotX = (pivot, a) => (p) => {
-  const [x, y, z] = sub(p, pivot);
-  return add(pivot, [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]);
-};
-const rotZ = (pivot, a) => (p) => {
-  const [x, y, z] = sub(p, pivot);
-  return add(pivot, [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]);
-};
-const shift = (d) => (p) => add(p, d);
+export { box, prism, frame };
+const STYLE = { prefixe: "lmg4", trait: K.line, magenta: K.magenta };
+export const camera = (yawDeg, pitchDeg, view = VIEW) => cameraMoteur(yawDeg, pitchDeg, view);
+export const drawPart = (part, cam) => dessinerPiece(part, cam, STYLE);
 
 // --- décors (dessinés à plat, en unités du modèle) ---
 const screws = (points) => `<g fill="${K.line}">${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join("")}</g>`;
@@ -240,83 +186,6 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0 } = {}) {
   };
 }
 
-// --- projection ---
-export function camera(yawDeg, pitchDeg, view = VIEW) {
-  const s = view.scale ?? 1;
-  const cy = Math.cos(yawDeg * DEG), sy = Math.sin(yawDeg * DEG);
-  const cp = Math.cos(pitchDeg * DEG), sp = Math.sin(pitchDeg * DEG);
-  const rot = ([x, y, z]) => {
-    const x1 = x * cy - z * sy;
-    const z1 = x * sy + z * cy;
-    return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
-  };
-  const proj = (p) => {
-    const r = rot(p);
-    return [view.cx + s * r[0], view.cy - s * r[1], r[2]];
-  };
-  const matrix = (o, u, v) => {
-    const po = proj(o), ru = rot(u), rv = rot(v);
-    return `matrix(${f1Precise(s * ru[0])} ${f1Precise(-s * ru[1])} ${f1Precise(s * rv[0])} ${f1Precise(-s * rv[1])} ${f1(po[0])} ${f1(po[1])})`;
-  };
-  return { rot, proj, matrix, s };
-}
-const f1Precise = (n) => (Math.round(n * 1000) / 1000).toString();
-// Lumière en haut à gauche de l'observateur (repère de la vue).
-const LIGHT = unit([-0.45, 0.6, 0.66]);
-
-function newell(pts) {
-  const n = [0, 0, 0];
-  pts.forEach((p, i) => {
-    const q = pts[(i + 1) % pts.length];
-    n[0] += (p[1] - q[1]) * (p[2] + q[2]);
-    n[1] += (p[2] - q[2]) * (p[0] + q[0]);
-    n[2] += (p[0] - q[0]) * (p[1] + q[1]);
-  });
-  return unit(n);
-}
-const centroid = (pts) => mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length);
-
-export function drawPart(part, cam) {
-  if (part.kind === "ball") {
-    const [x, y] = cam.proj(part.c);
-    const r = part.r * cam.s;
-    const core = part.extra === "antenna" ? `<circle class="lmg4-antenna-core" cx="${f1(x)}" cy="${f1(y)}" r="3.6" fill="${K.magenta}" filter="url(#lmg4-glow)"/>` : "";
-    return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#lmg4-ball)" stroke="${K.line}" stroke-width="1.6"/><circle cx="${f1(x - r * .3)}" cy="${f1(y - r * .35)}" r="${f1(r * .25)}" fill="#fff" fill-opacity=".18"/>${core}`;
-  }
-  const middle = centroid(part.faces.flatMap((face) => face.pts));
-  let out = "";
-  for (const face of part.faces) {
-    let n = newell(face.pts);
-    if (dot(n, sub(centroid(face.pts), middle)) < 0) n = mul(n, -1);
-    const nv = cam.rot(n);
-    if (nv[2] <= 0.015) continue;
-    const projected = face.pts.map(cam.proj);
-    const d = `M${projected.map(([x, y]) => `${f1(x)} ${f1(y)}`).join("L")}Z`;
-    const light = Math.max(0, dot(nv, LIGHT));
-    const shade = Math.min(.6, .62 * (1 - light));
-    // Repère de la face : celui du décor, sinon u horizontal pour le fil du bois.
-    let fr = face.decor;
-    if (!fr) {
-      const u = Math.abs(n[1]) > .9 ? [1, 0, 0] : unit(cross([0, 1, 0], n));
-      fr = { o: face.pts[0], u, v: cross(n, u) };
-    }
-    // Coordonnées dans le repère (o, u, v) : u et v sont orthogonaux mais pas forcément
-    // unitaires (robot réduit dans une scène), d'où la division par leur carré.
-    const local = face.pts.map((p) => [dot(sub(p, fr.o), fr.u) / dot(fr.u, fr.u), dot(sub(p, fr.o), fr.v) / dot(fr.v, fr.v)]);
-    const dl = `M${local.map(([a, b]) => `${f1(a)} ${f1(b)}`).join("L")}Z`;
-    const grain = face.grain ? `<path d="${dl}" fill="url(#lmg4-grain)"/>` : "";
-    out += `<g transform="${cam.matrix(fr.o, fr.u, fr.v)}"><path d="${dl}" fill="${face.fill}"/>${grain}${face.decor?.svg ?? ""}</g>`;
-    out += `<path d="${d}" fill="#000" fill-opacity="${shade.toFixed(2)}" stroke="${K.line}" stroke-width="1.6" stroke-linejoin="round"/>`;
-  }
-  return out;
-}
-
-const arc = (cx, cy, r) => `M${f1(cx - .866 * r)} ${f1(cy - r / 2)}A${r} ${r} 0 0 1 ${f1(cx + .866 * r)} ${f1(cy - r / 2)}`;
-const groupDepth = (parts, cam) => {
-  const pts = parts.flatMap((part) => (part.kind === "ball" ? [part.c] : part.faces.flatMap((face) => face.pts)));
-  return cam.rot(centroid(pts))[2];
-};
-
 /**
  * Une image du robot. Ordre de dessin : jambes (la plus lointaine d'abord), bras derrière le
  * corps, corps, bras devant, tête, écran (calque à part), antenne. Dans chaque groupe, les
@@ -325,7 +194,7 @@ const groupDepth = (parts, cam) => {
 export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = false, view = VIEW, pose = null, motion = {} } = {}) {
   const cam = camera(yaw, Math.max(2, pitch), view);
   const model = buildModel(t, still, motion);
-  if (pose) placeModel(model, pose);
+  if (pose) poser(model, pose);
   const ground = cam.proj([pose?.x ?? 0, 0, pose?.z ?? 0]);
   const size = pose?.scale ?? 1;
   const draw = (parts) => parts.map((part) => drawPart(part, cam)).join("");
@@ -376,24 +245,6 @@ function reflet(cam, s, normal, facing) {
   };
 }
 
-/** Pose le robot dans une scène : taille, cap (degrés, 0 = face à +z), position (x, z) au sol. */
-function placeModel(model, { x = 0, z = 0, heading = 0, scale = 1 }) {
-  const c = Math.cos(heading * DEG) * scale, sn = Math.sin(heading * DEG) * scale;
-  const fn = (p) => [x + p[0] * c + p[2] * sn, p[1] * scale, z - p[0] * sn + p[2] * c];
-  const moveAll = (parts) => parts.map((part) => {
-    const moved = transform(part, fn);
-    if (moved.kind === "ball") moved.r = part.r * scale;
-    return moved;
-  });
-  model.legs = model.legs.map(moveAll);
-  model.arms = model.arms.map(moveAll);
-  model.body = moveAll(model.body);
-  model.head = moveAll(model.head);
-  model.antenna = moveAll(model.antenna);
-  const o = model.screen.o;
-  model.screen = { o: fn(o), u: sub(fn(add(o, model.screen.u)), fn(o)), v: sub(fn(add(o, model.screen.v)), fn(o)) };
-}
-
 /** Écrit une image dans le SVG en place (calques .lmg4-under, .lmg4-over, groupe .lmg4-screen). */
 export function paint(svg, options) {
   const frameOut = render(options);
@@ -409,104 +260,7 @@ export function paint(svg, options) {
   } else screen.setAttribute("display", "none");
 }
 
-/**
- * Plateau tournant dans la page : glisser (horizontal = tourner, vertical = incliner),
- * flèches du clavier, boutons de vue ; rotation lente tant qu'on n'y touche pas.
- * Sans mouvement (prefers-reduced-motion) : ni rotation seule, ni respiration.
- */
+/** Plateau tournant dans la page (moteur/rendu.js) : glisser, flèches, boutons de vue. */
 export function attach({ svg, button, figure, reduced }) {
-  const state = { yaw: STILL.yaw, pitch: STILL.pitch, target: null, idleUntil: 0, dragging: null, visible: true, last: 0 };
-  const bar = figure.querySelector("[data-robot-views]");
-  const chips = [];
-  const norm = (a) => ((a % 360) + 540) % 360 - 180;
-  function mark() {
-    for (const chip of chips) chip.setAttribute("aria-pressed", String(Math.abs(norm(state.yaw - Number(chip.dataset.yaw))) < 12));
-  }
-  function goTo(yaw) {
-    state.target = state.yaw + norm(yaw - state.yaw);
-    state.idleUntil = performance.now() + 9000;
-    wake();
-  }
-  if (bar) {
-    bar.replaceChildren();
-    bar.hidden = false;
-    for (const preset of PRESETS) {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "robot-chip";
-      chip.dataset.yaw = String(preset.yaw);
-      chip.textContent = preset.label;
-      chip.addEventListener("click", () => goTo(preset.yaw));
-      bar.append(chip);
-      chips.push(chip);
-    }
-  }
-  button.setAttribute("aria-label", "Changer l’humeur de Lemegéton (glisser ou flèches : tourner et incliner)");
-  button.style.touchAction = "pan-y";
-
-  let moved = 0;
-  button.addEventListener("pointerdown", (event) => {
-    state.dragging = { x: event.clientX, y: event.clientY };
-    moved = 0;
-    button.setPointerCapture?.(event.pointerId);
-  });
-  button.addEventListener("pointermove", (event) => {
-    if (!state.dragging) return;
-    const dx = event.clientX - state.dragging.x;
-    const dy = event.clientY - state.dragging.y;
-    state.dragging = { x: event.clientX, y: event.clientY };
-    moved += Math.abs(dx) + Math.abs(dy);
-    state.yaw -= dx * 0.6;
-    state.pitch = Math.max(2, Math.min(38, state.pitch + dy * 0.25));
-    state.target = null;
-    state.idleUntil = performance.now() + 9000;
-    wake();
-  });
-  const release = () => { state.dragging = null; };
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-  // Un glisser n'est pas un clic : il ne change pas l'humeur.
-  button.addEventListener("click", (event) => {
-    if (moved > 8) { event.stopImmediatePropagation(); event.preventDefault(); }
-    moved = 0;
-  }, true);
-  button.addEventListener("keydown", (event) => {
-    const step = { ArrowLeft: 30, ArrowRight: -30 }[event.key];
-    if (step) { goTo(state.yaw + step); event.preventDefault(); }
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-      state.pitch = Math.max(2, Math.min(38, state.pitch + (event.key === "ArrowUp" ? 6 : -6)));
-      state.idleUntil = performance.now() + 9000;
-      event.preventDefault();
-      wake();
-    }
-  });
-
-  let raf = 0;
-  function tick(now) {
-    raf = 0;
-    if (!svg.isConnected) return;
-    const dt = Math.min(.1, (now - (state.last || now)) / 1000);
-    state.last = now;
-    const moving = !reduced.matches;
-    if (state.target !== null) {
-      const gap = state.target - state.yaw;
-      state.yaw += Math.abs(gap) < .5 ? gap : gap * Math.min(1, dt * 7);
-      if (Math.abs(gap) < .5) state.target = null;
-    } else if (moving && !state.dragging && now > state.idleUntil) state.yaw += dt * 16;
-    paint(svg, { yaw: state.yaw, pitch: state.pitch, t: now / 1000, still: !moving });
-    mark();
-    if (state.visible && (moving || state.target !== null)) raf = requestAnimationFrame(tick);
-  }
-  function wake() {
-    if (!raf) raf = requestAnimationFrame(tick);
-  }
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(([entry]) => {
-      state.visible = entry.isIntersecting;
-      if (state.visible) wake();
-    }).observe(svg);
-  }
-  reduced.addEventListener?.("change", wake);
-  wake();
-  return { goTo };
+  return plateau({ svg, button, figure, reduced, still: STILL, presets: PRESETS, peindre: paint });
 }

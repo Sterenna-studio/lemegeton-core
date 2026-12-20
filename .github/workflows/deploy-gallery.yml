@@ -65,6 +65,13 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.js | grep -q 'export function attach'
           curl -fsS https://sterenna.fr/lemegeton/espace/ | grep -q 'data-robot-model'
           curl -fsS https://sterenna.fr/lemegeton/espace/espace.js | grep -q 'export async function attach'
+          curl -fsS https://sterenna.fr/lemegeton/espace/v2/ | grep -q 'data-espace-oublier'
+          curl -fsS https://sterenna.fr/lemegeton/espace/piece.js | grep -q 'robots/v3bis.js?v='
+          curl -fsS https://sterenna.fr/lemegeton/espace/etat.js | grep -q 'lemegeton.espace'
+          curl -fsS https://sterenna.fr/lemegeton/espace/controles.js | grep -q 'export function directionClavier'
+          curl -fsS https://sterenna.fr/lemegeton/robots/v3bis.js | grep -q 'export function attach'
+          curl -fsS https://sterenna.fr/lemegeton/moteur/rendu.js | grep -q 'export function dessinerPiece'
+          curl -fsS https://sterenna.fr/lemegeton/moteur/geometrie.js | grep -q 'export function prism'
           curl -fsS https://sterenna.fr/lemegeton/svg/ | grep -q 'Lemegéton — versions SVG'
           curl -fsS https://sterenna.fr/lemegeton/modeles/ | grep -q 'Lemegéton — modèles 3D'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/texture.glb

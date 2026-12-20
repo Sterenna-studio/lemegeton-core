@@ -46,6 +46,12 @@
 !/gallery/espace/
 !/gallery/espace/*.html
 !/gallery/espace/*.js
+!/gallery/espace/v2/
+!/gallery/espace/v2/*.html
+!/gallery/moteur/
+!/gallery/moteur/*.js
+!/gallery/robots/
+!/gallery/robots/*.js
 !/gallery/modeles/
 !/gallery/modeles/*.glb
 !/gallery/modeles/*.webp
