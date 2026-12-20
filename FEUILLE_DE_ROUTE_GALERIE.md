@@ -26,7 +26,7 @@ Rien de ceci n'est fait. Chaque idée porte un numéro (I-xx) repris dans les lo
 
 | N° | Idée | Remarques |
 | --- | --- | --- |
-| I-07 | **Bouche, en mode test, pour faire « parler » Lemegéton**, avec une bascule simple entre yeux seuls et yeux + bouche. | **Contraire au canon** (`canon/IDENTITE.md` : « deux yeux sur l'écran, rien d'autre »). Or le firmware Minitel_Sigil suit déjà la bouche de Sigil, et la radio a une bouche hors canon. Donc mode test, désactivé par défaut, signalé comme tel, jusqu'à décision. |
+| I-07 | **Bouche, en mode test, pour faire « parler » Lemegéton**, avec une bascule simple entre yeux seuls et yeux + bouche. | **À reprendre de Sigil** (`/reglages-visage`), pas à inventer : voir §2.6. Sigil règle déjà la question du canon : à ouverture nulle rien n'est dessiné, la bouche n'existe que quand il parle, et le style « lueur » n'a pas de bouche du tout (les yeux s'illuminent). Reste en mode test jusqu'à ce que `canon/IDENTITE.md` en parle. |
 | I-08 | **v4 : écran bombé** comme une vraie télévision cathodique, au lieu d'un rectangle plat. | Étape simple : forme seulement (verre courbe, reflet, bords arrondis), même diffusion qu'en v3. |
 | I-09 | **Vraie diffusion sur l'écran**, selon la technologie ou le modèle de référence : Minitel 1B monochrome, Minitel couleur (style Vidéotex), OLED, et un mode « lampe » si lumineux qu'il éclaire la pièce. | Gros chantier, à séparer de I-08. Chaque type d'écran = une fiche de données (couleurs, grain, rémanence, lignes, halo) + un rendu. Le mode lampe dépend de l'éclairage de la pièce (I-12). |
 | I-10 | **Changer de tête** pour changer de mode d'écran, dans un coin « garde-robe » de l'atelier. | Mise en scène de I-09 : Leme va au meuble, pose sa tête, en prend une autre. |
@@ -132,7 +132,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 | **0. Fondations** | Extraire `moteur/` de la v3 (la v3 reste figée), créer `robots/v3bis.js` identique, figer la pièce v1, poser `espace/v2/` vide et `etat.js` (état + localStorage + migrations). | I-17, I-18, I-19 | — | M | v3, pièce v1 et v3bis s'affichent à l'identique ; l'état se sauve et se recharge. |
 | **1. Mouvements simples** | Course (Maj), accroupi (Ctrl ou C), saut. | I-03, I-05 | 0 | S | Les trois marchent au clavier, sans traverser les meubles. |
 | **2. Tête, yeux, suivi** | Tête articulée sur le cou, la cascade de §2.3, les trois états du suivi. | I-01, I-02 | 0 | M | Le regard vise juste dans tous les cas, et le suivi ne démarre qu'au clic ou après l'immobilité. |
-| **3. Bouche (test)** | Bouche en pixels sous les yeux, bascule yeux seuls / yeux + bouche, animation de parole (phrase tapée ou démo). Désactivée par défaut. | I-07 | 0 | S | La bascule est immédiate, et le mode est marqué « test » à l'écran. |
+| **3. Bouche (test)** | Reprise de la bibliothèque de Sigil (§2.6) : les quatre styles, la parole simulée d'une phrase tapée, une bascule yeux seuls / yeux + bouche. Désactivée par défaut. | I-07 | 0 | S | Les quatre styles se choisissent, une phrase tapée fait parler Leme, et le mode est marqué « test » à l'écran. |
 | **4. v4 : écran bombé** | Verre courbe, reflet, coins arrondis ; même diffusion que la v3. | I-08 | 0 | S | La v4 tourne comme la v3, son écran paraît bombé sous tous les angles. |
 | **5. Lumière de la pièce** | Interrupteur ; pièce sombre, sources lumineuses (écran, socle, fenêtre). | I-12 | 0 | M | Allumer et éteindre change tout l'éclairage, et l'écran reste lisible dans le noir. |
 | **6. Types d'écran** | Catalogue `ecrans.js` et rendu : Minitel 1B monochrome, Minitel couleur Vidéotex, OLED, mode lampe (éclaire la pièce, lot 5). | I-09 | 4, 5 | L | Chaque type se choisit et se reconnaît au premier coup d'œil. |
@@ -146,7 +146,39 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 Ordre conseillé : 0, puis les petits lots indépendants (1, 3, 4), puis 2 et 5, ensuite 7 et 9 / 10,
 enfin 6, 8, 11 et 12. Les lots 1, 3 et 4 peuvent avancer en parallèle une fois le 0 fusionné.
 
-### 2.6 Vérifications à ajouter au fil des lots
+### 2.6 La bouche reprise de Sigil
+
+Sigil (dépôt privé `MutenRock/sigil`) a déjà la bouche de Leme, réglée sur `/reglages-visage` :
+
+- `src/sigil_core/webui_static/bouche-styles.js` : la bibliothèque des styles, partagée par la
+  page de réglages et tous les visages de Sigil. Quatre styles :
+  - **égaliseur** : barres de VU-mètre ;
+  - **onde** : ligne d'oscilloscope ;
+  - **mosaïque** : gros pixels en quatre crans, les mêmes seuils que le firmware Minitel_Sigil ;
+  - **lueur** : pas de bouche, les yeux s'illuminent.
+
+  On y trouve aussi le lissage (ouverture rapide, fermeture douce) et l'écart entre yeux et
+  bouche (0,42 hauteur d'œil), pour qu'une bouche collée aux yeux ne se lise pas comme un troisième œil.
+- `src/sigil_core/bouche.py`, `segments_parole()` : la parole simulée. Une phrase devient une
+  suite (durée, ouverture) : voyelles ouvertes, M/B/P fermées, pauses aux espaces et à la
+  ponctuation, environ 15 lettres par seconde, déterministe pour une graine.
+
+Reprise prévue :
+
+- Copier `bouche-styles.js` tel quel dans `gallery/` : du dessin seul, sans adresse, jeton ni
+  nom de machine. Noter en tête du fichier sa source et le commit de Sigil (1307f82).
+- Porter `segments_parole()` en JavaScript, avec le même résultat pour une même graine.
+- Dessiner la bouche dans un canvas posé sur l'écran du robot (`foreignObject`, comme le true
+  screen), au-dessus des yeux : rendu identique à Sigil, en perspective avec la tête.
+- Résolu au moment du lot, en regardant le résultat : sur l'écran de la v3, les yeux descendent
+  trop bas pour loger une bouche à l'écart prévu (yeux de 54 unités sur un écran de 112). Pendant
+  la parole, il faudra donc remonter un peu les yeux ou les réduire.
+- Une correction de dessin se fait dans Sigil puis se recopie : une seule source.
+
+Le dépôt lemegeton-core est public, Sigil est privé. Seuls ces deux morceaux de dessin et de
+calcul passent ; rien de l'API de Sigil (micro, webcam, régie, jetons) n'est repris.
+
+### 2.7 Vérifications à ajouter au fil des lots
 
 - `check-gallery.mjs` : chaque nouvelle page et chaque module chargé, versionnés ; v3 et pièce v1 inchangées (empreinte figée).
 - Tests de l'état, à lancer sous Node (`tools/check-espace.mjs`) : aller-retour d'une sauvegarde, migration de chaque version, décodage des deux codes, même graine = même pièce.
@@ -156,7 +188,7 @@ enfin 6, 8, 11 et 12. Les lots 1, 3 et 4 peuvent avancer en parallèle une fois 
 
 ## 3. Points à trancher
 
-1. **Bouche et canon** : rester en mode test, ou faire évoluer `canon/IDENTITE.md` (le firmware Minitel_Sigil a déjà une bouche) ?
+1. **Bouche et canon** : Sigil la dessine déjà sans trahir le canon (rien au repos, « lueur » sans bouche). Faut-il l'écrire dans `canon/IDENTITE.md` et `canon/VISAGE.md`, ou garder le mode test dans la galerie ?
 2. **v3bis** : est-ce bien « v3 + tête articulée, bouche, bras, clavier, saut, emotes », la v4 ajoutant l'écran bombé ?
 3. **Objets** : comment les obtient-on ? Catalogue libre, objets trouvés dans la pièce, récompenses (temps passé, emotes découvertes) ?
 4. **Leme décide seul** (décor, mode de clavier, emotes) : à quelle fréquence, et faut-il un interrupteur pour l'en empêcher ?
