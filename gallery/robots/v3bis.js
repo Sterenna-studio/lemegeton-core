@@ -166,8 +166,10 @@ function screenFrame(fn) {
  * roll l'écarte sur le côté (degrés, 180 = tendu vers le haut, négatif = vers l'intérieur), puis
  * pitch le lève vers l'avant (degrés), stretch l'allonge (0 à 1, tuyau spiralé). Absent : les bras de la v3.
  * Clavier actif (lot 7) : keys, voir keyboard() ; absent, le clavier de la v3.
+ * Garde-robe (lot 12) : headLift = [dx, dy, dz], la tête (avec l'écran et l'antenne) déplacée
+ * dans le repère du robot (+y vers le haut, +z devant) ; absent, la tête reste sur le cou.
  */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null } = {}) {
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null } = {}) {
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
   const step = Math.sin(phase) * walk * (1 + run * .5);
   const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk + Math.abs(Math.sin(phase)) * 4 * walk * run;
@@ -179,6 +181,7 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
   // au caractère près (une transformation neutre arrondit quand même les nombres).
   const lean = run * walk ? rotX([0, 90 - drop, 0], run * walk * 7 * DEG) : null;
   const lift = jump ? shift([0, jump, 0]) : null;
+  const carry = headLift ? shift(headLift) : null;
   const reach = (crouch * 30 + air * 55) * DEG;
   // Accroupi : les jambes se tassent au-dessus de la semelle (hanche à 90, semelle à 8).
   const squat = crouch ? (p) => [p[0], p[1] <= 8 ? p[1] : 8 + (p[1] - 8) * (1 - drop / 82), p[2]] : null;
@@ -205,12 +208,12 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
       x0: frame([-100, 376, 70], [0, 0, -1], [0, -1, 0], headSideLeft),
       x1: frame([100, 376, 70], [0, 0, -1], [0, -1, 0], headSideRight),
     }),
-  ].map((part) => apply(part, up, nod, look, neck, lean, lift));
+  ].map((part) => apply(part, up, nod, look, neck, lean, lift, carry));
   const antenna = [
     box(-18, 18, 375, 386, -16, 12, K.dark),
     box(-3, 3, 385, 420, -5, 1, K.dark),
     ball([0, 426, -2], 9, "antenna"),
-  ].map((part) => apply(part, up, nod, look, neck, lean, lift));
+  ].map((part) => apply(part, up, nod, look, neck, lean, lift, carry));
   const arms = [-1, 1].map((side, index) => {
     const pose = armPoses?.[index];
     return arm(pose?.stretch ?? 0).map((part) => {
@@ -233,7 +236,7 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
     head,
     antenna,
     // Repère de l'écran, solidaire de la tête : coin haut gauche de la vitre.
-    screen: screenFrame((p) => [up, nod, look, neck, lean, lift].reduce((q, fn) => (fn ? fn(q) : q), p)),
+    screen: screenFrame((p) => [up, nod, look, neck, lean, lift, carry].reduce((q, fn) => (fn ? fn(q) : q), p)),
   };
 }
 /** Hauteur dont le robot descend, accroupi (unités du modèle ; les hanches sont à 90). */

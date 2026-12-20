@@ -240,6 +240,26 @@ Marcher, sauter, s'accroupir ou cliquer le sol interrompt l'emote ; les bras rev
   l'écart. Sans pose, les bras restent ceux de la v3.
 - Le visage passe par l'événement `lmg-humeur` (`{ emotion, duree }`) de `robot.js`.
 
+## Garde-robe de têtes (lot 12)
+
+Contre le mur de gauche de la pièce v2, un meuble range une tête par type d'écran (lot 6) ; la
+case de la tête portée reste vide (`catalogues/tetes.js` pour les données, `espace/tetes.js` pour
+le dessin du meuble et la levée de la tête).
+
+Choisir un écran (boutons, ou E) envoie Lemegéton à la garde-robe :
+
+1. il marche jusqu'au meuble et se tourne vers lui ;
+2. ses bras montent par l'avant, soulèvent sa tête et la posent dans sa case ;
+3. il en prend une autre (l'écran change, la case de l'ancienne se remplit) et la remet sur son cou ;
+4. il se retourne vers vous.
+
+La tête est enregistrée au moment de l'échange. Bouger, cliquer le sol, jouer une emote ou ouvrir
+une pièce annule le changement tant que la tête n'est pas changée ; un autre choix en route change
+la tête qu'il ira prendre. Avec le mouvement réduit, il change de tête sur place.
+
+La tête se déplace par `headLift` (`robots/v3bis.js`) ; absent, l'image reste celle de la v3. Une
+pièce ouverte par un lien ou un code met la tête tout de suite, sans aller au meuble.
+
 ## Partage (lot 10)
 
 Sous la pièce v2, la rangée « Partage » propose :

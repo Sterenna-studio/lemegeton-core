@@ -18,11 +18,13 @@
 // d'une graine (graine.js : même graine, même pièce) ; Leme peut redécorer seul si on le permet.
 // Lot 10 : partage (partage.js) : code pièce, graine, lien (#piece=… ou #graine=…) et « Coller un
 // code » ; la pièce d'avant est mise de côté pour pouvoir y revenir.
+// Lot 12 : garde-robe de têtes (catalogues/tetes.js, dessinée par tetes.js) contre le mur de
+// gauche : choisir un écran (boutons ou E) l'y envoie ; il pose sa tête et en prend une autre.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=4d046158ee";
+import * as robot from "../robots/v3bis.js?v=c71c22c5ba";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=48fa027c24";
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
@@ -33,6 +35,8 @@ import { mur as decorMur, sol as decorSol, tapis as decorTapis } from "./decors.
 import { decorDeGraine, normaliser as normaliserGraine, nouvelleGraine } from "./graine.js?v=8aacf2ff8c";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
+import { GARDE_ROBE } from "../catalogues/tetes.js?v=c4d3468dbf";
+import { levee as leveeTete, meuble as dessinerMeuble } from "./tetes.js?v=c7f34c1ba1";
 import { EMOTES } from "../catalogues/emotes.js?v=ad11164573";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4fd2325998";
@@ -57,7 +61,9 @@ const PAD = { x: 270, z: 190 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // decor (lot 9) : { sol, murs, tapis }, les choix du catalogue catalogues/decors.js.
-export function scene(robot, decor = DECOR_DEFAUT) {
+// porte (lot 12) : l'id de l'écran que porte Lemegéton ; sans lui, pas de garde-robe (la pièce
+// d'origine), avec lui, la garde-robe et la case vide de la tête qu'il porte.
+export function scene(robot, decor = DECOR_DEFAUT, porte = null) {
   const { K, box, prism, frame } = robot;
   const choix = (liste, id) => liste.find((c) => c.id === id) ?? liste[0];
   const solChoisi = choix(SOLS, decor.sol);
@@ -147,6 +153,15 @@ export function scene(robot, decor = DECOR_DEFAUT) {
     ...[[-20, 0], [18, 4], [0, -22], [4, 20]].map(([dx, dz], i) => prism([[-110 + dz - 6, 84], [-110 + dz + 6, 84], [-110 + dz + 4, 170 + i * 12], [-110 + dz - 4, 170 + i * 12]], 340 + dx - 14, 340 + dx + 14, "#3f7a3a")),
   ];
 
+  // Garde-robe de têtes (lot 12) contre le mur de gauche : une case par type d'écran.
+  const m = GARDE_ROBE.meuble;
+  const gardeRobe = porte === null ? null : [
+    box(m.x0, m.x1, 0, m.hauteur, m.z0, m.z1, K.wood, {
+      x1: frame([m.x1, m.hauteur, m.z1], [0, 0, -1], [0, -1, 0], dessinerMeuble(ECRANS, porte, K, { ...m, largeur: m.z1 - m.z0 })),
+    }),
+    box(m.x0, m.x1 + 8, m.hauteur, m.hauteur + 14, m.z0 - 8, m.z1 + 8, K.wood),
+  ];
+
   return {
     floor: [floor, ...(rug ? [rug] : []), pad],
     walls: [backWall, leftWall],
@@ -154,19 +169,21 @@ export function scene(robot, decor = DECOR_DEFAUT) {
       { parts: [...desk, ...minitel], solid: [150, 390, -R, -255] },
       { parts: crates, solid: [-R, -270, -R, -270] },
       { parts: plant, solid: [300, 380, -150, -70] },
+      ...(gardeRobe ? [{ parts: gardeRobe, solid: [m.x0, m.x1, m.z0, m.z1] }] : []),
     ],
   };
 }
 
 export async function attach({ svg, button, figure, reduced }) {
   const cam = robot.camera(CAM.yaw, CAM.pitch, VIEW);
-  const room = scene(robot);
   const draw = (parts) => parts.map((part) => robot.drawPart(part, cam)).join("");
   // La caméra ne bouge pas : sol, murs et meubles se dessinent une fois pour toutes.
   // Plateau d'abord, murs ensuite (ils couvrent le bord du plateau), puis tapis et socle.
   const dessinerBase = (piece) => draw([piece.floor[0]]) + draw(piece.walls) + draw(piece.floor.slice(1));
-  let base = dessinerBase(room);
-  const objects = room.objects.map((object) => ({ ...object, svg: draw(object.parts), depth: groupDepth(object.parts, cam) }));
+  const dessinerObjets = (piece) => piece.objects.map((object) => ({ ...object, svg: draw(object.parts), depth: groupDepth(object.parts, cam) }));
+  // Redessinés quand le décor ou la tête portée changent (appliquerDecor) ; les meubles, eux, ne bougent pas.
+  let base = "";
+  let objects = dessinerObjets(scene(robot, DECOR_DEFAUT, ECRAN_DEFAUT));
 
   svg.setAttribute("viewBox", `0 0 ${VIEW.width} ${VIEW.height}`);
   svg.classList.add("esp");
@@ -249,6 +266,7 @@ export async function attach({ svg, button, figure, reduced }) {
     event.preventDefault();
     const { x, z } = pointDuSol(event, svg, CAM.yaw, CAM.pitch, VIEW);
     if (Math.abs(x) <= R && Math.abs(z) <= R) {
+      annulerGarde();
       state.target = { x: Math.max(-R + BODY, Math.min(R - BODY + 30, x)), z: Math.max(-R + BODY, Math.min(R - BODY + 30, z)) };
       arreterEmote();
       wake();
@@ -283,6 +301,7 @@ export async function attach({ svg, button, figure, reduced }) {
   const emoteChips = [];
   const marquerEmote = () => emoteChips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.emote === state.emote?.e.id)));
   const jouerEmote = (e) => {
+    annulerGarde();
     state.target = null;
     state.emote = { e, t0: performance.now() };
     svg.dispatchEvent(new CustomEvent("lmg-humeur", { detail: { emotion: e.visage, duree: e.duree * 1000 } }));
@@ -325,15 +344,46 @@ export async function attach({ svg, button, figure, reduced }) {
     if (ecran.id === ECRAN_DEFAUT) delete svg.dataset.ecran; else svg.dataset.ecran = ecran.id;
     ecranChips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.ecran === ecran.id)));
   };
-  const choisirEcran = (id) => {
+  // Porter une tête : l'écran change tout de suite, et sa case de la garde-robe se vide.
+  const porterEcran = (id, texte = null) => {
     ecran = ecranDe(id);
     appliquerEcran();
-    tell(ecran.texte);
+    if (texte !== null) tell(texte);
     etat = { ...etat, robot: { ...etat.robot, ecran: ecran.id } };
     state.oubli = false;
     enregistrer();
+    appliquerDecor(false);
     wake();
   };
+  // Garde-robe (lot 12) : choisir un écran envoie Leme au meuble (aller, tourner, échange, retour) ;
+  // avec le mouvement réduit, il change de tête sur place. Bouger, cliquer le sol ou jouer une
+  // emote annule le changement tant que la tête n'est pas changée.
+  const choisirEcran = (id) => {
+    const voulu = ecranDe(id);
+    if (reduced.matches) { porterEcran(voulu.id, voulu.texte); return; }
+    if (state.garde) {
+      if (state.garde.porte) return; // la tête est déjà changée : il finit son geste
+      state.garde.id = voulu.id;
+      tell(`Lemegéton prendra plutôt la tête « ${voulu.label} ».`);
+      return;
+    }
+    if (voulu.id === ecran.id) { tell(`Lemegéton porte déjà la tête « ${voulu.label} ».`); return; }
+    arreterEmote();
+    setSuivi(ETATS.libre);
+    state.crouchToggle = false;
+    markCrouch();
+    state.garde = { id: voulu.id, phase: "aller", porte: false, t0: 0 };
+    state.target = { ...GARDE_ROBE.devant };
+    tell(`Lemegéton va chercher la tête « ${voulu.label} » à la garde-robe.`);
+    wake();
+  };
+  function annulerGarde(texte = "Changement de tête abandonné.") {
+    if (!state.garde) return;
+    const avant = state.garde;
+    state.garde = null;
+    if (avant.phase === "aller") state.target = null;
+    if (!avant.porte) tell(texte);
+  }
   const menuEcrans = figure.querySelector("[data-espace-ecrans]");
   if (menuEcrans) {
     for (const e of ECRANS) {
@@ -342,6 +392,7 @@ export async function attach({ svg, button, figure, reduced }) {
       chip.className = "robot-chip";
       chip.dataset.ecran = e.id;
       chip.textContent = e.label;
+      chip.title = "Lemegéton va changer de tête à la garde-robe";
       chip.addEventListener("click", () => { choisirEcran(e.id); button.focus({ preventScroll: true }); });
       menuEcrans.append(chip);
       ecranChips.push(chip);
@@ -420,7 +471,9 @@ export async function attach({ svg, button, figure, reduced }) {
     decorateur.prochain = performance.now() / 1000 + DECORATEUR.duree[0] + Math.random() * (DECORATEUR.duree[1] - DECORATEUR.duree[0]);
   };
   const appliquerDecor = (reveiller = true) => {
-    base = dessinerBase(scene(robot, etat.decor));
+    const piece = scene(robot, etat.decor, ecran.id);
+    base = dessinerBase(piece);
+    objects = dessinerObjets(piece);
     decorChips.forEach((chip) => chip.setAttribute("aria-pressed", String(etat.decor[chip.dataset.famille] === chip.dataset.choix)));
     if (champGraine && document.activeElement !== champGraine) champGraine.value = etat.decor.graine ?? "";
     decorateurChip?.setAttribute("aria-pressed", String(etat.decorateur));
@@ -504,7 +557,7 @@ export async function attach({ svg, button, figure, reduced }) {
   repousserDecorateur();
   setInterval(() => {
     if (!etat.decorateur || document.hidden || !state.visible) return;
-    if (state.keys.size || state.target || state.emote || state.y > 0 || state.walk > .01) return;
+    if (state.keys.size || state.target || state.emote || state.garde || state.y > 0 || state.walk > .01) return;
     if (performance.now() / 1000 < decorateur.prochain) return;
     const graine = nouvelleGraine();
     const tada = EMOTES.find((e) => e.id === "tada");
@@ -528,14 +581,14 @@ export async function attach({ svg, button, figure, reduced }) {
     wake();
   };
   brancherClavier(button, state.keys, {
-    surAppui: () => { state.target = null; arreterEmote(); wake(); },
-    surSaut: () => { arreterEmote(); jump(); },
-    surAccroupi: () => { arreterEmote(); toggleCrouch(); },
+    surAppui: () => { annulerGarde(); state.target = null; arreterEmote(); wake(); },
+    surSaut: () => { annulerGarde(); arreterEmote(); jump(); },
+    surAccroupi: () => { annulerGarde(); arreterEmote(); toggleCrouch(); },
     surChangement: () => { markCrouch(); wake(); },
     surRegard: toggleRegard,
     surEchap: () => { if (state.suivi === ETATS.actif) setSuivi(ETATS.libre); },
     surLumiere: toggleLumiere,
-    surEcran: () => choisirEcran(ECRANS[(ECRANS.indexOf(ecran) + 1) % ECRANS.length].id),
+    surEcran: () => choisirEcran(ECRANS[(ECRANS.indexOf(ecranDe(state.garde?.id ?? ecran.id)) + 1) % ECRANS.length].id),
     surEmote: (touche) => { const e = EMOTES.find((item) => item.touche === touche); if (e) jouerEmote(e); },
   });
   lumiereChip?.addEventListener("click", () => { toggleLumiere(); button.focus({ preventScroll: true }); });
@@ -571,10 +624,11 @@ export async function attach({ svg, button, figure, reduced }) {
   };
   figure.querySelector("[data-espace-sauter]")?.addEventListener("click", () => { jump(); button.focus({ preventScroll: true }); });
   crouchChip?.addEventListener("click", () => { toggleCrouch(); button.focus({ preventScroll: true }); });
-  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, E pour changer d’écran, 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, E pour changer de tête (il va à la garde-robe), 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
 
   for (const chip of figure.querySelectorAll("[data-espace-go]")) {
     chip.addEventListener("click", () => {
+      annulerGarde();
       state.target = chip.dataset.espaceGo === "recharge" ? { ...PAD } : { x: 0, z: 40 };
       arreterEmote();
       button.focus({ preventScroll: true });
@@ -585,6 +639,7 @@ export async function attach({ svg, button, figure, reduced }) {
   // tant qu'il ne bouge pas.
   // Remet toute la pièce dans un état donné (place, lumière, écran, clavier, décor).
   const remettre = (nouveau, oubli) => {
+    annulerGarde();
     etat = nouveau;
     if (blocked(etat.robot.x, etat.robot.z)) {
       const { x, z, cap } = etatParDefaut().robot;
@@ -732,6 +787,35 @@ export async function attach({ svg, button, figure, reduced }) {
       if (state.stall > .5) state.target = null;
     }
     if (!state.target) { state.best = Infinity; state.stall = 0; }
+    // Garde-robe (lot 12) : arrivé devant le meuble, il s'y tourne, change de tête, se retourne.
+    const garde = state.garde;
+    if (garde?.phase === "aller" && !state.target) {
+      if (Math.hypot(GARDE_ROBE.devant.x - state.x, GARDE_ROBE.devant.z - state.z) < 12) garde.phase = "tourner";
+      else annulerGarde("Lemegéton n’arrive pas jusqu’à la garde-robe.");
+    }
+    if (garde?.phase === "tourner" || garde?.phase === "retour") {
+      const cap = garde.phase === "tourner" ? GARDE_ROBE.cap : GARDE_ROBE.retour;
+      const gap = ((cap - state.heading) % 360 + 540) % 360 - 180;
+      state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 240);
+      if (Math.abs(gap) < 1) {
+        if (garde.phase === "tourner") Object.assign(garde, { phase: "echange", t0: now });
+        else {
+          state.garde = null;
+          tell(`Lemegéton a changé de tête. ${ecran.texte}`);
+          enregistrer();
+        }
+      }
+    }
+    let tGarde = null;
+    if (garde?.phase === "echange") {
+      tGarde = (now - garde.t0) / 1000;
+      // La tête posée devient la nouvelle : l'écran change, et la case de l'ancienne se remplit.
+      if (!garde.porte && tGarde >= GARDE_ROBE.geste.echange) {
+        garde.porte = true;
+        porterEcran(garde.id);
+      }
+      if (tGarde >= GARDE_ROBE.geste.duree) garde.phase = "retour";
+    }
     // Il vient de s'arrêter : on enregistre sa place (sauf juste après un oubli).
     if (moving) state.oubli = false;
     if (wasMoving && !moving && !dir && !state.oubli) enregistrer();
@@ -750,7 +834,7 @@ export async function attach({ svg, button, figure, reduced }) {
     }
     state.squash = Math.max(0, state.squash - dt * 7);
     // Regard : l'état du suivi, puis la cascade yeux → tête → corps (regard.js).
-    const settled = !dir && !moving && state.y === 0 && state.vy === 0 && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
+    const settled = !dir && !moving && !state.garde && state.y === 0 && state.vy === 0 && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
     if (!settled || !state.stillSince) state.stillSince = now;
     state.suivi !== ETATS.actif && setSuivi(etatSuivi(state.suivi, { immobile: (now - state.stillSince) / 1000, pointeur: Boolean(state.pointer?.inside) }));
     const cible = state.suivi !== ETATS.libre ? visee() : null;
@@ -781,13 +865,15 @@ export async function attach({ svg, button, figure, reduced }) {
     if (state.emote) {
       const t = (now - state.emote.t0) / 1000;
       if (t >= state.emote.e.duree) arreterEmote(true); else voulu = poseEmote(state.emote.e, t);
-    }
+    } else if (tGarde !== null) voulu = { ...poseEmote(GARDE_ROBE.geste, tGarde), lift: leveeTete(GARDE_ROBE.geste, tGarde) };
     const lisse = reduced.matches ? 1 : Math.min(1, dt * 14);
     const g = state.geste;
     g.armPoses.forEach((bras, i) => { for (const k of ["pitch", "roll", "stretch"]) bras[k] += (voulu.armPoses[i][k] - bras[k]) * lisse; });
     for (const k of ["headYaw", "headPitch", "crouch", "jump"]) g[k] += (voulu[k] - g[k]) * lisse;
+    g.lift = (g.lift ?? [0, 0, 0]).map((v, n) => v + ((voulu.lift?.[n] ?? 0) - v) * lisse);
+    const leve = Math.abs(g.lift[0]) + Math.abs(g.lift[1]) + Math.abs(g.lift[2]) > .01;
     const gesteActif = g.armPoses.some((bras) => Math.abs(bras.pitch) + Math.abs(bras.roll) + Math.abs(bras.stretch) > .01)
-      || Math.abs(g.headYaw) + Math.abs(g.headPitch) + g.crouch + g.jump > .01;
+      || Math.abs(g.headYaw) + Math.abs(g.headPitch) + g.crouch + g.jump > .01 || leve;
     const onPad = Math.hypot(state.x - PAD.x, state.z - PAD.z) < 50 && !moving;
     if (onPad !== state.onPad) {
       state.onPad = onPad;
@@ -803,6 +889,7 @@ export async function attach({ svg, button, figure, reduced }) {
         headYaw: Math.max(-60, Math.min(60, state.regard.tete.lacet + (gesteActif ? g.headYaw : 0))),
         headPitch: Math.max(-20, Math.min(25, state.regard.tete.tangage + (gesteActif ? g.headPitch : 0))),
         armPoses: gesteActif ? g.armPoses : null,
+        headLift: leve ? g.lift : null,
         keys,
       },
     });
@@ -827,7 +914,7 @@ export async function attach({ svg, button, figure, reduced }) {
       const sources = sourcesRobot(cam, {
         x: state.x, z: state.z, lacet, taille: SIZE, pitch: CAM.pitch, ecran: frameOut.screen,
         hauteur: (300 + state.y - robot.CROUCH * crouchNow) * SIZE,
-        antenne: [state.x, (426 + state.y - robot.CROUCH * crouchNow) * SIZE, state.z],
+        antenne: [state.x, (426 + state.y + (leve ? g.lift[1] : 0) - robot.CROUCH * crouchNow) * SIZE, state.z],
         face: Math.max(0, Math.cos((lacet - CAM.yaw) * Math.PI / 180)),
         lumiere: lumiereDe(ecran),
         clavier: lueurClavier(modeClavier, tAnim) && {
@@ -849,7 +936,7 @@ export async function attach({ svg, button, figure, reduced }) {
     } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();
 
     const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.squash > 0
-      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
+      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || state.garde || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }
   function wake() {
