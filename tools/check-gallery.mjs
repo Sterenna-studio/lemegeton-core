@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
@@ -120,7 +121,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
@@ -158,6 +159,19 @@ const etatJs = await readFile(join(gallery, "espace", "etat.js"), "utf8");
 assert.ok(etatJs.includes("export const VERSION = 2") && etatJs.includes("lumiere: true"), "espace/etat.js : version 2 et migration de la lumière manquantes");
 assert.ok(piece.includes("./lumiere.js?v=") && piece.includes("surLumiere"), "espace/piece.js : lumière manquante");
 assert.ok(espaceV2.includes("data-espace-lumiere"), "espace/v2/index.html : bouton de lumière manquant");
+// Lot 8 : bras extensibles et emotes (catalogue de données + lecteur).
+const { EMOTES } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
+assert.ok(EMOTES.length >= 5, "catalogues/emotes.js : au moins cinq emotes");
+const canonEmotions = ["joy", "sadness", "surprise", "anger", "fear", "disgust", "confusion", "love", "sleepy", "excitement"];
+for (const e of EMOTES) {
+  assert.ok(canonEmotions.includes(e.visage), `emote ${e.id} : visage hors du canon`);
+  assert.ok(e.cles[0].t === 0 && e.cles.at(-1).t === e.duree && Object.keys(e.cles.at(-1)).length === 1, `emote ${e.id} : doit partir du repos et y revenir à sa durée`);
+}
+assert.equal(new Set(EMOTES.map((e) => e.touche)).size, EMOTES.length, "catalogues/emotes.js : touches en double");
+for (const name of ["armPoses = null", "export const STRETCH"]) assert.ok(v3bis.includes(name), `robots/v3bis.js : ${name} manquant`);
+assert.ok(piece.includes("../catalogues/emotes.js?v=") && piece.includes("./emotes.js?v="), "espace/piece.js : emotes manquantes");
+assert.ok((await readFile(join(gallery, "robot.js"), "utf8")).includes('"lmg-humeur"'), "robot.js : événement lmg-humeur manquant");
+assert.ok(espaceV2.includes("data-espace-emotes"), "espace/v2/index.html : menu des emotes manquant");
 // Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
 assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
 assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");

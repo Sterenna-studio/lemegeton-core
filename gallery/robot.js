@@ -130,6 +130,14 @@
     // Pièce v2 (espace/piece.js, lot 2) : c'est elle qui dit où regarder (data-regard="piece"),
     // par l'événement lmg-regard { x, y } entre −1 et 1.
     svg.addEventListener("lmg-regard", (event) => regarder(event.detail.x, event.detail.y));
+    // Emotes de la pièce v2 (lot 8) : lmg-humeur { emotion, duree (ms) } tient un visage, puis
+    // revient au repos ; sans durée, le visage change tout de suite.
+    svg.addEventListener("lmg-humeur", (event) => {
+      const { emotion, duree = 0 } = event.detail;
+      clearTimeout(robot.restTimer);
+      setMood(emotion, false);
+      if (duree) robot.restTimer = setTimeout(() => setMood(RESTING, false), duree);
+    });
     window.addEventListener("pointermove", (event) => {
       if (!svg.isConnected || svg.dataset.regard === "piece") return;
       const box = svg.getBoundingClientRect();

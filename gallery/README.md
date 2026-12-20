@@ -215,6 +215,31 @@ une source éclaire, avec une lueur colorée par-dessus :
 
 Le voile s'installe et s'en va en 0,4 s (d'un coup avec `prefers-reduced-motion`).
 
+## Bras extensibles et emotes (lot 8)
+
+Dans la pièce v2, sept emotes, par les boutons sous la pièce ou les chiffres 1 à 7 :
+- **1. Saluer** ;
+- **2. Danser** (notes) ;
+- **3. Hausser les épaules** (points d'interrogation) ;
+- **4. Faire un cœur** (cœurs) ;
+- **5. Ta-da !** (étincelles, bras déployés) ;
+- **6. S'étirer** (bras allongés vers le haut) ;
+- **7. Attraper au loin** (un bras tendu très loin).
+
+Marcher, sauter, s'accroupir ou cliquer le sol interrompt l'emote ; les bras reviennent en douceur.
+
+- Catalogue : `gallery/catalogues/emotes.js`, des données seulement (visage du canon, effet,
+  durée, images clés des bras, de la tête, de l'accroupi et du saut). Ajouter une emote = ajouter
+  une entrée.
+- Lecteur : `gallery/espace/emotes.js` (pose à l'instant t, effets en carrés de pixels, sans
+  hasard).
+- La v3bis prend `motion.armPoses` = `[droit, gauche]`, chacun `{ roll, pitch, stretch }` :
+  écarter, lever devant, allonger.
+- **Bras extensible** : variante « tuyau spiralé » de la fiche technique, avec la même rotule.
+  L'avant-bras et la main descendent jusqu'à 110 unités, et une hélice de boules noires comble
+  l'écart. Sans pose, les bras restent ceux de la v3.
+- Le visage passe par l'événement `lmg-humeur` (`{ emotion, duree }`) de `robot.js`.
+
 ## La bouche (mode test)
 
 Le canon n’a que des yeux : la bouche est un essai, coupé par défaut, sur les trois modèles de

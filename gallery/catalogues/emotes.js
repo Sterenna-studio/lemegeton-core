@@ -1,0 +1,96 @@
+// Catalogue des emotes de Lemegéton (lot 8 de FEUILLE_DE_ROUTE_GALERIE.md, I-06) : des données
+// seulement. Ajouter une emote = ajouter une entrée ; le lecteur est gallery/espace/emotes.js.
+//
+// Chaque emote :
+// - id, label (bouton), texte (annoncé pendant l'emote), touche (clavier de la pièce) ;
+// - visage : une émotion du canon (canon/emotions.json), tenue le temps de l'emote ;
+// - effet : coeurs, etincelles, notes, questions ou null (dessiné au-dessus de la tête) ;
+// - duree (secondes) et cles : images clés { t, droit, gauche, tete, accroupi, saut }.
+//   droit / gauche : { roll (écarter, 180 = vers le haut, négatif = vers l'intérieur), puis pitch
+//   (lever devant), stretch (0 à 1, bras extensible) } en degrés ; tete : { lacet, tangage } ; accroupi (0 à 1) ; saut (unités).
+//   Une valeur absente vaut 0 (le repos) ; entre deux clés, le passage est adouci.
+//   La première et la dernière clé sont au repos : les bras partent et reviennent d'eux-mêmes.
+
+export const EMOTES = [
+  {
+    id: "salut", label: "Saluer", texte: "Lemegéton vous salue.", touche: "1",
+    visage: "joy", effet: null, duree: 2.6,
+    cles: [
+      { t: 0 },
+      { t: .4, droit: { roll: 160 }, tete: { tangage: 6 } },
+      { t: .7, droit: { roll: 128 }, tete: { tangage: 6 } },
+      { t: 1, droit: { roll: 165 }, tete: { tangage: 6 } },
+      { t: 1.3, droit: { roll: 128 }, tete: { tangage: 6 } },
+      { t: 1.6, droit: { roll: 165 }, tete: { tangage: 6 } },
+      { t: 1.9, droit: { roll: 140 } },
+      { t: 2.6 },
+    ],
+  },
+  {
+    id: "danse", label: "Danser", texte: "Lemegéton danse.", touche: "2",
+    visage: "excitement", effet: "notes", duree: 3.4,
+    cles: [
+      { t: 0 },
+      { t: .4, droit: { roll: 140 }, gauche: { roll: 30 }, tete: { lacet: 15 }, accroupi: .45 },
+      { t: .8, droit: { roll: 30 }, gauche: { roll: 140 }, tete: { lacet: -15 } },
+      { t: 1.2, droit: { roll: 140 }, gauche: { roll: 30 }, tete: { lacet: 15 }, accroupi: .45 },
+      { t: 1.6, droit: { roll: 30 }, gauche: { roll: 140 }, tete: { lacet: -15 } },
+      { t: 2, droit: { pitch: 60, roll: 60 }, gauche: { pitch: 60, roll: 60 }, accroupi: .45 },
+      { t: 2.4, droit: { roll: 150 }, gauche: { roll: 150 }, saut: 40 },
+      { t: 2.8, droit: { roll: 150 }, gauche: { roll: 150 } },
+      { t: 3.4 },
+    ],
+  },
+  {
+    id: "haussement", label: "Hausser les épaules", texte: "Lemegéton hausse les épaules.", touche: "3",
+    visage: "confusion", effet: "questions", duree: 2,
+    cles: [
+      { t: 0 },
+      { t: .35, droit: { pitch: 55, roll: 38 }, gauche: { pitch: 55, roll: 38 }, tete: { lacet: 12, tangage: 8 }, accroupi: .15 },
+      { t: 1.4, droit: { pitch: 55, roll: 38 }, gauche: { pitch: 55, roll: 38 }, tete: { lacet: 12, tangage: 8 }, accroupi: .15 },
+      { t: 2 },
+    ],
+  },
+  {
+    id: "coeur", label: "Faire un cœur", texte: "Lemegéton vous fait un cœur.", touche: "4",
+    visage: "love", effet: "coeurs", duree: 2.8,
+    cles: [
+      { t: 0 },
+      { t: .5, droit: { pitch: 78, roll: -30, stretch: .2 }, gauche: { pitch: 78, roll: -30, stretch: .2 }, tete: { tangage: -6 } },
+      { t: 2.2, droit: { pitch: 78, roll: -30, stretch: .2 }, gauche: { pitch: 78, roll: -30, stretch: .2 }, tete: { tangage: -6 } },
+      { t: 2.8 },
+    ],
+  },
+  {
+    id: "tada", label: "Ta-da !", texte: "Ta-da ! Lemegéton déploie ses bras.", touche: "5",
+    visage: "surprise", effet: "etincelles", duree: 2.8,
+    cles: [
+      { t: 0 },
+      { t: .25, accroupi: .5 },
+      { t: .55, droit: { roll: 100, stretch: 1 }, gauche: { roll: 100, stretch: 1 }, tete: { tangage: 12 }, saut: 30 },
+      { t: 2, droit: { roll: 100, stretch: 1 }, gauche: { roll: 100, stretch: 1 }, tete: { tangage: 12 } },
+      { t: 2.8 },
+    ],
+  },
+  {
+    id: "etirement", label: "S’étirer", texte: "Lemegéton s’étire, ses bras s’allongent.", touche: "6",
+    visage: "sleepy", effet: null, duree: 3.4,
+    cles: [
+      { t: 0 },
+      { t: .9, droit: { roll: 172, stretch: .9 }, gauche: { roll: 172, stretch: .9 }, tete: { tangage: 20 } },
+      { t: 2.2, droit: { roll: 165, stretch: 1 }, gauche: { roll: 165, stretch: 1 }, tete: { tangage: 22 } },
+      { t: 3.4 },
+    ],
+  },
+  {
+    id: "attraper", label: "Attraper au loin", texte: "Lemegéton tend le bras, très loin.", touche: "7",
+    visage: "surprise", effet: null, duree: 2.6,
+    cles: [
+      { t: 0 },
+      { t: .6, droit: { pitch: 85, stretch: 1 }, tete: { tangage: -6 } },
+      { t: 1.4, droit: { pitch: 85, roll: 10, stretch: 1 }, tete: { tangage: -6 } },
+      { t: 1.8, droit: { pitch: 60, stretch: .4 } },
+      { t: 2.6 },
+    ],
+  },
+];
