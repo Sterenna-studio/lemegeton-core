@@ -1,7 +1,8 @@
 // Commandes de l'atelier v2 (gallery/espace/v2/) : clavier et clic sur le sol.
 // Reprises de la pièce v1 (gallery/espace/espace.js, figée), plus les mouvements du lot 1 de
 // FEUILLE_DE_ROUTE_GALERIE.md : Maj pour courir, C (bascule) ou Ctrl (maintenu) pour
-// s'accroupir, Espace pour sauter. Le suivi du regard (§2.3) viendra ici.
+// s'accroupir, Espace pour sauter. Lot 2 : R pour suivre le pointeur du regard, Échap pour
+// arrêter, et le rayon du pointeur dans la pièce (la cascade elle-même est dans regard.js).
 
 /** Flèches et ZQSD (ou WASD), par rapport à l'écran : haut = vers le fond de la pièce. */
 export const TOUCHES = { ArrowUp: "up", z: "up", w: "up", ArrowDown: "down", s: "down", ArrowLeft: "left", q: "left", a: "left", ArrowRight: "right", d: "right" };
@@ -13,12 +14,13 @@ const toucheDe = (event) => TOUCHES[event.key.length === 1 ? event.key.toLowerCa
  * - surAppui() à chaque direction enfoncée ;
  * - surSaut() à l'appui sur Espace (sans la répétition automatique de la touche) ;
  * - surAccroupi() à l'appui sur C (bascule accroupi / debout) ;
- * - surChangement() quand Maj ou Ctrl change.
+ * - surChangement() quand Maj ou Ctrl change ;
+ * - surRegard() à l'appui sur R (suivre le pointeur ou arrêter), surEchap() sur Échap.
  * Espace sur un bouton déclenche un clic au relâcher (qui changerait l'humeur) : on l'empêche.
  * Ctrl + une lettre reste un raccourci du navigateur (Ctrl + W ferme l'onglet, même ici) : pour
  * marcher accroupi, C ou les flèches valent mieux.
  */
-export function brancherClavier(button, keys, { surAppui, surSaut, surAccroupi, surChangement }) {
+export function brancherClavier(button, keys, { surAppui, surSaut, surAccroupi, surChangement, surRegard = () => {}, surEchap = () => {} }) {
   const modifiers = (event) => {
     const before = keys.has("run") + 2 * keys.has("crouch");
     if (event.shiftKey) keys.add("run"); else keys.delete("run");
@@ -37,6 +39,12 @@ export function brancherClavier(button, keys, { surAppui, surSaut, surAccroupi, 
       if (!event.repeat) surAccroupi();
       return;
     }
+    if (event.key.toLowerCase() === "r" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault();
+      if (!event.repeat) surRegard();
+      return;
+    }
+    if (event.key === "Escape") { surEchap(); return; }
     const key = toucheDe(event);
     if (!key) return;
     keys.add(key);
@@ -77,4 +85,18 @@ export function pointDuSol(event, svg, camYaw, camPitch, view) {
   const xr = (point.x - view.cx) / view.scale;
   const zr = (point.y - view.cy) / (view.scale * Math.sin(pitch));
   return { x: xr * Math.cos(yaw) + zr * Math.sin(yaw), z: -xr * Math.sin(yaw) + zr * Math.cos(yaw) };
+}
+
+/**
+ * Rayon de la caméra orthographique sous le pointeur : les points P(d) = a + d · dir du monde
+ * qui se projettent sous lui, d croissant vers la caméra (dir unitaire).
+ */
+export function rayonDuPointeur(clientX, clientY, svg, camYaw, camPitch, view) {
+  const point = new DOMPoint(clientX, clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const cy = Math.cos(camYaw * Math.PI / 180), sy = Math.sin(camYaw * Math.PI / 180);
+  const cp = Math.cos(camPitch * Math.PI / 180), sp = Math.sin(camPitch * Math.PI / 180);
+  const r0 = (point.x - view.cx) / view.scale, r1 = (view.cy - point.y) / view.scale;
+  // Inverse de la caméra (moteur/rendu.js) : tangage d'abord, puis cap.
+  const z1 = -r1 * sp;
+  return { a: [r0 * cy + z1 * sy, r1 * cp, -r0 * sy + z1 * cy], dir: [cp * sy, sp, cp * cy] };
 }

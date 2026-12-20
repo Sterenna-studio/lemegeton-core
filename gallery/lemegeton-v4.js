@@ -22,8 +22,8 @@
 // Ce module sert deux fois : tools/build-lemegeton-svg-v4.mjs en tire le SVG fixe (trois
 // quarts avant) et la page l'importe pour le faire tourner (attach).
 
-import { DEG, add, ball, box, cross, dot, f1, frame, prism, rotX, rotZ, shift, sub, transform, unit } from "./moteur/geometrie.js?v=93c573133c";
-import { LIGHT, arc, camera as cameraMoteur, dessinerPiece, groupDepth, plateau, poser } from "./moteur/rendu.js?v=ca5d40f74d";
+import { DEG, add, ball, box, cross, dot, f1, frame, prism, rotX, rotZ, shift, sub, transform, unit } from "./moteur/geometrie.js?v=d755555dd4";
+import { LIGHT, arc, camera as cameraMoteur, dessinerPiece, groupDepth, plateau, poser } from "./moteur/rendu.js?v=fb14ff9fd7";
 
 export const VIEW = { width: 400, height: 520, cx: 200, cy: 488 };
 export const STILL = { yaw: 32, pitch: 12 };

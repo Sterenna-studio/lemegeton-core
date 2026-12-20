@@ -10,7 +10,7 @@
 // dessinerPiece donne leur préfixe (« lmg3 » : #lmg3-ball, #lmg3-grain, #lmg3-glow) et
 // les couleurs du trait et du cœur de l'antenne.
 
-import { DEG, add, centroid, cross, dot, f1, f3, mul, newell, pointsOf, sub, transform, unit } from "./geometrie.js?v=93c573133c";
+import { DEG, add, centroid, cross, dot, f1, f3, mul, newell, pointsOf, sub, transform, unit } from "./geometrie.js?v=d755555dd4";
 
 export function camera(yawDeg, pitchDeg, view) {
   const s = view.scale ?? 1;

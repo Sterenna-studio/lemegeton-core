@@ -176,6 +176,28 @@ ces mouvements dans `motion` (`run`, `crouch`, `jump`, `air`) ; à 0, son image 
 la v3 au caractère près. Ctrl + une lettre reste un raccourci du navigateur (Ctrl + W ferme
 l'onglet) : pour marcher accroupi, C ou les flèches valent mieux.
 
+## Tête, yeux, suivi du regard (lot 2)
+
+Dans la pièce v2 seulement. La tête de la v3bis tourne sur son cou (`motion.headYaw` et
+`motion.headPitch`, en degrés ; à 0, l'image reste celle de la v3), et l'écran et l'antenne la
+suivent. Le regard est une cascade (`gallery/espace/regard.js`, sans DOM) :
+- les yeux bougent d'abord, d'un pixel d'œil au plus (15° de côté, 12° en hauteur) ;
+- la tête prend le reste : 60° de chaque côté, 25° vers le haut, 20° vers le bas ;
+- au-delà, le corps pivote, seulement à l'arrêt, jusqu'à avoir la cible à moins de 25° devant lui.
+
+Ce qu'il vise : le point de la pièce sous le pointeur (le sol ou un mur, le plus proche de la
+caméra). Sur Leme lui-même, il regarde devant lui vers la caméra : il vous regarde.
+
+Trois états :
+- **libre** (au départ) : les yeux regardent devant, et la tête devance les virages ;
+- **suivi actif** : bouton « Suivre du regard » ou R, jusqu'au clic suivant, R ou Échap ;
+- **curiosité** : après 20 s sans bouger, le pointeur étant sur la pièce, il le suit de lui-même,
+  et revient à l'état libre dès qu'il bouge (marche, saut, accroupi).
+
+Dans cette pièce, `robot.js` ne fait plus suivre le pointeur aux yeux : la pièce pose
+`data-regard="piece"` sur le SVG et envoie l'événement `lmg-regard` (`{ x, y }`, de −1 à 1),
+qui sert aussi au true screen. Les autres pages ne changent pas.
+
 ## La bouche (mode test)
 
 Le canon n’a que des yeux : la bouche est un essai, coupé par défaut, sur les trois modèles de

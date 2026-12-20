@@ -86,7 +86,8 @@ gallery/
     espace.js       pièce v1 (figée)
     v2/index.html   nouvelle pièce
     piece.js        construction de la pièce depuis l'état
-    controles.js    clavier, souris, suivi du regard (§2.3)
+    controles.js    clavier, souris, rayon du pointeur
+    regard.js       cascade yeux → tête → corps et états du suivi (§2.3)
     etat.js         état, graine, sauvegarde, code de partage, migrations
 ```
 
@@ -119,6 +120,14 @@ Si elle sort de la borne de la tête, le corps pivote, à l'arrêt seulement.
 - **suivi actif** : activé par un clic (bouton ou touche), il suit le pointeur et se coupe au clic suivant ou avec Échap ;
 - **curiosité** : après une longue immobilité (proposition : 20 s), Leme suit de lui-même le pointeur, et il revient à l'état libre dès qu'il bouge.
 
+Fait au lot 2 (#33), dans `espace/regard.js` (le suivi devait aller dans `controles.js` ; une
+cascade sans DOM se vérifie mieux à part). Choix pris pendant le lot :
+- les yeux couvrent 15° de lacet et 12° de tangage à leur borne ;
+- le corps pivote au-delà de 75°, et s'arrête quand la cible est à moins de 25° devant lui ;
+- le suivi actif se coupe au clic suivant **sur le même bouton** (ou R, ou Échap) : un clic sur
+  le sol garde son sens (y envoyer Leme), sans couper le suivi ;
+- Leme vise le point de la pièce sous le pointeur ; sur lui-même, il regarde vers la caméra.
+
 ### 2.4 État, graine et partage
 
 - L'état est un objet JSON unique et versionné, par exemple
@@ -139,7 +148,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 | --- | --- | --- | --- | --- | --- |
 | **0. Fondations** ✅ fait (#31)| Extraire `moteur/` de la v3 (la v3 reste figée), créer `robots/v3bis.js` identique, figer la pièce v1, poser `espace/v2/` vide et `etat.js` (état + localStorage + migrations). | I-17, I-18, I-19 | — | M | v3, pièce v1 et v3bis s'affichent à l'identique ; l'état se sauve et se recharge. |
 | **1. Mouvements simples** ✅ fait (#32) | Course (Maj), accroupi (Ctrl ou C), saut. | I-03, I-05 | 0 | S | Les trois marchent au clavier, sans traverser les meubles. |
-| **2. Tête, yeux, suivi** | Tête articulée sur le cou, la cascade de §2.3, les trois états du suivi. | I-01, I-02 | 0 | M | Le regard vise juste dans tous les cas, et le suivi ne démarre qu'au clic ou après l'immobilité. |
+| **2. Tête, yeux, suivi** ✅ fait (#33) | Tête articulée sur le cou, la cascade de §2.3, les trois états du suivi. | I-01, I-02 | 0 | M | Le regard vise juste dans tous les cas, et le suivi ne démarre qu'au clic ou après l'immobilité. |
 | **3. Bouche (test)** ✅ fait (#29) | Reprise de la bibliothèque de Sigil (§2.6) : les quatre styles, la parole simulée d'une phrase tapée, une bascule yeux seuls / yeux + bouche. Désactivée par défaut. | I-07 | 0 | S | Les quatre styles se choisissent, une phrase tapée fait parler Leme, et le mode est marqué « test » à l'écran. |
 | **4. v4 : écran bombé** ✅ fait (#30) | Verre courbe, reflet, coins arrondis ; même diffusion que la v3. | I-08 | 0 | S | La v4 tourne comme la v3, son écran paraît bombé sous tous les angles. |
 | **5. Lumière de la pièce** | Interrupteur ; pièce sombre, sources lumineuses (écran, socle, fenêtre). | I-12 | 0 | M | Allumer et éteindre change tout l'éclairage, et l'écran reste lisible dans le noir. |
