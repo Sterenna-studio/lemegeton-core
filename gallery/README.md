@@ -125,3 +125,14 @@ passe devant ou derrière lui selon sa profondeur. Flèches ou ZQSD (par rapport
 sur le sol (projection inverse sur y = 0), collisions avec les murs et les meubles ; un clic sur
 le robot change son humeur (`robot.js`), « True screen » marche aussi. La page charge la scène
 par `data-robot-volume` et le module du robot par `data-robot-model`, tous deux versionnés.
+
+## La bouche (mode test)
+
+Le canon n’a que des yeux : la bouche est un essai, coupé par défaut, sur les trois modèles de
+`svg/` et dans l’atelier (bouton « Bouche (test) » des figures qui portent `data-robot-bouche`).
+`bouche-styles.js` est la bibliothèque de Sigil (page `/reglages-visage`) copiée telle quelle :
+égaliseur, onde, mosaïque, lueur des yeux ; une correction se fait dans Sigil, puis se recopie.
+`bouche.js` porte la parole simulée de Sigil (`segments_parole()` : voyelles ouvertes, M/B/P
+fermées, pauses), la dessine dans un canvas posé sur l’écran du robot (`foreignObject`, comme le
+true screen) et, pendant la parole, réduit les yeux et les remonte pour lui faire de la place. Au
+repos, rien n’est dessiné ; en true screen, la bouche se tait.

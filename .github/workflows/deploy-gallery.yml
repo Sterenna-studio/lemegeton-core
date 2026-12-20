@@ -68,6 +68,8 @@ jobs:
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/vendor/model-viewer.min.js
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/rotation/frame-13.webp
           curl -fsS https://sterenna.fr/lemegeton/truescreen.js | grep -q 'build-truescreen'
+          curl -fsS https://sterenna.fr/lemegeton/bouche-styles.js | grep -q 'BoucheStyles'
+          curl -fsS https://sterenna.fr/lemegeton/bouche.js | grep -q 'LemegetonBouche'
           curl -fsS https://sterenna.fr/lemegeton/eyes/ | grep -q 'Lemegéton — yeux'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/eyes.js
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/vendor/web-eye-animation.js

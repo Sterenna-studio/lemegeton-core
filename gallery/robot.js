@@ -7,6 +7,7 @@
 // Avec data-robot-volume (v3), le module du pseudo-modèle 3D le fait tourner sur 360°.
 // Avec data-robot-next (accueil), la v1 explose au bout de quelques secondes et les pièces
 // se recomposent en v2.
+// Avec [data-robot-bouche], une bouche en mode test (bouche.js, reprise de Sigil) peut le faire parler.
 (() => {
   const SVG_NS = "http://www.w3.org/2000/svg";
   const XHTML_NS = "http://www.w3.org/1999/xhtml";
@@ -49,7 +50,9 @@
     const labels = Object.fromEntries(faces.map((face) => [face.dataset.emotion, face.dataset.label]));
     const order = faces.map((face) => face.dataset.emotion);
     const views = [...svg.querySelectorAll("[data-view].lmg2-view")].map((view) => ({ id: view.dataset.view, label: view.dataset.label }));
-    const robot = { svg, current: RESTING, view: views[0]?.id ?? null, screen: null, restTimer: 0 };
+    const robot = { svg, current: RESTING, view: views[0]?.id ?? null, screen: null, restTimer: 0, gaze: "", layout: "" };
+    // Transformation des yeux : la place de parole (bouche.js) par-dessus le regard.
+    robot.applyEyes = () => { if (eyes) eyes.style.transform = `${robot.layout} ${robot.gaze}`.trim(); };
     robots.push(robot);
 
     const say = (text) => { if (mood) mood.textContent = text; };
@@ -137,7 +140,8 @@
       const clamp = (value) => Math.max(-1, Math.min(1, value));
       const nx = clamp((event.clientX - cx) / (box.width * 1.2));
       const ny = clamp((event.clientY - cy) / (box.height * 1.2));
-      eyes.style.transform = `translate(${Math.round(nx * 2) * GAZE / 2}px, ${Math.round(ny * 2) * GAZE / 2}px)`;
+      robot.gaze = `translate(${Math.round(nx * 2) * GAZE / 2}px, ${Math.round(ny * 2) * GAZE / 2}px)`;
+      robot.applyEyes();
       robot.screen?.follow(nx, ny);
     }, { passive: true });
 
@@ -189,6 +193,9 @@
         say(restingText);
       };
     }
+
+    // Bouche en mode test (bouche.js, reprise de Sigil), sur les figures qui portent [data-robot-bouche].
+    if (!next) window.LemegetonBouche?.mount({ figure, svg, eyes, clip, robot, say, restingText, reduced });
 
     // v3 : pseudo-modèle 3D, que son module fait tourner (data-robot-volume, adresse versionnée).
     if (figure.dataset.robotVolume && !next) {
