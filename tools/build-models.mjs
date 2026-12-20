@@ -24,7 +24,6 @@ const MODEL_VIEWER = "@google/model-viewer@4.4.0";
 export const MODELS = [
   { id: "texture", source: "02_SOURCES_3D/Rusty Retrobot.glb", ratio: 0.08 },
   { id: "generation-0410", source: "02_SOURCES_3D/sample_2026-10-04T011302.925.glb", ratio: 0.3 },
-  { id: "salut-etude", source: "05_EXPORTS/ATELIER_V4/LEMEGETON_WAVE_ETUDE.glb", ratio: 0.08 },
 ];
 
 const win = process.platform === "win32";

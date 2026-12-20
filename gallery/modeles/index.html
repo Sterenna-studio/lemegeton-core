@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101110">
-  <meta name="description" content="Les modèles 3D de Lemegéton, petit robot Minitel en bois : modèle texturé, maillage maître, étude du salut animée.">
+  <meta name="description" content="Les modèles 3D de Lemegéton, petit robot Minitel en bois : modèle texturé, maillage maître.">
   <link rel="canonical" href="https://sterenna.fr/lemegeton/modeles/">
   <link rel="icon" type="image/webp" href="../assets/icon.webp?v=9be2aa3">
   <title>Lemegéton — modèles 3D | Sterenna</title>
-  <link rel="stylesheet" href="../styles.css?v=c6e8d2486d">
+  <link rel="stylesheet" href="../styles.css?v=ebf3b23244">
   <script type="module" src="./vendor/model-viewer.min.js"></script>
   <script src="./modeles.js?v=aaba1e9eaf" defer></script>
 </head>
@@ -43,20 +43,6 @@
           <p>La base retenue pour l’atelier : géométrie du modèle maître, texture de bois patiné. Le bouton « Sans texture » montre le maillage maître seul, tel qu’il est arrivé sans UV ni image.</p>
           <div class="page-card__row"><button class="robot-chip" type="button" data-untexture="mv-texture" aria-pressed="false">Sans texture</button></div>
           <p class="page-card__meta">108 000 triangles (simplifié depuis 1,35 million) · 3,2 Mo</p>
-        </figcaption>
-      </figure>
-      <figure class="page-card">
-        <div class="page-card__stage">
-          <model-viewer id="mv-salut-etude" src="./salut-etude.glb" poster="./poster-salut-etude.webp" alt="L’étude du salut : modèle 3D de Lemegéton à faire tourner" camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy" reveal="manual" autoplay animation-name="Animation">
-            <button class="robot-chip model-load" slot="poster" type="button" data-load="mv-salut-etude">Charger en 3D</button>
-          </model-viewer>
-        </div>
-        <figcaption>
-          <span class="page-card__tag">Étude animée · Atelier V4</span>
-          <h2>L’étude du salut</h2>
-          <p>Quinze pièces rigides provisoires, un squelette et le salut cuit sur 120 images. Une étude jugée insatisfaisante : les découpes et les pivots restent à reprendre avant le vrai rig.</p>
-          <div class="page-card__row"></div>
-          <p class="page-card__meta">114 000 triangles · 15 pièces · animation 5 s · 3,5 Mo</p>
         </figcaption>
       </figure>
       <figure class="page-card">
