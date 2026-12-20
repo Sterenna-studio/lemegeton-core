@@ -8,6 +8,7 @@ on:
       - 'tools/check-gallery.mjs'
       - 'tools/build-lemegeton-svg.mjs'
       - 'tools/build-lemegeton-svg-v2.mjs'
+      - 'tools/build-lemegeton-svg-v3.mjs'
       - 'tools/lemegeton/**'
       - '.github/workflows/deploy-gallery.yml'
   workflow_dispatch:
@@ -57,6 +58,8 @@ jobs:
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/assets/icon.webp
           curl -fsS https://sterenna.fr/lemegeton/lemegeton.svg | grep -q 'build-lemegeton-svg'
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v2.svg | grep -q 'build-lemegeton-svg-v2'
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.svg | grep -q 'build-lemegeton-svg-v3'
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.js | grep -q 'export function attach'
           curl -fsS https://sterenna.fr/lemegeton/svg/ | grep -q 'Lemegéton — versions SVG'
           curl -fsS https://sterenna.fr/lemegeton/modeles/ | grep -q 'Lemegéton — modèles 3D'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/texture.glb

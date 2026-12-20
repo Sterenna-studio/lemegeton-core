@@ -56,8 +56,10 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
 
 ## Pages
 
-- `index.html` : le carnet (galerie, Lemegéton animé v1 en haut de page, rotation en 13 images).
-- `svg/` : les deux versions SVG côte à côte (v1 de face, v2 en quatre vues), avec « True screen ».
+- `index.html` : le carnet (galerie, Lemegéton animé en haut de page : la v1 explose au bout de
+  six secondes et ses pièces se recomposent en v2 ; rotation en 13 images).
+- `svg/` : les trois versions SVG côte à côte (v1 de face, v2 en quatre vues, v3 en volume), avec
+  « True screen ».
 - `modeles/` : les modèles 3D dans une visionneuse (model-viewer), chargés à la demande.
 - `eyes/` : l’aperçu des moteurs d’yeux.
 
@@ -79,14 +81,34 @@ préfixées `.lmg2`, pour que les deux SVG cohabitent dans une page.
 `robot.js` pilote tout `[data-robot]` d’une page (yeux, humeurs, vues de la v2). Le bouton
 « True screen » insère dans l’écran du SVG un canvas où tourne le vrai visage de Lemegeton :
 `truescreen.js`, généré par `node tools/build-truescreen.mjs` depuis le moteur de
-`minitel-musee` (le même que sur le Minitel et dans `eyes/`).
+`minitel-musee` (le même que sur le Minitel et dans `eyes/`). Les yeux y prennent tout l’écran :
+taille maximale du moteur, ligne « HUMEUR : … » effacée, image recadrée autour des yeux au format
+de l’écran du SVG ; l’humeur n’est plus écrite sous le dessin.
+
+## Lemegéton v3, pseudo-modèle 3D
+
+`lemegeton-v3.js` décrit le robot en volumes simples (prismes à profil convexe et boules) et le
+projette en orthographique : une face plane se projette par une transformation affine, donc ses
+décors (clavier, écran, grille, plaque, texte) sont dessinés à plat puis posés avec `matrix()`,
+et le visage comme le true screen suivent l’écran. Ordre de dessin fixe par groupes (jambes, bras
+de derrière, corps, bras de devant, tête, antenne), la caméra restant au-dessus du robot.
+`node tools/build-lemegeton-svg-v3.mjs` en tire `lemegeton-v3.svg` (trois quarts avant, qui
+respire et change d’humeur seul) ; dans `svg/`, `robot.js` charge le module
+(`data-robot-volume`, adresse versionnée) : rotation lente, glisser pour tourner sur 360° et
+incliner, flèches, boutons de vue.
+
+Revu d’après la fiche « concept 04 V2 » (tête presque cubique, bordure verte d’écran, boutons à
+droite, corps clavier incliné, bras sur boules, pieds solides, grille et plaque au dos) et le vrai
+Minitel 1 (`minitel-musee/public/documentation/vues/minitel-1-*.jpg` : arrière biseauté, poignée
+creusée sur le dessus, ouïes d’aération sur les flancs, prises au dos).
 
 ## Modèles 3D
 
 `modeles/*.glb` sont des copies allégées produites par `node tools/build-models.mjs`
 (glTF-Transform : maillage simplifié, positions quantifiées, textures WebP 1024 px ; moins de
 5 Mo chacune, vérifié par `check-gallery.mjs`). Publiés : le modèle texturé (et, sans ses
-textures, le maillage maître, de même géométrie), l’étude du salut animée de l’Atelier V4 et la
-génération du 4 octobre. Les modèles de `06_MODEL/` ne sont pas publiés : leur provenance et
+textures, le maillage maître, de même géométrie) et la génération du 4 octobre. L’étude du
+salut (Atelier V4) a été retirée le 2026-12-20 à la demande. Les modèles de `06_MODEL/` ne
+sont pas publiés : leur provenance et
 leur licence restent à confirmer. La visionneuse `modeles/vendor/model-viewer.min.js`
 (Google, Apache-2.0) est copiée depuis npm par le même script.

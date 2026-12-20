@@ -4,6 +4,9 @@
 // pour rester dans l'écran), clignent, un clic passe à l'émotion suivante ; la v2 se tourne
 // par ses boutons de vue, en glissant, ou aux flèches ; « True screen » remplace les yeux
 // dessinés par le vrai visage de Lemegeton (truescreen.js, moteur de minitel-musee).
+// Avec data-robot-volume (v3), le module du pseudo-modèle 3D le fait tourner sur 360°.
+// Avec data-robot-next (accueil), la v1 explose au bout de quelques secondes et les pièces
+// se recomposent en v2.
 (() => {
   const SVG_NS = "http://www.w3.org/2000/svg";
   const XHTML_NS = "http://www.w3.org/1999/xhtml";
@@ -12,12 +15,12 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const robots = [];
 
-  async function mount(figure) {
-    const image = figure.querySelector("[data-robot-img]");
+  async function mount(figure, next = null) {
+    const image = next?.replace ?? figure.querySelector("[data-robot-img]");
     if (!image) return;
     let source;
     try {
-      const response = await fetch(image.currentSrc || image.src);
+      const response = await fetch(next?.src ?? (image.currentSrc || image.src));
       if (!response.ok) return;
       source = await response.text();
     } catch {
@@ -29,15 +32,17 @@
     if (!svg) return;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `${image.className} robot-live`;
+    button.className = next ? image.className : `${image.className} robot-live`;
     button.setAttribute("aria-label", figure.dataset.robotLabel || "Changer l’humeur de Lemegéton");
     svg.setAttribute("aria-hidden", "true");
     svg.removeAttribute("role");
     svg.dataset.mode = "live";
     button.append(svg);
     image.replaceWith(button);
+    if (next) assemble(svg);
 
     const mood = figure.querySelector("[data-robot-mood]");
+    if (next?.text && mood) mood.textContent = next.text;
     const restingText = mood?.textContent ?? "";
     const eyes = svg.querySelector(".lmg-eyes");
     const faces = [...svg.querySelectorAll(".lmg-face[data-emotion]")].filter((face) => face.dataset.emotion !== "blink");
@@ -48,15 +53,17 @@
     robots.push(robot);
 
     const say = (text) => { if (mood) mood.textContent = text; };
+    // En true screen, l'humeur se lit sur le visage : pas d'étiquette « Humeur : … ».
     function setMood(emotion, announce = true) {
       robot.current = emotion;
       svg.dataset.emotion = emotion;
       robot.screen?.emotion(emotion);
-      say(announce ? `Humeur : ${labels[emotion]}` : restingText);
+      say(announce && !robot.screen ? `Humeur : ${labels[emotion]}` : restingText);
     }
 
     // Vues de la v2 : boutons, glisser, flèches.
     const viewBar = figure.querySelector("[data-robot-views]");
+    viewBar?.replaceChildren();
     const viewButtons = [];
     function setView(id) {
       robot.view = id;
@@ -110,18 +117,32 @@
     // Regard : décalage borné à un pixel d'œil (6 unités), par demi-pixels.
     const clip = svg.querySelector('clipPath[id$="-screen"] rect');
     const view = svg.viewBox.baseVal;
+    const screenBox = svg.querySelector(".lmg-screen-box");
     window.addEventListener("pointermove", (event) => {
+      if (!svg.isConnected) return;
       const box = svg.getBoundingClientRect();
-      const sx = clip ? +clip.getAttribute("x") + +clip.getAttribute("width") / 2 : view.width / 2;
-      const sy = clip ? +clip.getAttribute("y") + +clip.getAttribute("height") / 2 : view.height / 2;
+      let cx;
+      let cy;
+      if (screenBox) {
+        // v3 : l'écran tourne avec la tête, son centre se lit à l'écran.
+        const rect = screenBox.getBoundingClientRect();
+        cx = rect.left + rect.width / 2;
+        cy = rect.top + rect.height / 2;
+      } else {
+        const sx = clip ? +clip.getAttribute("x") + +clip.getAttribute("width") / 2 : view.width / 2;
+        const sy = clip ? +clip.getAttribute("y") + +clip.getAttribute("height") / 2 : view.height / 2;
+        cx = box.left + box.width * sx / view.width;
+        cy = box.top + box.height * sy / view.height;
+      }
       const clamp = (value) => Math.max(-1, Math.min(1, value));
-      const nx = clamp((event.clientX - (box.left + box.width * sx / view.width)) / (box.width * 1.2));
-      const ny = clamp((event.clientY - (box.top + box.height * sy / view.height)) / (box.height * 1.2));
+      const nx = clamp((event.clientX - cx) / (box.width * 1.2));
+      const ny = clamp((event.clientY - cy) / (box.height * 1.2));
       eyes.style.transform = `translate(${Math.round(nx * 2) * GAZE / 2}px, ${Math.round(ny * 2) * GAZE / 2}px)`;
       robot.screen?.follow(nx, ny);
     }, { passive: true });
 
     function blink() {
+      if (!svg.isConnected) return;
       if (!reduced.matches && !robot.screen && !["sleepy", "disgust"].includes(robot.current) && !document.hidden) {
         svg.classList.add("lmg-blinking");
         setTimeout(() => svg.classList.remove("lmg-blinking"), 140);
@@ -130,11 +151,12 @@
     }
     setTimeout(blink, 2000);
 
-    // True screen : un canvas dans l'écran (foreignObject), au format 4:3 du Minitel, centré.
+    // True screen : un canvas qui remplit l'écran (foreignObject), recadré sur les yeux.
     const toggle = figure.querySelector("[data-robot-truescreen]");
     if (toggle && clip && window.LemegetonTrueScreen) {
       toggle.hidden = false;
-      toggle.addEventListener("click", () => {
+      toggle.setAttribute("aria-pressed", "false");
+      toggle.onclick = () => {
         if (robot.screen) {
           robot.screen.destroy();
           robot.screen = null;
@@ -142,34 +164,109 @@
           svg.classList.remove("lmg-truescreen");
           eyes.style.visibility = "";
           toggle.setAttribute("aria-pressed", "false");
-          say("Écran : yeux dessinés");
+          say(restingText);
           return;
         }
         const x = +clip.getAttribute("x");
         const y = +clip.getAttribute("y");
         const w = +clip.getAttribute("width");
         const h = +clip.getAttribute("height");
-        const height = Math.min(h, w * 3 / 4);
-        const width = height * 4 / 3;
         const frame = document.createElementNS(SVG_NS, "foreignObject");
         frame.setAttribute("class", "lmg-truescreen-frame");
-        frame.setAttribute("x", String(x + (w - width) / 2));
-        frame.setAttribute("y", String(y + (h - height) / 2));
-        frame.setAttribute("width", String(width));
-        frame.setAttribute("height", String(height));
+        frame.setAttribute("x", String(x));
+        frame.setAttribute("y", String(y));
+        frame.setAttribute("width", String(w));
+        frame.setAttribute("height", String(h));
         const canvas = document.createElementNS(XHTML_NS, "canvas");
         canvas.setAttribute("style", "display:block;width:100%;height:100%");
         frame.append(canvas);
         eyes.after(frame);
         svg.classList.add("lmg-truescreen");
         eyes.style.visibility = "hidden";
-        robot.screen = window.LemegetonTrueScreen.mount(canvas, { style: "lemegeton", reducedMotion: reduced.matches });
+        robot.screen = window.LemegetonTrueScreen.mount(canvas, { style: "lemegeton", reducedMotion: reduced.matches, aspect: w / h });
         robot.screen.emotion(robot.current);
         toggle.setAttribute("aria-pressed", "true");
-        say("Écran : vrai visage de Lemegéton");
-      });
+        say(restingText);
+      };
+    }
+
+    // v3 : pseudo-modèle 3D, que son module fait tourner (data-robot-volume, adresse versionnée).
+    if (figure.dataset.robotVolume && !next) {
+      // Adresse relative à la page (import() la lirait relative à robot.js).
+      import(new URL(figure.dataset.robotVolume, document.baseURI).href)
+        .then((module) => module.attach({ svg, button, figure, reduced }))
+        .catch(() => {});
+    }
+
+    // Accueil : la v1 explose, puis les pièces de la v2 se rassemblent à sa place.
+    const nextSrc = figure.dataset.robotNext;
+    if (!next && nextSrc && !reduced.matches) {
+      setTimeout(async () => {
+        robot.screen?.destroy();
+        robot.screen = null;
+        await explode(svg);
+        mount(figure, { src: nextSrc, replace: button, text: figure.dataset.robotNextText });
+      }, Number(figure.dataset.robotNextDelay) || 6000);
     }
   }
+
+  /** Pièces d'un SVG : enfants des groupes du corps, de la tête et des membres. */
+  function pieces(svg) {
+    const root = svg.querySelector(".lmg2-view-face") ?? svg.querySelector(".lmg-bot");
+    const list = [];
+    for (const child of root.children) {
+      if (child.matches(".lmg-head, .lmg2-head, .lmg-body, .lmg-legs")) list.push(...child.children);
+      else list.push(child);
+    }
+    return list.filter((piece) => !piece.matches("style, defs, title"));
+  }
+  /** Direction d'éjection : depuis le centre du robot, au hasard autour. */
+  function burst(piece, svg) {
+    const view = svg.viewBox.baseVal;
+    let box;
+    try { box = piece.getBBox(); } catch { box = { x: view.width / 2, y: view.height / 2, width: 0, height: 0 }; }
+    const dx = box.x + box.width / 2 - view.width / 2;
+    const dy = box.y + box.height / 2 - view.height * 0.55;
+    const length = Math.hypot(dx, dy) || 1;
+    const force = 140 + Math.random() * 160;
+    return { x: (dx / length) * force + (Math.random() - .5) * 80, y: (dy / length) * force + (Math.random() - .5) * 80 - 40, r: (Math.random() - .5) * 220 };
+  }
+  // Les propriétés translate et rotate s'ajoutent à l'attribut transform des pièces.
+  // Animation image par image (requestAnimationFrame) : l'API Web Animations laissait
+  // les pièces de la v2 en attente plusieurs secondes après leur insertion.
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  function tween(svg, { duration, stagger, from, to }) {
+    const list = pieces(svg).map((piece, index) => {
+      piece.style.transformBox = "fill-box";
+      piece.style.transformOrigin = "center";
+      return { piece, b: burst(piece, svg), delay: index * stagger };
+    });
+    const paint = (elapsed) => {
+      let done = true;
+      for (const { piece, b, delay } of list) {
+        const t = Math.max(0, Math.min(1, (elapsed - delay) / duration));
+        if (t < 1) done = false;
+        const k = from + (to - from) * ease(t); // 0 = en place, 1 = éjectée
+        piece.style.translate = `${b.x * k}px ${b.y * k}px`;
+        piece.style.rotate = `${b.r * k}deg`;
+        piece.style.opacity = String(Math.max(0, Math.min(1, (1 - k) * 2.2)));
+      }
+      return done;
+    };
+    paint(0);
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const step = (now) => {
+        if (paint(now - start)) {
+          if (to === 0) list.forEach(({ piece }) => { piece.style.translate = piece.style.rotate = piece.style.opacity = ""; });
+          resolve();
+        } else requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  const explode = (svg) => tween(svg, { duration: 900, stagger: 6, from: 0, to: 1 });
+  const assemble = (svg) => tween(svg, { duration: 1100, stagger: 18, from: 1, to: 0 });
 
   for (const figure of document.querySelectorAll("[data-robot]")) mount(figure);
 })();
