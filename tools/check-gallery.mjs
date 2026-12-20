@@ -121,7 +121,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
@@ -156,7 +156,7 @@ assert.ok(espaceV2.includes("data-espace-regard"), "espace/v2/index.html : bouto
 const lumiere = await readFile(join(gallery, "espace", "lumiere.js"), "utf8");
 for (const name of ["export function definitions", "export function sourcesFixes", "export function sourcesRobot"]) assert.ok(lumiere.includes(name), `espace/lumiere.js : ${name} manquant`);
 const etatJs = await readFile(join(gallery, "espace", "etat.js"), "utf8");
-assert.ok(etatJs.includes("export const VERSION = 2") && etatJs.includes("lumiere: true"), "espace/etat.js : version 2 et migration de la lumière manquantes");
+assert.ok(Number(etatJs.match(/export const VERSION = (\d+)/)?.[1]) >= 2 && etatJs.includes("1: (etat) => ({ ...etat, lumiere: true })"), "espace/etat.js : migration de la lumière (1 → 2) manquante");
 assert.ok(piece.includes("./lumiere.js?v=") && piece.includes("surLumiere"), "espace/piece.js : lumière manquante");
 assert.ok(espaceV2.includes("data-espace-lumiere"), "espace/v2/index.html : bouton de lumière manquant");
 // Lot 8 : bras extensibles et emotes (catalogue de données + lecteur).
@@ -172,6 +172,15 @@ for (const name of ["armPoses = null", "export const STRETCH"]) assert.ok(v3bis.
 assert.ok(piece.includes("../catalogues/emotes.js?v=") && piece.includes("./emotes.js?v="), "espace/piece.js : emotes manquantes");
 assert.ok((await readFile(join(gallery, "robot.js"), "utf8")).includes('"lmg-humeur"'), "robot.js : événement lmg-humeur manquant");
 assert.ok(espaceV2.includes("data-espace-emotes"), "espace/v2/index.html : menu des emotes manquant");
+// Lot 6 : types d'écran (catalogue de données + rendu), enregistrés dans l'état (version 3).
+const { ECRANS, ECRAN_DEFAUT } = await import(pathToFileURL(join(gallery, "catalogues", "ecrans.js")).href);
+for (const id of ["crt", "minitel-1b", "videotex", "oled", "lampe"]) assert.ok(ECRANS.some((e) => e.id === id), `catalogues/ecrans.js : type ${id} manquant`);
+assert.ok(ECRANS.some((e) => e.id === ECRAN_DEFAUT), "catalogues/ecrans.js : type par défaut absent");
+const { style: styleEcrans } = await import(pathToFileURL(join(gallery, "espace", "ecrans.js")).href);
+assert.ok(!styleEcrans(ECRANS).includes(`[data-ecran="${ECRAN_DEFAUT}"] .lmg`), "espace/ecrans.js : le type par défaut ne doit rien changer à l'écran de la v3");
+assert.ok(etatJs.includes('2: (etat) => ({ ...etat, robot: { ...etat.robot, ecran: "crt" } })'), "espace/etat.js : migration du type d'écran (2 → 3) manquante");
+assert.ok(piece.includes("../catalogues/ecrans.js?v=") && piece.includes("./ecrans.js?v=") && piece.includes("surEcran"), "espace/piece.js : types d'écran manquants");
+assert.ok(espaceV2.includes("data-espace-ecrans"), "espace/v2/index.html : menu des écrans manquant");
 // Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
 assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
 assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");

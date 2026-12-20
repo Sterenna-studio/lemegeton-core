@@ -240,6 +240,25 @@ Marcher, sauter, s'accroupir ou cliquer le sol interrompt l'emote ; les bras rev
   l'écart. Sans pose, les bras restent ceux de la v3.
 - Le visage passe par l'événement `lmg-humeur` (`{ emotion, duree }`) de `robot.js`.
 
+## Types d'écran (lot 6)
+
+Dans la pièce v2, l'écran du robot change de type (boutons sous la pièce, ou E). Le choix est
+enregistré (`etat.js`, version 3, avec la migration depuis les versions 1 et 2).
+
+| Type | Ce qui le distingue | Lumière dans le noir |
+| --- | --- | --- |
+| Cathodique | l'écran d'origine : dégradé, yeux cyan, lignes, bande qui défile | flaque cyan |
+| Minitel 1B | monochrome gris-blanc, lignes de balayage marquées | flaque blanche |
+| Vidéotex couleur | fond noir, huit couleurs (une par émotion), mosaïque des caractères G1, bandeau « 3615 LEMEGETON » | flaque jaune |
+| OLED | noir profond, yeux nets, ni lignes, ni bande, ni reflet | faible |
+| Lampe | vitre claire et yeux sombres | grande flaque, et toute la pièce s'éclaircit |
+
+- Catalogue : `gallery/catalogues/ecrans.js`, des données seulement.
+- Rendu : `gallery/espace/ecrans.js`, une feuille de style et quelques éléments ajoutés à la
+  vitre.
+- Le SVG de la v3 reste figé : la pièce pose `data-ecran` sur sa copie vivante.
+- Le type « Cathodique » n'ajoute aucune règle : l'écran reste celui de la v3.
+
 ## La bouche (mode test)
 
 Le canon n’a que des yeux : la bouche est un essai, coupé par défaut, sur les trois modèles de
