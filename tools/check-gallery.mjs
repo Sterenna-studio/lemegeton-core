@@ -79,6 +79,12 @@ assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes(
 const bombe = await readFile(join(gallery, "lemegeton-v4.js"), "utf8");
 for (const name of ["export function render", "export function attach", "export const BOMBE", "reflet:"]) assert.ok(bombe.includes(name), `lemegeton-v4.js : ${name} manquant`);
 assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes('data-robot-volume="../lemegeton-v4.js?v='), "svg/index.html ne charge pas le module de la v4");
+// v4 : écran plaqué sur la vitre (texture bombée) et touches en relief.
+for (const name of ["export const TOUCHE", "function touches", "export const matriceTexture", "bombe:"]) assert.ok(bombe.includes(name), `lemegeton-v4.js : ${name} manquant`);
+assert.ok((await readFile(join(gallery, "lemegeton-v4.svg"), "utf8")).includes('filter="url(#lmg4-texture)"'), "lemegeton-v4.svg : texture bombée manquante");
+// Accueil : le cycle v1 → v2 → v3.
+const accueil = await readFile(join(gallery, "index.html"), "utf8");
+assert.ok(/data-robot-then="\.\/lemegeton-v3\.svg\?v=[0-9a-f]{10}"/.test(accueil) && /data-robot-then-volume="\.\/lemegeton-v3\.js\?v=[0-9a-f]{10}"/.test(accueil), "index.html : cycle v2 → v3 manquant");
 // Atelier (espace/) : la v3 y marche ; module de la scène et module du robot, tous deux versionnés.
 const espaceHtml = await readFile(join(gallery, "espace", "index.html"), "utf8");
 assert.ok(espaceHtml.includes('data-robot-volume="./espace.js?v=') && espaceHtml.includes('data-robot-model="../lemegeton-v3.js?v='), "espace/index.html ne charge pas la scène et le robot");

@@ -7,7 +7,11 @@
 // - render() rend aussi la place du reflet sur la vitre, calculée comme un reflet sur une
 //   sphère : il glisse quand le robot tourne ou s'incline ;
 // - le SVG (tools/build-lemegeton-svg-v4.mjs) donne à la vitre un contour en tonneau,
-//   un assombrissement des bords et ce reflet.
+//   un assombrissement des bords et ce reflet ;
+// - l'écran (yeux compris) est plaqué sur la vitre comme une texture : un filtre de déplacement
+//   (#lmg4-texture) pousse chaque point du dessin à plat de la hauteur de la bosse à cet endroit,
+//   le long de la normale vue par la caméra ; render() en donne les coefficients (bombe) ;
+// - chaque touche du clavier est un petit pavé en relief sur la pente (TOUCHE unités).
 //
 // --- Ce qui suit vient de la v3 ---
 // Lemegéton v3 : pseudo-modèle 3D en SVG.
@@ -70,17 +74,41 @@ const headTop = `<rect x="52" y="12" width="96" height="40" rx="10" fill="#7a4d2
 const headBack = `<rect x="38" y="8" width="124" height="80" rx="10" fill="#7a4d22" fill-opacity=".7" stroke="${K.line}" stroke-width="1.6"/>
 <g fill="${K.black}">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="48" y="${16 + i * 11.5}" width="104" height="6" rx="3"/>`).join("")}</g>${screws([[10, 8], [190, 8], [10, 92], [190, 92]])}`;
 
-// Clavier incliné (160 × 98.8) : 4 rangées de 8 touches, touches de fonction à droite.
+// Clavier incliné (160 × 98.8) : 4 rangées de 8 touches, touches de fonction à droite. Les
+// touches sont des pavés en relief (touches()) ; la face du clavier n'en garde que l'ombre.
+const FN = [[0, 0, 0, 0, 0, 0, K.green, K.yellow], [0, 0, 0, 0, 0, 0, 0, K.yellow], [0, 0, 0, 0, 0, 0, 0, K.orange], [0, 0, 0, 0, 0, 0, 0, K.orange]];
+/** Touches : [x, y, largeur, couleur] dans le repère de la face du clavier (rangées de 11 de haut). */
+const TOUCHES = [
+  ...FN.flatMap((row, r) => row.map((color, c) => [16 + c * 16.5, 22 + r * 15.5, 13, color || K.keyTop])),
+  [16, 85, 13, K.keyTop], [32.5, 85, 62, K.keyTop], [98, 85, 13, K.keyTop], [114.5, 85, 13, K.keyTop], [131, 85, 13, K.keyTop],
+];
+/** Hauteur des touches au-dessus de la pente (unités du modèle). */
+export const TOUCHE = 3.2;
+const FLASH = [115.5, 22]; // la touche qui s'allume de temps en temps (verte)
 function keyboard() {
-  const fn = [[0, 0, 0, 0, 0, 0, K.green, K.yellow], [0, 0, 0, 0, 0, 0, 0, K.yellow], [0, 0, 0, 0, 0, 0, 0, K.orange], [0, 0, 0, 0, 0, 0, 0, K.orange]];
-  const key = (x, y, w, color) => `<rect x="${x}" y="${y + 2}" width="${w}" height="11" rx="2.5" fill="${K.black}"/><rect x="${x}" y="${y}" width="${w}" height="11" rx="2.5" fill="${color || K.keyTop}" stroke="${K.black}" stroke-width=".8"/>`;
-  let keys = "";
-  fn.forEach((row, r) => row.forEach((color, c) => { keys += key(16 + c * 16.5, 22 + r * 15.5, 13, color); }));
-  keys += key(16, 85, 13) + key(32.5, 85, 62) + key(98, 85, 13) + key(114.5, 85, 13) + key(131, 85, 13);
+  const ombres = TOUCHES.map(([x, y, w]) => `<rect x="${x - .6}" y="${y - .6}" width="${w + 1.2}" height="13" rx="2.8" fill="${K.black}"/>`).join("");
   return `<rect x="10" y="5" width="48" height="11" rx="2" fill="${K.black}" stroke="#6b6863" stroke-width="1"/>
 <text x="34" y="13.4" font-family="Verdana, sans-serif" font-size="7" font-weight="700" fill="${K.plate}" text-anchor="middle" letter-spacing=".8">MINITEL</text>
 <rect x="118" y="6" width="30" height="8" rx="2" fill="${K.dark}"/><circle class="lmg4-led" cx="143" cy="10" r="2" fill="${K.green}"/>
-${keys}<rect class="lmg4-key-flash" x="115.5" y="22" width="13" height="11" rx="2.5" fill="#d8ff9a"/>`;
+${ombres}`;
+}
+// Repère de la face du clavier : origine, u (vers la droite), v (vers le bas de la pente),
+// n (normale, vers l'extérieur).
+const KB = { o: [-80, 196, 18], u: [1, 0, 0], v: unit([0, -92, 36]) };
+KB.n = unit(cross(KB.u, KB.v));
+if (KB.n[1] < 0) KB.n = KB.n.map((c) => -c);
+/** Les touches en relief : un pavé par touche, posé sur la pente ; la verte porte le flash. */
+function touches() {
+  // Rangées du haut (au fond de la pente) d'abord : celles du bas passent devant.
+  return [...TOUCHES].sort((a, b) => a[1] - b[1]).map(([x, y, w, color]) => {
+    const at = (d, h) => add(add(KB.o, KB.v.map((c) => c * d)), KB.n.map((c) => c * h));
+    const profil = [at(y + 11, 0), at(y + 11, TOUCHE), at(y, TOUCHE), at(y, 0)].map((p) => [p[2], p[1]]);
+    const x0 = -80 + x, x1 = x0 + w;
+    const decor = x === FLASH[0] && y === FLASH[1]
+      ? { e1: frame([x0, ...[at(y, TOUCHE)[1], at(y, TOUCHE)[2]]], [1, 0, 0], KB.v, `<rect class="lmg4-key-flash" width="${w}" height="11" rx="2.5" fill="#d8ff9a"/>`) }
+      : {};
+    return { ...prism(profil, x0, x1, color, decor, { grain: false }), touche: true };
+  });
 }
 const bodyStrip = `<rect x="30" y="5" width="100" height="7" rx="3.5" fill="${K.black}" fill-opacity=".55"/><g fill="${K.orange}"><rect x="10" y="6" width="8" height="5" rx="1"/><rect x="142" y="6" width="8" height="5" rx="1"/></g>`;
 // Dos du corps (160 × 100) : plaque de la fiche et prises du Minitel.
@@ -152,6 +180,7 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0 } = {}) {
       e5: frame([80, 186, -50], [-1, 0, 0], [0, -1, 0], bodyBack),
     }),
     box(-26, 26, 192, 212, -24, 14, K.dark),
+    ...touches(),
   ].map((part) => transform(part, up));
   const neck = rotZ([0, 206 + bob, 0], tilt);
   const head = [
@@ -200,6 +229,9 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
   const draw = (parts) => parts.map((part) => drawPart(part, cam)).join("");
   const bodyDepth = groupDepth(model.body, cam);
   const legs = [...model.legs].sort((a, b) => groupDepth(a, cam) - groupDepth(b, cam));
+  // Touches en relief : seulement quand le clavier est tourné vers la caméra (sinon le corps les cache).
+  const clavierVu = cam.rot(KB.n)[2] > 0.02;
+  const body = model.body.filter((part) => !part.touche || clavierVu);
   const arms = model.arms.map((parts) => ({ parts, depth: groupDepth(parts, cam) })).sort((a, b) => a.depth - b.depth);
   const near = (item) => item.depth >= bodyDepth - 4;
   const s = model.screen;
@@ -211,7 +243,7 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
   const under = `<ellipse class="lmg4-shadow" cx="${f1(ground[0])}" cy="${f1(ground[1])}" rx="${f1(128 * cam.s * size)}" ry="${f1(shadowRy * cam.s * size)}" fill="#000" opacity=".4"/>`
     + legs.map(draw).join("")
     + arms.filter((item) => !near(item)).map((item) => draw(item.parts)).join("")
-    + draw(model.body)
+    + draw(body)
     + arms.filter(near).map((item) => draw(item.parts)).join("")
     + draw(head);
   const [bx, by] = cam.proj(model.antenna[2].c);
@@ -221,6 +253,7 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
     under,
     over,
     reflet: reflet(cam, s, normal, facing),
+    bombe: bombe(cam, s, normal),
     screen: facing > 0.05 ? cam.matrix(s.o, s.u, s.v) : null, // u et v portent la taille du robot
     depth: cam.rot([pose?.x ?? 0, 200 * size, pose?.z ?? 0])[2],
   };
@@ -245,6 +278,28 @@ function reflet(cam, s, normal, facing) {
   };
 }
 
+/**
+ * Texture bombée : de combien le dessin à plat de l'écran doit glisser, dans son propre repère,
+ * pour se poser sur la vitre. Un point de la vitre est poussé de BOMBE × b le long de la normale
+ * (b de 0 au bord à 1 au milieu, en hauteur, comme le profil du prisme « glass ») ; vu par la
+ * caméra, ce déplacement est L × b dans le repère de l'écran. Le filtre #lmg4-texture le rend par
+ * feDisplacementMap (échelle TEXTURE) sur une carte de b : coefficients r et g de sa matrice.
+ */
+export const TEXTURE = 32;
+function bombe(cam, s, normal) {
+  const p = (q) => cam.proj(q);
+  const o = p(s.o), pu = sub(p(add(s.o, s.u)), o), pv = sub(p(add(s.o, s.v)), o), pn = sub(p(add(s.o, normal.map((c) => c * BOMBE))), o);
+  const det = pu[0] * pv[1] - pu[1] * pv[0];
+  if (Math.abs(det) < 1e-9) return { r: 0, g: 0 };
+  // L tel que L.x × pu + L.y × pv = pn (repère de l'écran, unités du modèle).
+  const lx = (pn[0] * pv[1] - pn[1] * pv[0]) / det, ly = (pu[0] * pn[1] - pu[1] * pn[0]) / det;
+  // Le filtre lit la source à (p + TEXTURE × (canal − ½)) : pour voir le point poussé, on lit à p − L × b.
+  const clamp = (n) => Math.max(-.5, Math.min(.5, n));
+  return { r: clamp(-lx / TEXTURE), g: clamp(-ly / TEXTURE) };
+}
+/** Valeurs de la matrice de couleur du filtre de texture (carte b dans le canal rouge). */
+export const matriceTexture = ({ r, g }) => `${r.toFixed(4)} 0 0 0 .5 ${g.toFixed(4)} 0 0 0 .5 0 0 0 0 0 0 0 0 0 1`;
+
 /** Écrit une image dans le SVG en place (calques .lmg4-under, .lmg4-over, groupe .lmg4-screen). */
 export function paint(svg, options) {
   const frameOut = render(options);
@@ -254,6 +309,7 @@ export function paint(svg, options) {
   const spot = svg.querySelector(".lmg4-reflet");
   spot?.setAttribute("transform", `translate(${f1(frameOut.reflet.x)} ${f1(frameOut.reflet.y)}) rotate(-18)`);
   spot?.setAttribute("opacity", frameOut.reflet.o.toFixed(2));
+  svg.querySelector("#lmg4-texture feColorMatrix")?.setAttribute("values", matriceTexture(frameOut.bombe));
   if (frameOut.screen) {
     screen.setAttribute("transform", frameOut.screen);
     screen.removeAttribute("display");
