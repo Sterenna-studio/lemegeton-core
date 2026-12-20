@@ -188,7 +188,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 | **9. Personnalisation et graine** ✅ fait (#38) | Catalogues de motifs (sol, tapis, murs) ; générateur à graine ; Leme décorateur. | I-13, I-15 | 0 | M | Une même graine donne la même pièce, et Leme sait en changer seul si on le lui permet. |
 | **10. Sauvegarde et partage** ✅ fait (#39) | Codes graine et pièce, champ « Coller un code », ancre d'URL. | I-16 | 9 | S | Un code collé sur un autre navigateur rend la même pièce. |
 | **11. Objets** | Catalogue `objets.js`, inventaire, placement sur grille, collisions, sauvegarde. | I-14 | 9, 10 | L | On obtient, place, déplace et retire un objet, et il reste au rechargement. |
-| **12. Garde-robe de têtes** | Meuble de l'atelier ; Leme y va et change de tête (donc de type d'écran). | I-10 | 6, 2 | M | Le changement est animé et sauvegardé. |
+| **12. Garde-robe de têtes** ✅ fait | Meuble de l'atelier ; Leme y va et change de tête (donc de type d'écran). | I-10 | 6, 2 | M | Le changement est animé et sauvegardé. |
 
 Ordre conseillé : 0, puis les petits lots indépendants (1, 3, 4), puis 2 et 5, ensuite 7 et 9 / 10,
 enfin 6, 8, 11 et 12. Les lots 1, 3 et 4 peuvent avancer en parallèle une fois le 0 fusionné.
