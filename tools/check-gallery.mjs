@@ -109,6 +109,14 @@ for (const [name, spec] of Object.entries(canon.fallbacks.engines)) {
   const inlined = `moods:{${Object.entries(spec.moods).map(([emotion, mood]) => `${emotion}:"${mood}"`).join(",")}}`;
   assert.ok(bundle.includes(inlined), `eyes.js : la table de repli ${name} diffère du canon : relancer node tools/build-eyes.mjs`);
 }
+// Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
+assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
+assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");
+for (const page of ["svg/index.html", "espace/index.html"]) {
+  const html = await readFile(join(gallery, page), "utf8");
+  assert.ok(/bouche-styles\.js\?v=[0-9a-f]+".*bouche\.js\?v=[0-9a-f]+".*robot\.js\?v=/s.test(html), `${page} : bouche-styles.js et bouche.js doivent se charger, versionnés, avant robot.js`);
+  assert.ok(html.includes("data-robot-bouche"), `${page} : emplacement de la bouche manquant`);
+}
 // True screen, rotation, modèles 3D.
 assert.match(await readFile(join(gallery, "truescreen.js"), "utf8"), /^\/\* True screen de Lemegeton : généré par tools\/build-truescreen\.mjs/);
 for (let i = 1; i <= 13; i += 1) {
