@@ -62,9 +62,10 @@ export function sourcesFixes(cam, { R, WALL, PAD, pitch }) {
  * Sources du robot : { trous, lueurs }. robot : { x, z, y (saut), lacet (cap + tête, degrés),
  * taille, hauteur (haut de l'écran au-dessus du sol, unités de la pièce), antenne ([x, y, z]),
  * ecran (matrix() de la vitre, ou null si elle ne se voit pas), face (0 à 1 : écran tourné vers
- * la caméra), lumiere (type d'écran, lot 6 : { couleur, force, portee }) }.
+ * la caméra), lumiere (type d'écran, lot 6 : { couleur, force, portee }), clavier (lot 7 : null ou
+ * { couleur, point : [x, y, z] du milieu du clavier }) }.
  */
-export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran, face, pitch, lumiere = { couleur: CYAN, force: 1, portee: 1 } }) {
+export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran, face, pitch, lumiere = { couleur: CYAN, force: 1, portee: 1 }, clavier = null }) {
   const { couleur, force, portee } = lumiere;
   const a = lacet * Math.PI / 180;
   // Flaque devant lui : l'écran éclaire le sol dans la direction où il regarde.
@@ -80,5 +81,11 @@ export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran
   const lueurs = degrade + tache(cam, sol, 160 * taille * portee, pitch, "url(#esp-lueur-ecran)", .8 * force)
     + rond(cam, tete, 130 * taille * Math.sqrt(portee), "url(#esp-lueur-ecran)", (.25 + .35 * face) * force)
     + rond(cam, antenne, 26 * taille, "url(#esp-lueur-magenta)", .9);
-  return { trous, lueurs };
+  if (!clavier) return { trous, lueurs };
+  // Clavier allumé (lot 7) : une petite lueur de sa couleur sur le torse.
+  const lueurClavier = `<radialGradient id="esp-lueur-clavier"><stop offset="0" stop-color="${clavier.couleur}" stop-opacity=".45"/><stop offset="1" stop-color="${clavier.couleur}" stop-opacity="0"/></radialGradient>`;
+  return {
+    trous: trous + rond(cam, clavier.point, 95 * taille, "url(#esp-trou)", .55),
+    lueurs: lueurs + lueurClavier + rond(cam, clavier.point, 90 * taille, "url(#esp-lueur-clavier)", .8),
+  };
 }

@@ -2,7 +2,8 @@
 // navigateur (localStorage, clé « lemegeton.espace ») et rechargé à la visite. Rien ne part sur
 // un serveur. Voir FEUILLE_DE_ROUTE_GALERIE.md, §2.4 ; la graine et les codes de partage
 // viendront aux lots 9 et 10. Version 2 (lot 5) : la lumière de la pièce (allumée ou non). Version 3 (lot 6) : le type d'écran
-// du robot (robot.ecran, identifiant du catalogue catalogues/ecrans.js).
+// du robot (robot.ecran, identifiant du catalogue catalogues/ecrans.js). Version 4 (lot 7) : le
+// clavier du torse (robot.clavier : { mode, auto }).
 //
 // Règles :
 // - chaque changement de forme fait monter VERSION et ajoute une étape à MIGRATIONS : une
@@ -12,20 +13,22 @@
 // - une sauvegarde illisible est remplacée par l'état par défaut à la prochaine écriture.
 
 export const CLE = "lemegeton.espace";
-export const VERSION = 3;
+export const VERSION = 4;
 
 export function etatParDefaut() {
-  return { v: VERSION, piece: "v2", lumiere: true, robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt" } };
+  return { v: VERSION, piece: "v2", lumiere: true, robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt", clavier: { mode: "repos", auto: false } } };
 }
 
 /**
  * Étapes de migration : MIGRATIONS[n] fait passer un état de la version n à la version n + 1.
  * 1 → 2 (lot 5) : la lumière apparaît, allumée comme avant.
  * 2 → 3 (lot 6) : le type d'écran apparaît, cathodique comme avant.
+ * 3 → 4 (lot 7) : le clavier du torse apparaît, éteint comme avant.
  */
 const MIGRATIONS = {
   1: (etat) => ({ ...etat, lumiere: true }),
   2: (etat) => ({ ...etat, robot: { ...etat.robot, ecran: "crt" } }),
+  3: (etat) => ({ ...etat, robot: { ...etat.robot, clavier: { mode: "repos", auto: false } } }),
 };
 
 const nombre = (valeur, defaut) => (typeof valeur === "number" && Number.isFinite(valeur) ? valeur : defaut);
@@ -45,6 +48,11 @@ function nettoyer(etat) {
       cap: ((nombre(robot.cap, defaut.robot.cap) % 360) + 360) % 360,
       // Un identifiant de type d'écran ; la pièce revient au défaut s'il n'est pas au catalogue.
       ecran: typeof robot.ecran === "string" && /^[a-z0-9-]{1,32}$/.test(robot.ecran) ? robot.ecran : defaut.robot.ecran,
+      // Mode du clavier (catalogues/claviers.js ; la pièce revient au défaut s'il n'y est pas).
+      clavier: {
+        mode: typeof robot.clavier?.mode === "string" && /^[a-z0-9-]{1,32}$/.test(robot.clavier.mode) ? robot.clavier.mode : defaut.robot.clavier.mode,
+        auto: robot.clavier?.auto === true,
+      },
     },
   };
 }

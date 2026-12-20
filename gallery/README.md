@@ -240,6 +240,30 @@ Marcher, sauter, s'accroupir ou cliquer le sol interrompt l'emote ; les bras rev
   l'écart. Sans pose, les bras restent ceux de la v3.
 - Le visage passe par l'événement `lmg-humeur` (`{ emotion, duree }`) de `robot.js`.
 
+## Clavier actif (lot 7)
+
+Dans la pièce v2, le clavier du torse s'allume (boutons sous la pièce). Le choix est enregistré
+(`etat.js`, version 4).
+
+| Mode | Ce qu'il fait |
+| --- | --- |
+| Clavier éteint | le clavier d'origine |
+| Lettres | des lettres cyan s'allument sur les touches |
+| RVB | un arc-en-ciel défile en diagonale |
+| Pixel art | un cœur vert bat, les touches servent de pixels |
+| Pixel art couleur | une courte animation en couleurs (le visage, une étoile filante, un arc-en-ciel) |
+| Votre clavier | les touches que vous tapez sur la page enfoncent celles du torse ; Envoi (Entrée), Correction (Retour arrière), Annulation (Échap), Retour et Suite (flèches haut et bas) enfoncent les touches de fonction |
+| Auto | Lemegéton change de mode seul toutes les 14 à 26 s ; un mode que vous choisissez est respecté 60 s |
+
+- Les 27 touches de lettres s'adressent une à une ; les 5 touches de fonction colorées restent à
+  part (elles ne prennent jamais les couleurs d'un mode).
+- La rangée du bas et la barre d'espace ne changent jamais.
+- En mode « Votre clavier », rien n'est gardé de ce que vous tapez : seulement quelle touche
+  allumer, le temps de l'animation.
+- Dans la pièce éteinte, le clavier allumé éclaire un peu le torse.
+- Catalogue : `gallery/catalogues/claviers.js` ; rendu : `gallery/espace/claviers.js` et
+  `motion.keys` de la v3bis (absent, le clavier de la v3).
+
 ## Types d'écran (lot 6)
 
 Dans la pièce v2, l'écran du robot change de type (boutons sous la pièce, ou E). Le choix est
