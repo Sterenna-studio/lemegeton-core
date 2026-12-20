@@ -7,8 +7,8 @@ Site statique publié sous https://sterenna.fr/lemegeton/ par le workflow
 Le site diffuse neuf planches de conception et de référence, plus trois aperçus
 WebP aplatis des études de forme. Les images sont dérivées des références et
 rendus locaux, converties en WebP (3,58 Mo au total, contre 22,65 Mo pour les
-sources sélectionnées). Aucun GLB, USDZ, fichier Blender, archive ou texture
-source n’est publié.
+sources sélectionnées). Aucun fichier Blender, archive, USDZ ou texture source n’est publié ;
+seuls des GLB allégés pour le Web le sont, dans `modeles/` (voir plus bas).
 
 La galerie présente explicitement les modèles comme expérimentaux. Les modèles
 sources restent locaux ou dans leur emplacement de travail; les aperçus sont
@@ -53,3 +53,40 @@ joie après 8 s). Avec « réduire les animations », tout s'arrête sur la joie
 Le script met aussi à jour les adresses versionnées de `index.html` (`lemegeton.svg`,
 `styles.css`, `app.js` : `?v=<empreinte>`) ; `check-gallery.mjs` les vérifie. Après une
 retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
+
+## Pages
+
+- `index.html` : le carnet (galerie, Lemegéton animé v1 en haut de page, rotation en 13 images).
+- `svg/` : les deux versions SVG côte à côte (v1 de face, v2 en quatre vues), avec « True screen ».
+- `modeles/` : les modèles 3D dans une visionneuse (model-viewer), chargés à la demande.
+- `eyes/` : l’aperçu des moteurs d’yeux.
+
+## Rotation
+
+`rotation/frame-01..13.webp` vient de `01_REFERENCES/lemegeton_rotation_corrigee_13_frames.zip`
+(PNG convertis en WebP qualité 84, 134 Kio en tout). `app.js` la joue à 4 images/s ; on la
+tourne aussi au curseur ou en glissant sur l’image.
+
+## Lemegéton v2 et True screen
+
+`lemegeton-v2.svg` est généré par `node tools/build-lemegeton-svg-v2.mjs` : quatre vues
+orthographiques (face, profil droit, dos, profil gauche) aux proportions de la fiche technique,
+pour travailler la profondeur, avec des jambes reprises du modèle texturé (hanche, tibia,
+disque de cheville, botte). Les yeux pixel et la palette sont partagés avec la v1 dans
+`tools/lemegeton/common.mjs` ; la v1 sort identique. Toutes les règles CSS de la v2 sont
+préfixées `.lmg2`, pour que les deux SVG cohabitent dans une page.
+
+`robot.js` pilote tout `[data-robot]` d’une page (yeux, humeurs, vues de la v2). Le bouton
+« True screen » insère dans l’écran du SVG un canvas où tourne le vrai visage de Lemegeton :
+`truescreen.js`, généré par `node tools/build-truescreen.mjs` depuis le moteur de
+`minitel-musee` (le même que sur le Minitel et dans `eyes/`).
+
+## Modèles 3D
+
+`modeles/*.glb` sont des copies allégées produites par `node tools/build-models.mjs`
+(glTF-Transform : maillage simplifié, positions quantifiées, textures WebP 1024 px ; moins de
+5 Mo chacune, vérifié par `check-gallery.mjs`). Publiés : le modèle texturé (et, sans ses
+textures, le maillage maître, de même géométrie), l’étude du salut animée de l’Atelier V4 et la
+génération du 4 octobre. Les modèles de `06_MODEL/` ne sont pas publiés : leur provenance et
+leur licence restent à confirmer. La visionneuse `modeles/vendor/model-viewer.min.js`
+(Google, Apache-2.0) est copiée depuis npm par le même script.
