@@ -2,14 +2,15 @@
 // figée) reprise sur le moteur commun (gallery/moteur/) avec la v3bis (gallery/robots/v3bis.js),
 // et un état enregistré dans le navigateur (etat.js) : Lemegéton retrouve sa place d'une visite
 // à l'autre. Lot 0 de FEUILLE_DE_ROUTE_GALERIE.md : au départ, la même pièce que la v1 ; les lots
-// suivants la feront évoluer (mouvements, lumière, objets, personnalisation…).
+// suivants la feront évoluer (lumière, objets, personnalisation…). Lot 1 : course (Maj),
+// accroupi (C ou Ctrl) et saut (Espace), sans traverser les meubles ni sauter par-dessus.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=8fb71062df";
+import * as robot from "../robots/v3bis.js?v=4609447800";
 import { groupDepth } from "../moteur/rendu.js?v=ca5d40f74d";
-import { brancherClavier, directionClavier, pointDuSol } from "./controles.js?v=03b5125927";
+import { brancherClavier, directionClavier, pointDuSol } from "./controles.js?v=abcaed27fc";
 import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=d9b82fcc4a";
 
 const R = 420; // demi-côté de la pièce
@@ -17,6 +18,13 @@ const WALL = 520;
 const SIZE = .75; // le robot à 75 % dans la pièce
 const BODY = 48; // rayon d'encombrement du robot
 const SPEED = 150; // unités par seconde
+// Mouvements (lot 1) : course plus rapide, accroupi plus lent, saut en unités du modèle.
+const RUN = 1.9;
+const SNEAK = .5;
+const JUMP_HEIGHT = 110;
+const JUMP_TIME = .62; // durée en l'air, en secondes
+const GRAVITY = 8 * JUMP_HEIGHT / JUMP_TIME ** 2;
+const JUMP_SPEED = 4 * JUMP_HEIGHT / JUMP_TIME;
 const CAM = { yaw: 40, pitch: 30 };
 const VIEW = { cx: 600, cy: 770, scale: 1, width: 1200, height: 1080 };
 const PAD = { x: 270, z: 190 };
@@ -163,7 +171,8 @@ export async function attach({ svg, button, figure, reduced }) {
   const lu = charger();
   let etat = lu.etat;
   if (blocked(etat.robot.x, etat.robot.z)) etat = { ...etat, robot: { ...etat.robot, ...etatParDefaut().robot } };
-  const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false };
+  const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false,
+    run: 0, crouch: 0, crouchToggle: false, squash: 0, y: 0, vy: 0 };
   const mood = figure.querySelector("[data-robot-mood]");
   const restingText = mood?.textContent ?? "";
   const tell = (text) => { if (mood && !svg.classList.contains("lmg-truescreen")) mood.textContent = text; };
@@ -190,8 +199,29 @@ export async function attach({ svg, button, figure, reduced }) {
       wake();
     }
   }, true);
-  brancherClavier(button, state.keys, () => { state.target = null; wake(); });
-  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+  const crouchChip = figure.querySelector("[data-espace-accroupi]");
+  const crouching = () => state.crouchToggle || state.keys.has("crouch");
+  const markCrouch = () => crouchChip?.setAttribute("aria-pressed", String(crouching()));
+  // Saut : seulement depuis le sol ; la hauteur et la gravité donnent JUMP_TIME en l'air.
+  const jump = () => {
+    if (state.y > 0 || state.vy > 0) return;
+    state.vy = JUMP_SPEED;
+    wake();
+  };
+  const toggleCrouch = () => {
+    state.crouchToggle = !state.crouchToggle;
+    markCrouch();
+    wake();
+  };
+  brancherClavier(button, state.keys, {
+    surAppui: () => { state.target = null; wake(); },
+    surSaut: jump,
+    surAccroupi: toggleCrouch,
+    surChangement: () => { markCrouch(); wake(); },
+  });
+  figure.querySelector("[data-espace-sauter]")?.addEventListener("click", () => { jump(); button.focus({ preventScroll: true }); });
+  crouchChip?.addEventListener("click", () => { toggleCrouch(); button.focus({ preventScroll: true }); });
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
 
   for (const chip of figure.querySelectorAll("[data-espace-go]")) {
     chip.addEventListener("click", () => {
@@ -235,7 +265,8 @@ export async function attach({ svg, button, figure, reduced }) {
       const gap = ((want - state.heading) % 360 + 540) % 360 - 180;
       state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 420);
       if (Math.abs(gap) < 70) {
-        const stepLength = Math.min(dir.dist, SPEED * dt * (1 - Math.abs(gap) / 140));
+        const pace = crouching() ? SNEAK : 1 + (RUN - 1) * state.run;
+        const stepLength = Math.min(dir.dist, SPEED * pace * dt * (1 - Math.abs(gap) / 140));
         const nx = state.x + dir.dx * stepLength, nz = state.z + dir.dz * stepLength;
         if (!blocked(nx, nz)) { state.x = nx; state.z = nz; moving = true; }
         else if (!blocked(nx, state.z)) { state.x = nx; moving = true; }
@@ -255,7 +286,18 @@ export async function attach({ svg, button, figure, reduced }) {
     if (wasMoving && !moving && !dir && !state.oubli) enregistrer();
     wasMoving = moving || Boolean(dir);
     state.walk += ((moving ? 1 : 0) - state.walk) * Math.min(1, dt * 8);
-    state.phase += dt * 11 * state.walk;
+    // Course (Maj, pas accroupi) et accroupi s'installent en douceur.
+    const ease = (value, goal, rate) => value + (goal - value) * Math.min(1, dt * rate);
+    state.run = ease(state.run, state.keys.has("run") && !crouching() ? 1 : 0, 8);
+    state.crouch = ease(state.crouch, crouching() ? 1 : 0, 12);
+    state.phase += dt * 11 * state.walk * (1 + .4 * state.run) * (1 - .25 * state.crouch);
+    // Saut : vitesse verticale, gravité, et un tassement à l'atterrissage.
+    if (state.y > 0 || state.vy > 0) {
+      state.vy -= GRAVITY * dt;
+      state.y += state.vy * dt;
+      if (state.y <= 0) { state.y = 0; state.vy = 0; state.squash = 1; }
+    }
+    state.squash = Math.max(0, state.squash - dt * 7);
     const onPad = Math.hypot(state.x - PAD.x, state.z - PAD.z) < 50 && !moving;
     if (onPad !== state.onPad) {
       state.onPad = onPad;
@@ -264,7 +306,10 @@ export async function attach({ svg, button, figure, reduced }) {
 
     const frameOut = robot.render({
       yaw: CAM.yaw, pitch: CAM.pitch, view: VIEW, t: now / 1000, still: reduced.matches,
-      pose: { x: state.x, z: state.z, heading: state.heading, scale: SIZE }, motion: { walk: reduced.matches ? 0 : state.walk, phase: state.phase },
+      pose: { x: state.x, z: state.z, heading: state.heading, scale: SIZE }, motion: {
+        walk: reduced.matches ? 0 : state.walk, phase: state.phase, run: state.run,
+        crouch: Math.max(state.crouch, state.squash * .6), jump: state.y, air: Math.min(1, state.y / 40),
+      },
     });
     let marker = "";
     if (state.target) {
@@ -278,7 +323,8 @@ export async function attach({ svg, button, figure, reduced }) {
     const screen = svg.querySelector(".lmg3-screen");
     if (frameOut.screen) { screen.setAttribute("transform", frameOut.screen); screen.removeAttribute("display"); } else screen.setAttribute("display", "none");
 
-    const busy = state.keys.size || state.target || state.walk > .01;
+    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.squash > 0
+      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01;
     if (state.visible && (busy || !reduced.matches)) raf = requestAnimationFrame(tick);
   }
   function wake() {

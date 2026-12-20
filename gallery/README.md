@@ -160,6 +160,22 @@ par `data-robot-volume` et le module du robot par `data-robot-model`, tous deux 
 - Les imports entre modules portent aussi leur empreinte (`?v=`) : `versionModules()` de
   `tools/lemegeton/common.mjs` les réécrit, des feuilles vers les pages, à chaque builder.
 
+## Mouvements (lot 1)
+
+Dans la pièce v2 seulement (la v3 et la pièce v1 restent figées) :
+- **Maj** (maintenu) : courir, 1,9 fois plus vite. La foulée et le rebond sont plus amples, et
+  le buste penche en avant.
+- **C** (bascule), ou **Ctrl** (maintenu) : s'accroupir, deux fois moins vite. Les jambes se
+  tassent, le haut descend de 30 unités, et les bras se portent en avant.
+- **Espace** : sauter, 110 unités de haut et 0,62 s en l'air. Les bras se lèvent, l'ombre
+  reste au sol en rétrécissant, et le robot se tasse un instant à l'atterrissage.
+
+Boutons « Sauter » et « S'accroupir » pour le tactile. Les collisions ne changent pas : en
+courant ou en l'air, il ne traverse pas les meubles et ne saute pas par-dessus. La v3bis prend
+ces mouvements dans `motion` (`run`, `crouch`, `jump`, `air`) ; à 0, son image reste celle de
+la v3 au caractère près. Ctrl + une lettre reste un raccourci du navigateur (Ctrl + W ferme
+l'onglet) : pour marcher accroupi, C ou les flèches valent mieux.
+
 ## La bouche (mode test)
 
 Le canon n’a que des yeux : la bouche est un essai, coupé par défaut, sur les trois modèles de

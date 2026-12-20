@@ -108,14 +108,30 @@ function screenFrame(fn) {
   return { o: fn(o), u: sub(fn(add(o, [1, 0, 0])), fn(o)), v: sub(fn(add(o, [0, -1, 0])), fn(o)) };
 }
 
-/** Pièces du robot à l'instant t (secondes) : respiration, tête qui penche, bras qui balancent. */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0 } = {}) {
+/**
+ * Pièces du robot à l'instant t (secondes) : respiration, tête qui penche, bras qui balancent.
+ * Mouvements (lot 1 de FEUILLE_DE_ROUTE_GALERIE.md), tous à 0 par défaut, et alors l'image est
+ * exactement celle de la v3 :
+ * - run (0 à 1) : course, foulée plus ample, rebond plus fort, buste penché en avant ;
+ * - crouch (0 à 1) : accroupi, jambes tassées, tout le haut descend, bras portés en avant ;
+ * - jump (unités) : hauteur du saut, tout le robot monte ; air (0 à 1) lève les bras.
+ */
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0 } = {}) {
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
-  const step = Math.sin(phase) * walk;
-  const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk;
+  const step = Math.sin(phase) * walk * (1 + run * .5);
+  const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk + Math.abs(Math.sin(phase)) * 4 * walk * run;
   const tilt = still ? 0 : Math.sin(t * 2 * Math.PI / 6.8) * 1.4 * DEG;
   const swing = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 5 * DEG * (1 - walk)) - step * 20 * DEG;
-  const up = shift([0, bob, 0]);
+  const drop = crouch * CROUCH;
+  const up = shift([0, bob - drop, 0]);
+  // Transformations des mouvements : absentes (null) au repos, pour garder l'image de la v3
+  // au caractère près (une transformation neutre arrondit quand même les nombres).
+  const lean = run * walk ? rotX([0, 90 - drop, 0], run * walk * 7 * DEG) : null;
+  const lift = jump ? shift([0, jump, 0]) : null;
+  const reach = (crouch * 30 + air * 55) * DEG;
+  // Accroupi : les jambes se tassent au-dessus de la semelle (hanche à 90, semelle à 8).
+  const squat = crouch ? (p) => [p[0], p[1] <= 8 ? p[1] : 8 + (p[1] - 8) * (1 - drop / 82), p[2]] : null;
+  const apply = (part, ...fns) => fns.reduce((acc, fn) => (fn ? transform(acc, fn) : acc), part);
   const slope = [0, -92, 36];
   const body = [
     prism([[-50, 86], [54, 86], [54, 104], [18, 196], [-40, 196], [-50, 186]], -80, 80, K.wood, {
@@ -124,8 +140,8 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0 } = {}) {
       e5: frame([80, 186, -50], [-1, 0, 0], [0, -1, 0], bodyBack),
     }),
     box(-26, 26, 192, 212, -24, 14, K.dark),
-  ].map((part) => transform(part, up));
-  const neck = rotZ([0, 206 + bob, 0], tilt);
+  ].map((part) => apply(part, up, lean, lift));
+  const neck = rotZ([0, 206 + bob - drop, 0], tilt);
   const head = [
     prism([[70, 206], [70, 376], [-74, 376], [-100, 352], [-100, 252], [-58, 206]], -100, 100, K.wood, {
       e0: frame([-100, 376, 70], [1, 0, 0], [0, -1, 0], headFront),
@@ -134,28 +150,32 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0 } = {}) {
       x0: frame([-100, 376, 70], [0, 0, -1], [0, -1, 0], headSideLeft),
       x1: frame([100, 376, 70], [0, 0, -1], [0, -1, 0], headSideRight),
     }),
-  ].map((part) => transform(transform(part, up), neck));
+  ].map((part) => apply(part, up, neck, lean, lift));
   const antenna = [
     box(-18, 18, 375, 386, -16, 12, K.dark),
     box(-3, 3, 385, 420, -5, 1, K.dark),
     ball([0, 426, -2], 9, "antenna"),
-  ].map((part) => transform(transform(part, up), neck));
+  ].map((part) => apply(part, up, neck, lean, lift));
   const arms = [-1, 1].map((side) => arm().map((part) => {
     let p = transform(part, rotX([0, 0, 0], side * swing));
+    // Les deux bras ensemble vers l'avant (accroupi) ou vers le haut (en l'air).
+    if (reach) p = transform(p, rotX([0, 0, 0], -reach));
     p = transform(p, rotZ([0, 0, 0], side * 9 * DEG));
-    return transform(p, shift([side * 93, 176 + bob, 0]));
+    return apply(p, shift([side * 93, 176 + bob - drop, 0]), lean, lift);
   }));
   return {
     // Jambes : chacune pivote à la hanche, en opposition avec le bras du même côté.
-    legs: [-1, 1].map((side) => leg(side * 40).map((part) => transform(part, rotX([0, 90, 0], side * step * 22 * DEG)))),
+    legs: [-1, 1].map((side) => leg(side * 40).map((part) => apply(part, rotX([0, 90, 0], side * step * 22 * DEG), squat, lift))),
     arms,
     body,
     head,
     antenna,
     // Repère de l'écran, solidaire de la tête : coin haut gauche de la vitre.
-    screen: screenFrame((p) => neck(up(p))),
+    screen: screenFrame((p) => [up, neck, lean, lift].reduce((q, fn) => (fn ? fn(q) : q), p)),
   };
 }
+/** Hauteur dont le robot descend, accroupi (unités du modèle ; les hanches sont à 90). */
+export const CROUCH = 30;
 
 /**
  * Une image du robot. Ordre de dessin : jambes (la plus lointaine d'abord), bras derrière le
@@ -174,7 +194,9 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
   const arms = model.arms.map((parts) => ({ parts, depth: groupDepth(parts, cam) })).sort((a, b) => a.depth - b.depth);
   const near = (item) => item.depth >= bodyDepth - 4;
   const shadowRy = 78 * Math.sin(Math.max(2, pitch) * DEG) + 4;
-  const under = `<ellipse class="lmg3-shadow" cx="${f1(ground[0])}" cy="${f1(ground[1])}" rx="${f1(128 * cam.s * size)}" ry="${f1(shadowRy * cam.s * size)}" fill="#000" opacity=".4"/>`
+  // En l'air, l'ombre reste au sol, plus petite et plus claire.
+  const shrink = motion.jump ? 1 / (1 + motion.jump / 160) : 1;
+  const under = `<ellipse class="lmg3-shadow" cx="${f1(ground[0])}" cy="${f1(ground[1])}" rx="${f1(128 * cam.s * size * shrink)}" ry="${f1(shadowRy * cam.s * size * shrink)}" fill="#000" opacity="${motion.jump ? (.4 * shrink).toFixed(2) : ".4"}"/>`
     + legs.map(draw).join("")
     + arms.filter((item) => !near(item)).map((item) => draw(item.parts)).join("")
     + draw(model.body)
