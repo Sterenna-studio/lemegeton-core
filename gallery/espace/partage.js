@@ -3,13 +3,14 @@
 //
 // Deux codes :
 // - la graine (espace/graine.js), courte : « LMG-7K3Q-9XPA » ; elle ne redonne que le décor ;
-// - le code pièce : l'état complet (décor, lumière, écran, clavier, place du robot), en JSON puis
+// - le code pièce : l'état complet (décor, lumière, écran, clavier, place du robot, objets posés ;
+//   pas l'inventaire de ce qui est gagné, qui reste à chacun), en JSON puis
 //   base64url, préfixé de sa version et d'une somme de contrôle : « LMGP5-K7QD-eyJwaWVjZSI6… ».
 //   Un code d'une version plus ancienne passe par les migrations de etat.js : il marche toujours.
 // Les deux passent par le champ « Coller un code » et par l'ancre d'URL (#graine=… ou #piece=…).
 // L'ancre ne quitte jamais le navigateur : rien ne part sur un serveur.
 
-import { VERSION, migrer } from "./etat.js?v=f0e5da57fa";
+import { VERSION, migrer } from "./etat.js?v=324d982c2c";
 import { ALPHABET, empreinte, normaliser } from "./graine.js?v=8aacf2ff8c";
 
 const PREFIXE = "LMGP";

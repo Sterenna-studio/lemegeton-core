@@ -5,6 +5,8 @@
 // du robot (robot.ecran, identifiant du catalogue catalogues/ecrans.js). Version 4 (lot 7) : le
 // clavier du torse (robot.clavier : { mode, auto }). Version 5 (lot 9) : le décor de la pièce
 // (decor : { graine, sol, murs, tapis }) et la permission donnée à Leme de redécorer (decorateur).
+// Version 6 (lot 11) : les objets posés (objets : [{ id, x, z, r }], cases et quarts de tour ; voir
+// espace/objets.js). Ce qui est gagné n'est pas ici mais dans espace/inventaire.js.
 //
 // Règles :
 // - chaque changement de forme fait monter VERSION et ajoute une étape à MIGRATIONS : une
@@ -14,10 +16,10 @@
 // - une sauvegarde illisible est remplacée par l'état par défaut à la prochaine écriture.
 
 export const CLE = "lemegeton.espace";
-export const VERSION = 5;
+export const VERSION = 6;
 
 export function etatParDefaut() {
-  return { v: VERSION, piece: "v2", lumiere: true, decor: { graine: null, sol: "lames", murs: "vert", tapis: "canon" }, decorateur: false, robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt", clavier: { mode: "repos", auto: false } } };
+  return { v: VERSION, piece: "v2", lumiere: true, decor: { graine: null, sol: "lames", murs: "vert", tapis: "canon" }, decorateur: false, objets: [], robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt", clavier: { mode: "repos", auto: false } } };
 }
 
 /**
@@ -26,13 +28,18 @@ export function etatParDefaut() {
  * 2 → 3 (lot 6) : le type d'écran apparaît, cathodique comme avant.
  * 3 → 4 (lot 7) : le clavier du torse apparaît, éteint comme avant.
  * 4 → 5 (lot 9) : le décor apparaît, celui d'origine, sans graine ; Leme ne redécore pas.
+ * 5 → 6 (lot 11) : les objets apparaissent ; la pièce n'en a aucun.
  */
 const MIGRATIONS = {
   1: (etat) => ({ ...etat, lumiere: true }),
   2: (etat) => ({ ...etat, robot: { ...etat.robot, ecran: "crt" } }),
   3: (etat) => ({ ...etat, robot: { ...etat.robot, clavier: { mode: "repos", auto: false } } }),
   4: (etat) => ({ ...etat, decor: { graine: null, sol: "lames", murs: "vert", tapis: "canon" }, decorateur: false }),
+  5: (etat) => ({ ...etat, objets: [] }),
 };
+
+/** Nombre maximal d'objets posés dans la pièce. */
+export const MAX_OBJETS = 40;
 
 const identifiant = (valeur, defaut) => (typeof valeur === "string" && /^[a-z0-9-]{1,32}$/.test(valeur) ? valeur : defaut);
 const nombre = (valeur, defaut) => (typeof valeur === "number" && Number.isFinite(valeur) ? valeur : defaut);
@@ -54,6 +61,13 @@ function nettoyer(etat) {
       tapis: identifiant(etat.decor?.tapis, defaut.decor.tapis),
     },
     decorateur: etat.decorateur === true,
+    // Objets posés : un identifiant (gardé même s'il n'est pas au catalogue de cette page : il peut
+    // venir d'une version plus récente), une case entière et un quart de tour (0 à 3).
+    objets: (Array.isArray(etat.objets) ? etat.objets : [])
+      .filter((o) => o && typeof o === "object" && /^[a-z0-9-]{1,32}$/.test(o.id ?? "")
+        && [o.x, o.z].every((c) => Number.isInteger(c) && c >= 0 && c < 64) && [0, 1, 2, 3].includes(o.r))
+      .slice(0, MAX_OBJETS)
+      .map(({ id, x, z, r }) => ({ id, x, z, r })),
     robot: {
       version: robot.version === "v3bis" ? "v3bis" : defaut.robot.version,
       x: nombre(robot.x, defaut.robot.x),

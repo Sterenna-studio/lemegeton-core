@@ -14,6 +14,12 @@ const ETAT = await charger("espace/etat.js");
 const PARTAGE = await charger("espace/partage.js");
 const GRAINE = await charger("espace/graine.js");
 const { FAMILLES } = await charger("catalogues/decors.js");
+const { OBJETS, CASE } = await charger("catalogues/objets.js");
+const OBJ = await charger("espace/objets.js");
+const INV = await charger("espace/inventaire.js");
+const { GENE, LECTURE } = await charger("catalogues/emotes.js");
+const MOTEUR = await charger("moteur/geometrie.js");
+const { K } = await charger("robots/v3bis.js");
 
 /** Un stockage en mémoire, comme localStorage. */
 function memoire(depart = {}) {
@@ -28,6 +34,7 @@ const exemple = {
   ...ETAT.etatParDefaut(), lumiere: false, decorateur: true,
   decor: { graine: "LMG-7K3Q-9XPA", sol: "chevrons", murs: "bordeaux", tapis: "videotex" },
   robot: { ...ETAT.etatParDefaut().robot, x: -120, z: 33, cap: 271, ecran: "videotex", clavier: { mode: "rvb", auto: true } },
+  objets: [{ id: "etagere", x: 5, z: 0, r: 0 }, { id: "livre-18", x: 6, z: 12, r: 3 }],
 };
 
 cas("aller-retour d'une sauvegarde", () => {
@@ -108,6 +115,78 @@ cas("pièce mise de côté, puis reprise", () => {
   assert.ok(ETAT.reprendreDeCote(s));
   assert.equal(json(ETAT.charger(s).etat), json(exemple));
   assert.equal(ETAT.aDeCote(s), false);
+});
+
+cas("objets : nettoyage de l'état (lot 11)", () => {
+  const { etat } = ETAT.migrer({ ...exemple, objets: [{ id: "caisse", x: 1, z: 2, r: 1 }, { id: "<b>", x: 1, z: 1, r: 0 }, { id: "pouf", x: 1.5, z: 1, r: 0 }, { id: "pouf", x: 1, z: 1, r: 4 }, "rien", { id: "futur", x: 3, z: 3, r: 2, extra: 1 }] });
+  assert.deepEqual(etat.objets, [{ id: "caisse", x: 1, z: 2, r: 1 }, { id: "futur", x: 3, z: 3, r: 2 }]);
+  assert.equal(ETAT.migrer({ ...exemple, objets: Array.from({ length: 99 }, () => ({ id: "caisse", x: 0, z: 0, r: 0 })) }).etat.objets.length, ETAT.MAX_OBJETS);
+  const { etat: v5 } = ETAT.migrer({ ...exemple, v: 5, objets: undefined });
+  assert.deepEqual(v5.objets, []);
+});
+
+cas("objets : chaque entrée du catalogue se dessine dans les quatre sens", () => {
+  const ids = new Set();
+  for (const objet of OBJETS) {
+    assert.deepEqual(OBJ.verifier(objet), [], objet.id);
+    assert.ok(!ids.has(objet.id), `id en double : ${objet.id}`);
+    ids.add(objet.id);
+    for (let r = 0; r < 4; r += 1) {
+      const place = { id: objet.id, x: 2, z: 3, r };
+      const rect = OBJ.emprise(objet, place, 420);
+      const [l, p] = OBJ.tailleTournee(objet, r);
+      assert.deepEqual([rect[1] - rect[0], rect[3] - rect[2]], [l * CASE, p * CASE], objet.id);
+      for (const piece of OBJ.pieces(objet, place, 420, { box: MOTEUR.box, frame: MOTEUR.frame, K })) {
+        for (const face of piece.faces) for (const [x, , z] of face.pts) assert.ok(x >= rect[0] - 1e-9 && x <= rect[1] + 1e-9 && z >= rect[2] - 1e-9 && z <= rect[3] + 1e-9, `${objet.id} r${r} déborde`);
+      }
+    }
+  }
+  assert.ok(OBJETS.some((o) => o.origine === "base") && OBJETS.some((o) => o.origine === "a-gagner"));
+  assert.ok(OBJETS.some((o) => o.id === "livre-18"));
+});
+
+cas("objets : collisions et place sous le pointeur", () => {
+  const caisse = OBJETS.find((o) => o.id === "caisse");
+  const commode = OBJETS.find((o) => o.id === "commode");
+  const R = 420;
+  const a = OBJ.emprise(commode, { x: 0, z: 0, r: 0 }, R);
+  assert.deepEqual(a, [-420, -300, -420, -360]);
+  assert.deepEqual(OBJ.emprise(commode, { x: 0, z: 0, r: 1 }, R), [-420, -360, -420, -300]);
+  assert.equal(OBJ.libre(OBJ.emprise(caisse, { x: 1, z: 0, r: 0 }, R), { R, occupes: [a] }).raison, "meuble");
+  assert.ok(OBJ.libre(OBJ.emprise(caisse, { x: 2, z: 0, r: 0 }, R), { R, occupes: [a] }).ok, "bords qui se touchent : libre");
+  assert.equal(OBJ.libre(OBJ.emprise(caisse, { x: 13, z: 14, r: 0 }, R), { R }).raison, "dehors");
+  assert.equal(OBJ.libre(OBJ.emprise(caisse, { x: 7, z: 7, r: 0 }, R), { R, cercles: [{ x: 0, z: 40, r: 48 }] }).raison, "passage");
+  assert.deepEqual(OBJ.placeVers(commode, 1000, 1000, 0, R), { id: "commode", x: 12, z: 13, r: 0 });
+  assert.deepEqual(OBJ.placeVers(caisse, -410, -410, 0, R), { id: "caisse", x: 0, z: 0, r: 0 });
+});
+
+cas("inventaire : objets de base libres, objets gagnés gardés à part", () => {
+  const s = memoire();
+  assert.deepEqual(INV.gagnes(s), []);
+  assert.equal(INV.gagner("caisse", OBJETS, s), "deja");
+  assert.equal(INV.gagner("inconnu-ici", OBJETS, s), "inconnu");
+  assert.equal(INV.gagner("trophee", OBJETS, s), "gagne");
+  assert.equal(INV.gagner("trophee", OBJETS, s), "deja");
+  assert.deepEqual(INV.gagnes(s), ["trophee"]);
+  assert.ok(INV.possede(OBJETS.find((o) => o.id === "trophee"), INV.gagnes(s)));
+  assert.ok(!INV.possede(OBJETS.find((o) => o.id === "borne"), INV.gagnes(s)));
+  // La pièce, son oubli et un code de partage ne touchent pas à l'inventaire.
+  ETAT.sauver(exemple, s);
+  ETAT.effacer(s);
+  assert.deepEqual(INV.gagnes(s), ["trophee"]);
+  assert.ok(!PARTAGE.codePiece(exemple).includes("trophee"));
+  const lu = PARTAGE.lireCode(PARTAGE.codePiece(exemple));
+  assert.deepEqual(lu.etat.objets, exemple.objets);
+  assert.deepEqual(INV.gagnes(memoire({ [INV.CLE_INVENTAIRE]: "{abîmé" })), []);
+});
+
+cas("livre « +18 » : lecture et gêne bien formées", () => {
+  for (const e of [LECTURE, GENE]) {
+    assert.equal(e.touche, null);
+    assert.equal(e.cles[0].t, 0);
+    assert.equal(e.cles.at(-1).t, e.duree);
+  }
+  assert.ok(LECTURE.attente > 0 && LECTURE.reprise > LECTURE.attente);
 });
 
 console.log(`État de l'atelier : ${n} cas OK`);
