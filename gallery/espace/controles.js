@@ -1,25 +1,54 @@
 // Commandes de l'atelier v2 (gallery/espace/v2/) : clavier et clic sur le sol.
-// Reprises de la pièce v1 (gallery/espace/espace.js, figée). Le suivi du regard (§2.3 de
-// FEUILLE_DE_ROUTE_GALERIE.md) et les mouvements du lot 1 (course, accroupi, saut) viendront ici.
+// Reprises de la pièce v1 (gallery/espace/espace.js, figée), plus les mouvements du lot 1 de
+// FEUILLE_DE_ROUTE_GALERIE.md : Maj pour courir, C (bascule) ou Ctrl (maintenu) pour
+// s'accroupir, Espace pour sauter. Le suivi du regard (§2.3) viendra ici.
 
 /** Flèches et ZQSD (ou WASD), par rapport à l'écran : haut = vers le fond de la pièce. */
 export const TOUCHES = { ArrowUp: "up", z: "up", w: "up", ArrowDown: "down", s: "down", ArrowLeft: "left", q: "left", a: "left", ArrowRight: "right", d: "right" };
 const toucheDe = (event) => TOUCHES[event.key.length === 1 ? event.key.toLowerCase() : event.key];
 
 /**
- * Branche le clavier sur le bouton du robot : keys (Set) garde les directions enfoncées ;
- * surAppui() est appelé à chaque direction enfoncée.
+ * Branche le clavier sur le bouton du robot. keys (Set) garde ce qui est enfoncé : les
+ * directions, « run » (Maj) et « crouch » (Ctrl). Rappels :
+ * - surAppui() à chaque direction enfoncée ;
+ * - surSaut() à l'appui sur Espace (sans la répétition automatique de la touche) ;
+ * - surAccroupi() à l'appui sur C (bascule accroupi / debout) ;
+ * - surChangement() quand Maj ou Ctrl change.
+ * Espace sur un bouton déclenche un clic au relâcher (qui changerait l'humeur) : on l'empêche.
+ * Ctrl + une lettre reste un raccourci du navigateur (Ctrl + W ferme l'onglet, même ici) : pour
+ * marcher accroupi, C ou les flèches valent mieux.
  */
-export function brancherClavier(button, keys, surAppui) {
+export function brancherClavier(button, keys, { surAppui, surSaut, surAccroupi, surChangement }) {
+  const modifiers = (event) => {
+    const before = keys.has("run") + 2 * keys.has("crouch");
+    if (event.shiftKey) keys.add("run"); else keys.delete("run");
+    if (event.ctrlKey) keys.add("crouch"); else keys.delete("crouch");
+    if (before !== keys.has("run") + 2 * keys.has("crouch")) surChangement();
+  };
   button.addEventListener("keydown", (event) => {
+    modifiers(event);
+    if (event.key === " ") {
+      event.preventDefault();
+      if (!event.repeat) surSaut();
+      return;
+    }
+    if (event.key.toLowerCase() === "c" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault();
+      if (!event.repeat) surAccroupi();
+      return;
+    }
     const key = toucheDe(event);
     if (!key) return;
     keys.add(key);
     event.preventDefault();
     surAppui();
   });
-  button.addEventListener("keyup", (event) => keys.delete(toucheDe(event)));
-  button.addEventListener("blur", () => keys.clear());
+  button.addEventListener("keyup", (event) => {
+    modifiers(event);
+    if (event.key === " ") event.preventDefault();
+    keys.delete(toucheDe(event));
+  });
+  button.addEventListener("blur", () => { keys.clear(); surChangement(); });
 }
 
 /**

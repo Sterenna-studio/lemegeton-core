@@ -139,6 +139,11 @@ assert.ok(piece.includes("../robots/v3bis.js?v=") && piece.includes("./etat.js?v
 const espaceV2 = await readFile(join(gallery, "espace", "v2", "index.html"), "utf8");
 assert.ok(espaceV2.includes('data-robot-volume="../piece.js?v=') && espaceV2.includes("data-espace-oublier") && espaceV2.includes("data-robot-bouche"), "espace/v2/index.html : pièce, bouton d'oubli ou bouche manquant");
 assert.ok(espaceHtml.includes('href="./v2/"'), "espace/index.html : lien vers la pièce v2 manquant");
+// Lot 1 : course, accroupi et saut dans la pièce v2.
+for (const name of ["run = 0", "crouch = 0", "jump = 0", "export const CROUCH"]) assert.ok(v3bis.includes(name), `robots/v3bis.js : ${name} manquant`);
+assert.ok(piece.includes("JUMP_HEIGHT") && piece.includes("surSaut"), "espace/piece.js : saut manquant");
+assert.ok((await readFile(join(gallery, "espace", "controles.js"), "utf8")).includes("surAccroupi"), "espace/controles.js : accroupi manquant");
+assert.ok(espaceV2.includes("data-espace-sauter") && espaceV2.includes("data-espace-accroupi"), "espace/v2/index.html : boutons Sauter et S'accroupir manquants");
 // Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
 assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
 assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");
