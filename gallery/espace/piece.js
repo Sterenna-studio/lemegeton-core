@@ -14,6 +14,8 @@
 // chacun projette sa propre lumière dans la pièce éteinte (le mode lampe l'éclaire toute).
 // Lot 7 : clavier du torse actif (catalogues/claviers.js, rendu par claviers.js) : lettres, RVB,
 // pixel art, simulation des touches tapées sur la page, et mode auto qui respecte votre choix.
+// Lot 9 : décor (catalogues/decors.js, rendu par decors.js) : sol, murs et tapis au choix, ou tirés
+// d'une graine (graine.js : même graine, même pièce) ; Leme peut redécorer seul si on le permet.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
@@ -24,12 +26,15 @@ import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
 import { AUTO, CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
 import { auto as clavierAuto, lueur as lueurClavier, toucheDe, touches } from "./claviers.js?v=b171356f2c";
+import { DECOR_DEFAUT, DECORATEUR, FAMILLES, MURS, SOLS, TAPIS } from "../catalogues/decors.js?v=8ebd8ed847";
+import { mur as decorMur, sol as decorSol, tapis as decorTapis } from "./decors.js?v=6c1feeb620";
+import { decorDeGraine, normaliser as normaliserGraine, nouvelleGraine } from "./graine.js?v=0d61fffd08";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
 import { EMOTES } from "../catalogues/emotes.js?v=ad11164573";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4fd2325998";
-import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=642ee28703";
+import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=8f6066f3fc";
 
 const R = 420; // demi-côté de la pièce
 const WALL = 520;
@@ -48,25 +53,25 @@ const VIEW = { cx: 600, cy: 770, scale: 1, width: 1200, height: 1080 };
 const PAD = { x: 270, z: 190 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-function scene(robot) {
+// decor (lot 9) : { sol, murs, tapis }, les choix du catalogue catalogues/decors.js.
+export function scene(robot, decor = DECOR_DEFAUT) {
   const { K, box, prism, frame } = robot;
+  const choix = (liste, id) => liste.find((c) => c.id === id) ?? liste[0];
+  const solChoisi = choix(SOLS, decor.sol);
+  const murChoisi = choix(MURS, decor.murs);
+  const tapisChoisi = choix(TAPIS, decor.tapis);
   const C = {
-    wall: "#26302d", wallDark: "#1c2321", floor: "#a46b37", beige: "#cfc2a3", brown: "#4a3a2c",
-    rug: "#4b2547", cyan: "#00e5ff", magenta: "#ff3dff",
+    wall: murChoisi.couleur, wallDark: "#1c2321", floor: solChoisi.couleur, beige: "#cfc2a3", brown: "#4a3a2c",
+    rug: tapisChoisi.couleur, cyan: "#00e5ff", magenta: "#ff3dff",
   };
 
-  // Sol : un plateau de bois en lames, épais pour l'effet maquette.
-  const planks = Array.from({ length: 13 }, (_, i) => `M0 ${i * 66}H${2 * R}`).join("")
-    + Array.from({ length: 13 }, (_, i) => Array.from({ length: 4 }, (_, j) => `M${(j * 240 + (i % 2) * 120 + 60) % (2 * R)} ${i * 66}v66`).join("")).join("");
+  // Sol : un plateau épais pour l'effet maquette (en lames de bois dans la pièce d'origine).
   const floor = box(-R - 16, R, -16, 0, -R - 16, R, C.floor, {
-    e1: frame([-R - 16, 0, -R - 16], [1, 0, 0], [0, 0, 1], `<path d="${planks}" stroke="#5a3b1f" stroke-opacity=".55" stroke-width="2" fill="none"/>`),
-  }, { grain: true });
+    e1: frame([-R - 16, 0, -R - 16], [1, 0, 0], [0, 0, 1], decorSol(solChoisi, R)),
+  }, { grain: solChoisi.grain });
 
-  // Murs du fond (la caméra est du côté +x, +z) : papier peint sombre, lambris en bois.
-  const wainscot = (w) => `<rect y="${WALL - 130}" width="${w}" height="130" fill="${K.wood}"/><rect y="${WALL - 130}" width="${w}" height="130" fill="url(#lmg3-grain)"/>
-<rect y="${WALL - 138}" width="${w}" height="12" fill="#7a4d22" stroke="${K.line}" stroke-width="2"/>
-<g stroke="#5a3b1f" stroke-opacity=".6" stroke-width="2">${Array.from({ length: Math.floor(w / 120) }, (_, i) => `<path d="M${60 + i * 120} ${WALL - 126}v122"/>`).join("")}</g>
-<g stroke="#fff" stroke-opacity=".035" stroke-width="18">${Array.from({ length: Math.floor(w / 48) }, (_, i) => `<path d="M${i * 48 + 12} 0v${WALL - 138}"/>`).join("")}</g>`;
+  // Murs du fond (la caméra est du côté +x, +z) : papier peint au-dessus d'un lambris en bois.
+  const wainscot = (w) => decorMur(murChoisi, w, WALL, K);
   // Affiche Vidéotex et fenêtre de nuit sur le mur du fond.
   const poster = `<g transform="translate(520 96)"><rect width="230" height="160" rx="6" fill="#0a0d0d" stroke="${K.line}" stroke-width="4"/>
 <rect x="12" y="12" width="206" height="136" fill="#020606"/>
@@ -94,10 +99,8 @@ function scene(robot) {
   });
 
   // Tapis aux couleurs du personnage et socle de recharge : on marche dessus.
-  const rug = box(-230, 150, 0, 3, -150, 210, C.rug, {
-    e1: frame([-230, 3, -150], [1, 0, 0], [0, 0, 1], `<rect x="14" y="14" width="352" height="332" rx="10" fill="none" stroke="${C.cyan}" stroke-opacity=".7" stroke-width="5"/>
-<rect x="34" y="34" width="312" height="292" rx="6" fill="none" stroke="${C.magenta}" stroke-opacity=".55" stroke-width="3"/>
-<g fill="${C.cyan}" fill-opacity=".35">${Array.from({ length: 6 }, (_, i) => `<rect x="${70 + i * 42}" y="160" width="26" height="26" transform="rotate(45 ${83 + i * 42} 173)"/>`).join("")}</g>`),
+  const rug = tapisChoisi.motif && box(-230, 150, 0, 3, -150, 210, C.rug, {
+    e1: frame([-230, 3, -150], [1, 0, 0], [0, 0, 1], decorTapis(tapisChoisi, 380, 360)),
   });
   const pad = box(PAD.x - 70, PAD.x + 70, 0, 10, PAD.z - 70, PAD.z + 70, K.dark, {
     e1: frame([PAD.x - 70, 10, PAD.z - 70], [1, 0, 0], [0, 0, 1], `<circle class="esp-pad-ring" cx="70" cy="70" r="52" fill="none" stroke="${C.cyan}" stroke-width="6" filter="url(#lmg3-glow)"/>
@@ -142,7 +145,7 @@ function scene(robot) {
   ];
 
   return {
-    floor: [floor, rug, pad],
+    floor: [floor, ...(rug ? [rug] : []), pad],
     walls: [backWall, leftWall],
     objects: [
       { parts: [...desk, ...minitel], solid: [150, 390, -R, -255] },
@@ -158,7 +161,8 @@ export async function attach({ svg, button, figure, reduced }) {
   const draw = (parts) => parts.map((part) => robot.drawPart(part, cam)).join("");
   // La caméra ne bouge pas : sol, murs et meubles se dessinent une fois pour toutes.
   // Plateau d'abord, murs ensuite (ils couvrent le bord du plateau), puis tapis et socle.
-  const base = draw([room.floor[0]]) + draw(room.walls) + draw(room.floor.slice(1));
+  const dessinerBase = (piece) => draw([piece.floor[0]]) + draw(piece.walls) + draw(piece.floor.slice(1));
+  let base = dessinerBase(room);
   const objects = room.objects.map((object) => ({ ...object, svg: draw(object.parts), depth: groupDepth(object.parts, cam) }));
 
   svg.setAttribute("viewBox", `0 0 ${VIEW.width} ${VIEW.height}`);
@@ -400,6 +404,108 @@ export async function attach({ svg, button, figure, reduced }) {
     else frappes.lettres.set(toucheDe(event.key, modeDe("lettres").texte_touches), t);
     wake();
   });
+  // Décor (lot 9) : un bouton par choix, une graine à taper, le hasard, la pièce d'origine, et
+  // « Leme décore » (coupé par défaut). Enregistré tout de suite.
+  const decorChips = [];
+  const zoneDecor = figure.querySelector("[data-espace-decor]");
+  let champGraine = null;
+  let decorateurChip = null;
+  const decorateur = { prochain: 0 };
+  const repousserDecorateur = () => {
+    decorateur.prochain = performance.now() / 1000 + DECORATEUR.duree[0] + Math.random() * (DECORATEUR.duree[1] - DECORATEUR.duree[0]);
+  };
+  const appliquerDecor = (reveiller = true) => {
+    base = dessinerBase(scene(robot, etat.decor));
+    decorChips.forEach((chip) => chip.setAttribute("aria-pressed", String(etat.decor[chip.dataset.famille] === chip.dataset.choix)));
+    if (champGraine && document.activeElement !== champGraine) champGraine.value = etat.decor.graine ?? "";
+    decorateurChip?.setAttribute("aria-pressed", String(etat.decorateur));
+    if (reveiller) wake();
+  };
+  const changerDecor = (decor, texte) => {
+    etat = { ...etat, decor };
+    state.oubli = false;
+    enregistrer();
+    appliquerDecor();
+    repousserDecorateur();
+    tell(texte);
+  };
+  const semer = (graine, texte = `Pièce de la graine ${graine}.`) => changerDecor({ graine, ...decorDeGraine(FAMILLES, graine) }, texte);
+  if (zoneDecor) {
+    const rangee = () => {
+      const div = document.createElement("div");
+      div.className = "page-card__row";
+      zoneDecor.append(div);
+      return div;
+    };
+    const etiquette = (texte, rang) => {
+      const span = document.createElement("span");
+      span.className = "page-card__label";
+      span.textContent = texte;
+      rang.append(span);
+    };
+    const bouton = (texte, rang, action) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "robot-chip";
+      chip.textContent = texte;
+      chip.addEventListener("click", action);
+      rang.append(chip);
+      return chip;
+    };
+    for (const famille of FAMILLES) {
+      const rang = rangee();
+      etiquette(famille.label, rang);
+      for (const c of famille.choix) {
+        const chip = bouton(c.label, rang, () => {
+          changerDecor({ ...etat.decor, graine: null, [famille.cle]: c.id }, `${famille.label} : ${c.label.toLowerCase()}.`);
+        });
+        chip.dataset.famille = famille.cle;
+        chip.dataset.choix = c.id;
+        decorChips.push(chip);
+      }
+    }
+    const rang = rangee();
+    etiquette("Graine", rang);
+    champGraine = document.createElement("input");
+    champGraine.className = "page-card__graine";
+    champGraine.type = "text";
+    champGraine.maxLength = 16;
+    champGraine.placeholder = "LMG-XXXX-XXXX";
+    champGraine.spellcheck = false;
+    champGraine.autocomplete = "off";
+    champGraine.setAttribute("aria-label", "Graine de la pièce");
+    const planter = () => {
+      const graine = normaliserGraine(champGraine.value);
+      if (graine) semer(graine);
+      else tell("Une graine s’écrit LMG- puis deux fois quatre signes (chiffres de 2 à 9, lettres sans I, L, O ni U).");
+    };
+    champGraine.addEventListener("keydown", (event) => { if (event.key === "Enter") planter(); });
+    rang.append(champGraine);
+    bouton("Semer", rang, planter);
+    bouton("Au hasard", rang, () => semer(nouvelleGraine()));
+    bouton("Pièce d’origine", rang, () => changerDecor({ graine: null, ...DECOR_DEFAUT }, "La pièce d’origine."));
+    decorateurChip = bouton("Leme décore", rang, () => {
+      etat = { ...etat, decorateur: !etat.decorateur };
+      state.oubli = false;
+      enregistrer();
+      repousserDecorateur();
+      tell(etat.decorateur ? "Lemegéton redécorera la pièce de temps en temps, quand il ne bouge pas." : "Lemegéton ne touche plus au décor.");
+      appliquerDecor();
+    });
+    zoneDecor.hidden = false;
+  }
+  // Leme décorateur : à l'arrêt seulement, et pas pendant une emote ; il fête son nouveau décor.
+  repousserDecorateur();
+  setInterval(() => {
+    if (!etat.decorateur || document.hidden || !state.visible) return;
+    if (state.keys.size || state.target || state.emote || state.y > 0 || state.walk > .01) return;
+    if (performance.now() / 1000 < decorateur.prochain) return;
+    const graine = nouvelleGraine();
+    const tada = EMOTES.find((e) => e.id === "tada");
+    if (tada) jouerEmote(tada);
+    semer(graine, `Lemegéton redécore la pièce (graine ${graine}).`);
+  }, 1000);
+  appliquerDecor(false); // (la boucle d'animation n'existe pas encore)
   // Lumière (lot 5) : bouton ou L ; enregistrée tout de suite.
   const lumiereChip = figure.querySelector("[data-espace-lumiere]");
   state.lumiere = etat.lumiere;
@@ -480,6 +586,7 @@ export async function attach({ svg, button, figure, reduced }) {
     appliquerEcran();
     Object.assign(clavier, { mode: etat.robot.clavier.mode, auto: etat.robot.clavier.auto, respecte: 0 });
     marquerClavier();
+    appliquerDecor();
     tell("Sauvegarde oubliée : Lemegéton repart du centre.");
     wake();
   });
