@@ -114,76 +114,46 @@ dialog.addEventListener("keydown", (event) => {
 
 renderCards();
 
-// Lemegéton animé (lemegeton.svg, généré par tools/build-lemegeton-svg.mjs).
-// Sans JavaScript, l'image tourne seule (cycle d'humeurs en CSS). Ici on l'insère dans la
-// page pour que les yeux suivent le pointeur, clignent, et changent d'humeur au clic.
-async function wakeRobot() {
-  const image = document.querySelector(".hero-robot");
-  const mood = document.querySelector("#robot-mood");
-  if (!image || !mood) return;
-  let source;
-  try {
-    const response = await fetch(image.currentSrc || image.src);
-    if (!response.ok) return;
-    source = await response.text();
-  } catch {
-    return;
-  }
-  const template = document.createElement("template");
-  template.innerHTML = source;
-  const svg = template.content.querySelector("svg");
-  if (!svg) return;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "hero-robot hero-robot-live";
-  button.setAttribute("aria-label", "Changer l’humeur de Lemegéton");
-  svg.setAttribute("aria-hidden", "true");
-  svg.removeAttribute("role");
-  svg.dataset.mode = "live";
-  button.append(svg);
-  image.replaceWith(button);
-
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const eyes = svg.querySelector(".lmg-eyes");
-  const faces = [...svg.querySelectorAll(".lmg-face[data-emotion]")].filter((face) => face.dataset.emotion !== "blink");
-  const labels = Object.fromEntries(faces.map((face) => [face.dataset.emotion, face.dataset.label]));
-  const order = faces.map((face) => face.dataset.emotion);
-  const resting = "joy"; // émotion par défaut du canon
-  let current = resting;
-  let restTimer = 0;
-
-  function setMood(emotion, announce = true) {
-    current = emotion;
-    svg.dataset.emotion = emotion;
-    mood.textContent = announce ? `Humeur : ${labels[emotion]}` : "Le premier salut";
-  }
-  button.addEventListener("click", () => {
-    const next = order[(order.indexOf(current) + 1) % order.length];
-    setMood(next === resting ? order[(order.indexOf(next) + 1) % order.length] : next);
-    clearTimeout(restTimer);
-    restTimer = setTimeout(() => setMood(resting, false), 8000);
+// Rotation en 13 images (rotation/frame-01..13.webp) : lecture à 4 images/s, pause,
+// curseur, et glisser sur l'image pour tourner. Arrêtée si l'on réduit les animations.
+(() => {
+  const viewer = document.querySelector("[data-rotation]");
+  if (!viewer) return;
+  const image = viewer.querySelector("img");
+  const range = viewer.querySelector("[data-rotation-range]");
+  const index = viewer.querySelector("[data-rotation-index]");
+  const play = viewer.querySelector("[data-rotation-play]");
+  const COUNT = 13;
+  const frames = Array.from({ length: COUNT }, (_, i) => `./rotation/frame-${String(i + 1).padStart(2, "0")}.webp`);
+  for (const src of frames) new Image().src = src;
+  let frame = 0;
+  let timer = 0;
+  const show = (next) => {
+    frame = (next + COUNT) % COUNT;
+    image.src = frames[frame];
+    range.value = String(frame + 1);
+    index.textContent = `${String(frame + 1).padStart(2, "0")} / ${COUNT}`;
+  };
+  const setPlaying = (on) => {
+    clearInterval(timer);
+    if (on) timer = setInterval(() => show(frame + 1), 250);
+    play.setAttribute("aria-pressed", String(on));
+    play.textContent = on ? "Pause" : "Lecture";
+  };
+  play.addEventListener("click", () => setPlaying(play.getAttribute("aria-pressed") !== "true"));
+  range.addEventListener("input", () => { setPlaying(false); show(Number(range.value) - 1); });
+  let dragX = null;
+  let dragFrame = 0;
+  image.addEventListener("pointerdown", (event) => {
+    dragX = event.clientX;
+    dragFrame = frame;
+    setPlaying(false);
+    image.setPointerCapture(event.pointerId);
   });
-
-  // Regard : décalage borné à un pixel d'œil (6 unités), par demi-pixels, pour rester dans l'écran.
-  const GAZE = 6;
-  window.addEventListener("pointermove", (event) => {
-    const box = svg.getBoundingClientRect();
-    const cx = box.left + box.width * 188 / 400;
-    const cy = box.top + box.height * 195 / 500;
-    const clamp = (value) => Math.max(-1, Math.min(1, value));
-    const dx = Math.round(clamp((event.clientX - cx) / (box.width * 1.2)) * 2) * GAZE / 2;
-    const dy = Math.round(clamp((event.clientY - cy) / (box.height * 1.2)) * 2) * GAZE / 2;
-    eyes.style.transform = `translate(${dx}px, ${dy}px)`;
-  }, { passive: true });
-
-  function blink() {
-    if (!reduced.matches && !["sleepy", "disgust"].includes(current) && !document.hidden) {
-      svg.classList.add("lmg-blinking");
-      setTimeout(() => svg.classList.remove("lmg-blinking"), 140);
-    }
-    setTimeout(blink, 2500 + Math.random() * 3500);
-  }
-  setTimeout(blink, 2000);
-}
-
-wakeRobot();
+  image.addEventListener("pointermove", (event) => {
+    if (dragX === null) return;
+    show(dragFrame + Math.round((dragX - event.clientX) / 24));
+  });
+  image.addEventListener("pointerup", () => { dragX = null; });
+  setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+})();

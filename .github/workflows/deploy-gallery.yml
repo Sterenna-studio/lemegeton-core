@@ -7,6 +7,8 @@ on:
       - 'gallery/**'
       - 'tools/check-gallery.mjs'
       - 'tools/build-lemegeton-svg.mjs'
+      - 'tools/build-lemegeton-svg-v2.mjs'
+      - 'tools/lemegeton/**'
       - '.github/workflows/deploy-gallery.yml'
   workflow_dispatch:
 
@@ -54,6 +56,13 @@ jobs:
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/assets/concept-board.webp
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/assets/icon.webp
           curl -fsS https://sterenna.fr/lemegeton/lemegeton.svg | grep -q 'build-lemegeton-svg'
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v2.svg | grep -q 'build-lemegeton-svg-v2'
+          curl -fsS https://sterenna.fr/lemegeton/svg/ | grep -q 'Lemegéton — versions SVG'
+          curl -fsS https://sterenna.fr/lemegeton/modeles/ | grep -q 'Lemegéton — modèles 3D'
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/texture.glb
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/vendor/model-viewer.min.js
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/rotation/frame-13.webp
+          curl -fsS https://sterenna.fr/lemegeton/truescreen.js | grep -q 'build-truescreen'
           curl -fsS https://sterenna.fr/lemegeton/eyes/ | grep -q 'Lemegéton — yeux'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/eyes.js
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/vendor/web-eye-animation.js

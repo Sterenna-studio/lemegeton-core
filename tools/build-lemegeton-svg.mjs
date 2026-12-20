@@ -3,24 +3,11 @@
 // Les yeux sont des grilles de pixels écrites ici en texte : on décrit l'œil gauche,
 // le droit est calculé par miroir (canon/VIDEOTEX.md, règle 7) ; chaque ligne d'un
 // œil est peinte (règle 1). Les noms des émotions viennent de canon/emotions.json.
-// Met aussi à jour les adresses versionnées (?v=) de gallery/index.html.
+// Met aussi à jour les adresses versionnées (?v=) des pages de la galerie.
 // Usage : node tools/build-lemegeton-svg.mjs
-import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const gallery = join(root, "gallery");
-const canon = JSON.parse(readFileSync(join(root, "canon", "emotions.json"), "utf8"));
-
-// Palette de la fiche technique (01_REFERENCES/TECHNICAL_SHEETS, concept 04).
-const C = {
-  wood: "#8c5a28", woodLight: "#b5773a", woodDark: "#5a3b1f", line: "#2a190b",
-  metalLight: "#d9d9d9", metal: "#4a4a4a", black: "#111111",
-  cyan: "#00e5ff", green: "#00c853", magenta: "#ff3dff", blue: "#007bff", red: "#e53935",
-  keyGreen: "#69d400", keyYellow: "#ffc400", keyOrange: "#ff8a00",
-};
+import { join } from "node:path";
+import { writeFileSync } from "node:fs";
+import { C, emotionIds, faceColors, faceIds, faceMarkup as sharedFace, gallery, versionPages } from "./lemegeton/common.mjs";
 
 // Écran : x 116..260, y 134..256. Yeux de 9 × 9 pixels de 6 unités, symétriques
 // autour de x = 188 (centre de l'écran, décalé à gauche par la colonne de boutons).
@@ -32,156 +19,8 @@ const LEFT_X = AXIS - PX - EYE_W; // 128 : 6 unités d'écart de chaque côté d
 const EYE_Y = 168;
 export const GAZE_MAX = PX; // regard borné à ±6 : les yeux restent dans l'écran (règle 11)
 
-// Œil gauche (côté extérieur = gauche). Une ligne vide au milieu d'un œil serait un trou :
-// les seules ouvertures voulues sont le centre de « surprise » (pupille) et le creux du « ^ ».
-const SHAPES = {
-  open: [
-    "..#####..",
-    ".#######.",
-    "#########",
-    "#########",
-    "#########",
-    "#########",
-    "#########",
-    ".#######.",
-    "..#####..",
-  ],
-  blink: [
-    ".........", ".........", ".........", ".........",
-    "#########",
-    ".#######.",
-    ".........", ".........", ".........",
-  ],
-  joy: [ // « ^ » épais, creux voulu sous l'arc
-    ".........", ".........",
-    "...###...",
-    ".#######.",
-    "###...###",
-    "##.....##",
-    "#.......#",
-    ".........", ".........",
-  ],
-  sadness: [ // paupière qui tombe vers l'extérieur
-    ".........", ".........",
-    "......###",
-    "....#####",
-    "..#######",
-    "#########",
-    "#########",
-    ".#######.",
-    "..#####..",
-  ],
-  anger: [ // paupière qui tombe vers le centre
-    ".........", ".........",
-    "###......",
-    "#####....",
-    "#######..",
-    "#########",
-    "#########",
-    ".#######.",
-    "..#####..",
-  ],
-  surprise: [ // anneau : le centre vide est la pupille
-    "..#####..",
-    ".#######.",
-    "###...###",
-    "##.....##",
-    "##.....##",
-    "##.....##",
-    "###...###",
-    ".#######.",
-    "..#####..",
-  ],
-  fear: [ // petits yeux serrés (tremblent)
-    ".........", ".........",
-    "...###...",
-    "..#####..",
-    "..#####..",
-    "..#####..",
-    "...###...",
-    ".........", ".........",
-  ],
-  disgust: [ // mi-clos, paupière plate
-    ".........", ".........", ".........", ".........",
-    "#########",
-    "#########",
-    ".#######.",
-    "..#####..",
-    ".........",
-  ],
-  love: [ // cœur, symétrique en lui-même
-    ".##...##.",
-    "####.####",
-    "#########",
-    "#########",
-    ".#######.",
-    "..#####..",
-    "...###...",
-    "....#....",
-    ".........",
-  ],
-  sleepy: [ // paupière basse, arc vers le bas
-    ".........", ".........", ".........", ".........", ".........",
-    "#.......#",
-    "##.....##",
-    ".#######.",
-    "..#####..",
-  ],
-  excitement: [ // étoile
-    "....#....",
-    "...###...",
-    "...###...",
-    "#########",
-    ".#######.",
-    "..#####..",
-    ".###.###.",
-    ".##...##.",
-    ".#.....#.",
-  ],
-};
-
-// Chaque visage : forme de l'œil gauche, forme du droit (miroir de la même forme,
-// sauf asymétrie dite), couleur. confusion est l'unique asymétrie voulue.
-const FACES = {
-  joy: { left: "joy" },
-  sadness: { left: "sadness" },
-  surprise: { left: "surprise" },
-  anger: { left: "anger" },
-  fear: { left: "fear" },
-  disgust: { left: "disgust" },
-  confusion: { left: "open", right: "disgust" }, // asymétrie voulue : un œil ouvert, l'autre plissé
-  love: { left: "love", color: C.magenta },
-  sleepy: { left: "sleepy" },
-  excitement: { left: "excitement", color: C.keyYellow },
-  blink: { left: "blink" },
-};
-
-for (const [name, rows] of Object.entries(SHAPES)) {
-  if (rows.length !== 9 || rows.some((row) => row.length !== 9 || /[^.#]/.test(row))) throw new Error(`forme ${name} : 9 lignes de 9 cases attendues`);
-  const painted = rows.map((row, index) => (row.includes("#") ? index : -1)).filter((index) => index >= 0);
-  for (let row = painted[0]; row <= painted.at(-1); row += 1) {
-    if (!rows[row].includes("#")) throw new Error(`forme ${name} : ligne ${row} vide au milieu de l'œil`);
-  }
-}
-const emotionIds = canon.emotions.map((emotion) => emotion.id);
-for (const id of emotionIds) if (!FACES[id]) throw new Error(`émotion du canon sans visage : ${id}`);
-
-const mirror = (rows) => rows.map((row) => [...row].reverse().join(""));
-function eyePath(rows, x0) {
-  let d = "";
-  rows.forEach((row, r) => {
-    for (const match of row.matchAll(/#+/g)) d += `M${x0 + match.index * PX} ${EYE_Y + r * PX}h${match[0].length * PX}v${PX}h-${match[0].length * PX}z`;
-  });
-  return d;
-}
 const RIGHT_X = 2 * AXIS - LEFT_X - EYE_W; // 194
-function faceMarkup(id) {
-  const face = FACES[id];
-  const left = SHAPES[face.left];
-  const right = mirror(SHAPES[face.right ?? face.left]);
-  const label = canon.emotions.find((emotion) => emotion.id === id)?.label.fr ?? "Clignement";
-  return `<g class="lmg-face lmg-face-${id}" data-emotion="${id}" data-label="${label}"><path d="${eyePath(left, LEFT_X)}${eyePath(right, RIGHT_X)}"/></g>`;
-}
+const faceMarkup = (id) => sharedFace(id, { leftX: LEFT_X, rightX: RIGHT_X, y: EYE_Y, px: PX });
 
 // Cycle autonome (fichier ouvert seul ou dans une balise <img>) : la page, elle,
 // pilote les yeux en JavaScript et coupe ce cycle (data-mode="live").
@@ -207,11 +46,10 @@ function cycleKeyframes(id) {
   return `@keyframes lmg-cycle-${id}{${frames.join("")}}.lmg-face-${id}{animation:lmg-cycle-${id} ${total.toFixed(2)}s infinite}`;
 }
 
-const faceIds = [...emotionIds, "blink"];
 const style = `
 .lmg-face{opacity:0}.lmg-face-joy{opacity:1}
 .lmg-eyes path{fill:${C.cyan}}
-${Object.entries(FACES).filter(([, face]) => face.color).map(([id, face]) => `.lmg-face-${id} path{fill:${face.color}}`).join("")}
+${faceColors()}
 ${faceIds.map(cycleKeyframes).filter(Boolean).join("\n")}
 .lmg-eyes{animation:lmg-gaze ${total.toFixed(2)}s steps(1,end) infinite}
 @keyframes lmg-gaze{0%{transform:none}14%{transform:translate(-${PX / 2}px,0)}22%{transform:translate(${PX / 2}px,0)}30%{transform:none}56%{transform:translate(0,-${PX / 2}px)}64%{transform:none}86%{transform:translate(0,${PX / 2}px)}96%{transform:none}}
@@ -359,13 +197,5 @@ ${faceIds.map(faceMarkup).join("\n")}
 const out = join(gallery, "lemegeton.svg");
 writeFileSync(out, svg);
 
-// Adresses versionnées : Cloudflare garde .js, .css et les images plusieurs jours.
-const version = (file) => createHash("sha256").update(readFileSync(file, "utf8").replace(/\r\n/g, "\n")).digest("hex").slice(0, 10);
-const indexPath = join(gallery, "index.html");
-let html = readFileSync(indexPath, "utf8");
-for (const name of ["lemegeton.svg", "styles.css", "app.js"]) {
-  const pattern = new RegExp(`\\./${name.replace(".", "\\.")}(\\?v=[0-9a-f]+)?"`, "g");
-  html = html.replace(pattern, `./${name}?v=${version(join(gallery, name))}"`);
-}
-writeFileSync(indexPath, html);
+versionPages();
 console.log(`gallery/lemegeton.svg : ${(svg.length / 1024).toFixed(1)} Kio, ${emotionIds.length} émotions + clignement, cycle de ${total.toFixed(1)} s`);

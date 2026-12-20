@@ -48,10 +48,16 @@ for (const local of ["./styles.css", "./app.js", "./lemegeton.svg"]) {
 const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
-for (const name of ["lemegeton.svg", "styles.css", "app.js"]) {
-  const source = (await readFile(join(gallery, name), "utf8")).replace(/\r\n/g, "\n");
-  const version = createHash("sha256").update(source).digest("hex").slice(0, 10);
-  assert.ok(html.includes(`./${name}?v=${version}"`), `index.html ne référence pas ${name}?v=${version} : relancer node tools/build-lemegeton-svg.mjs`);
+// Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
+for (const page of ["index.html", "svg/index.html", "modeles/index.html"]) {
+  const pageHtml = await readFile(join(gallery, page), "utf8");
+  const refs = [...pageHtml.matchAll(/(?:src|href)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
+  assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
+  for (const [, url, query] of refs) {
+    const source = (await readFile(join(gallery, dirname(page), url), "utf8")).replace(/\r\n/g, "\n");
+    const version = createHash("sha256").update(source).digest("hex").slice(0, 10);
+    assert.equal(query, `?v=${version}`, `${page} : ${url} doit porter ?v=${version} : relancer node tools/build-lemegeton-svg-v2.mjs`);
+  }
 }
 const robotCanon = JSON.parse(await readFile(join(root, "canon", "emotions.json"), "utf8"));
 for (const emotion of robotCanon.emotions) {
@@ -87,6 +93,23 @@ for (const [name, spec] of Object.entries(canon.fallbacks.engines)) {
   const inlined = `moods:{${Object.entries(spec.moods).map(([emotion, mood]) => `${emotion}:"${mood}"`).join(",")}}`;
   assert.ok(bundle.includes(inlined), `eyes.js : la table de repli ${name} diffère du canon : relancer node tools/build-eyes.mjs`);
 }
-console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview and animated SVG present.`);
+// True screen, rotation, modèles 3D.
+assert.match(await readFile(join(gallery, "truescreen.js"), "utf8"), /^\/\* True screen de Lemegeton : généré par tools\/build-truescreen\.mjs/);
+for (let i = 1; i <= 13; i += 1) {
+  const frame = await readFile(join(gallery, "rotation", `frame-${String(i).padStart(2, "0")}.webp`));
+  assert.equal(frame.toString("ascii", 8, 12), "WEBP", `rotation/frame-${i} n'est pas en WebP`);
+  assert.ok(frame.length < 120_000, `rotation/frame-${i} dépasse 120 Ko`);
+}
+const models = (await readdir(join(gallery, "modeles"))).filter((file) => file.endsWith(".glb"));
+const modelsHtml = await readFile(join(gallery, "modeles", "index.html"), "utf8");
+assert.ok(models.length >= 1, "aucun modèle publié dans modeles/");
+for (const model of models) {
+  const bytes = await readFile(join(gallery, "modeles", model));
+  assert.equal(bytes.toString("ascii", 0, 4), "glTF", `${model} n'est pas un .glb`);
+  assert.ok(bytes.length < 5_000_000, `${model} dépasse 5 Mo : relancer node tools/build-models.mjs avec une simplification plus forte`);
+  assert.ok(modelsHtml.includes(`src="./${model}"`), `${model} n'est pas montré par modeles/index.html`);
+}
+await stat(join(gallery, "modeles", "vendor", "model-viewer.min.js"));
+console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview, animated SVG v1/v2, rotation and ${models.length} 3D models present.`);
 
 

@@ -20,9 +20,9 @@
       "visibility": "public",
       "role": "Cœur créatif : références 2D, sources 3D, rigs, scènes Blender, canon",
       "public_url": "https://sterenna.fr/lemegeton/",
-      "uses": ["identité", "visuels", "émotions", "animation SVG"],
+      "uses": ["identité", "visuels", "émotions", "animation SVG", "modèles 3D"],
       "canon_status": "reference",
-      "note": "Depuis le 2026-12-20, le haut de la galerie montre Lemegéton animé en SVG (gallery/lemegeton.svg, généré par tools/build-lemegeton-svg.mjs) : salut, antenne, regard, clignement et un visage en pixels pour chacune des 10 émotions du canon. Ces yeux sont un dessin propre au SVG, sans moteur d'yeux repris.",
+      "note": "Depuis le 2026-12-20, le haut de la galerie montre Lemegéton animé en SVG (gallery/lemegeton.svg, généré par tools/build-lemegeton-svg.mjs) : salut, antenne, regard, clignement et un visage en pixels pour chacune des 10 émotions du canon. Ces yeux sont un dessin propre au SVG, sans moteur d'yeux repris. Le 2026-12-20 aussi : v2 en quatre vues (gallery/lemegeton-v2.svg, mêmes yeux), mode « True screen » qui affiche dans l'écran des SVG le visage de minitel-musee (gallery/truescreen.js), et page modeles/ avec trois modèles 3D allégés.",
       "lineage": {"family": "emotions", "role": "copy", "from": ["Sterenna-studio/nitro-clicker"], "note": "copie identique, dans l'aperçu des yeux (gallery/eyes/vendor)"}
     },
     {
