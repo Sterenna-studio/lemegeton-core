@@ -121,7 +121,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
@@ -204,6 +204,8 @@ assert.equal(JSON.stringify(GRAINE.decorDeGraine(DECORS.FAMILLES, "LMG-7K3Q-9XPA
 assert.ok(GRAINE.normaliser("LMG-0000-1111") === null && GRAINE.normaliser(GRAINE.nouvelleGraine()) !== null, "espace/graine.js : validation des graines");
 assert.ok(etatJs.includes('4: (etat) => ({ ...etat, decor: { graine: null, sol: "lames", murs: "vert", tapis: "canon" }, decorateur: false })'), "espace/etat.js : migration du décor (4 → 5) manquante");
 assert.ok(piece.includes("../catalogues/decors.js?v=") && piece.includes("./decors.js?v=") && piece.includes("./graine.js?v=") && espaceV2.includes("data-espace-decor"), "espace : décor et graine manquants");
+// Lot 10 : partage (code pièce, graine, lien), pièce mise de côté.
+assert.ok(piece.includes("./partage.js?v=") && piece.includes("mettreDeCote") && piece.includes("hashchange") && espaceV2.includes("data-espace-partage"), "espace : partage manquant");
 // Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
 assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
 assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");

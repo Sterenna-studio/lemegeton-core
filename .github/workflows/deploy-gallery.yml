@@ -6,6 +6,7 @@ on:
     paths:
       - 'gallery/**'
       - 'tools/check-gallery.mjs'
+      - 'tools/check-espace.mjs'
       - 'tools/build-lemegeton-svg.mjs'
       - 'tools/build-lemegeton-svg-v2.mjs'
       - 'tools/build-lemegeton-svg-v3.mjs'
@@ -32,6 +33,9 @@ jobs:
 
       - name: Check curated gallery files
         run: node tools/check-gallery.mjs
+
+      - name: Check workshop state, codes and seeds
+        run: node tools/check-espace.mjs
 
       - name: Setup SSH key
         run: |
@@ -79,6 +83,7 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/espace/claviers.js | grep -q 'export function touches'
           curl -fsS https://sterenna.fr/lemegeton/catalogues/decors.js | grep -q 'export const FAMILLES'
           curl -fsS https://sterenna.fr/lemegeton/espace/graine.js | grep -q 'export function decorDeGraine'
+          curl -fsS https://sterenna.fr/lemegeton/espace/partage.js | grep -q 'export function lireCode'
           curl -fsS https://sterenna.fr/lemegeton/robots/v3bis.js | grep -q 'export function attach'
           curl -fsS https://sterenna.fr/lemegeton/moteur/rendu.js | grep -q 'export function dessinerPiece'
           curl -fsS https://sterenna.fr/lemegeton/moteur/geometrie.js | grep -q 'export function prism'

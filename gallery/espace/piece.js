@@ -16,6 +16,8 @@
 // pixel art, simulation des touches tapées sur la page, et mode auto qui respecte votre choix.
 // Lot 9 : décor (catalogues/decors.js, rendu par decors.js) : sol, murs et tapis au choix, ou tirés
 // d'une graine (graine.js : même graine, même pièce) ; Leme peut redécorer seul si on le permet.
+// Lot 10 : partage (partage.js) : code pièce, graine, lien (#piece=… ou #graine=…) et « Coller un
+// code » ; la pièce d'avant est mise de côté pour pouvoir y revenir.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
@@ -28,13 +30,14 @@ import { AUTO, CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js
 import { auto as clavierAuto, lueur as lueurClavier, toucheDe, touches } from "./claviers.js?v=b171356f2c";
 import { DECOR_DEFAUT, DECORATEUR, FAMILLES, MURS, SOLS, TAPIS } from "../catalogues/decors.js?v=8ebd8ed847";
 import { mur as decorMur, sol as decorSol, tapis as decorTapis } from "./decors.js?v=6c1feeb620";
-import { decorDeGraine, normaliser as normaliserGraine, nouvelleGraine } from "./graine.js?v=0d61fffd08";
+import { decorDeGraine, normaliser as normaliserGraine, nouvelleGraine } from "./graine.js?v=8aacf2ff8c";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
 import { EMOTES } from "../catalogues/emotes.js?v=ad11164573";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4fd2325998";
-import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=8f6066f3fc";
+import { ancre, codePiece, lireCode } from "./partage.js?v=fa755b33e8";
+import { aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=f0e5da57fa";
 
 const R = 420; // demi-côté de la pièce
 const WALL = 520;
@@ -230,9 +233,11 @@ export async function attach({ svg, button, figure, reduced }) {
 
   // Enregistre la place du robot quand il s'arrête et quand on quitte la page.
   let ecriture = lu.ecriture;
+  // L'état du moment : la place du robot et la lumière viennent de l'animation.
+  const etatCourant = () => ({ ...etat, lumiere: state.lumiere, robot: { ...etat.robot, x: Math.round(state.x), z: Math.round(state.z), cap: Math.round(state.heading) } });
   const enregistrer = () => {
     if (!ecriture || state.oubli) return;
-    etat = { ...etat, lumiere: state.lumiere, robot: { ...etat.robot, x: Math.round(state.x), z: Math.round(state.z), cap: Math.round(state.heading) } };
+    etat = etatCourant();
     sauver(etat);
   };
   addEventListener("pagehide", enregistrer);
@@ -426,6 +431,7 @@ export async function attach({ svg, button, figure, reduced }) {
     state.oubli = false;
     enregistrer();
     appliquerDecor();
+    marquerDeCote();
     repousserDecorateur();
     tell(texte);
   };
@@ -577,19 +583,111 @@ export async function attach({ svg, button, figure, reduced }) {
   }
   // Oublier la sauvegarde : le robot revient à sa place de départ, et rien n'est réécrit
   // tant qu'il ne bouge pas.
-  figure.querySelector("[data-espace-oublier]")?.addEventListener("click", () => {
-    if (ecriture) effacer();
-    etat = etatParDefaut();
-    Object.assign(state, { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, target: null, oubli: true, onPad: false, lumiere: etat.lumiere });
+  // Remet toute la pièce dans un état donné (place, lumière, écran, clavier, décor).
+  const remettre = (nouveau, oubli) => {
+    etat = nouveau;
+    if (blocked(etat.robot.x, etat.robot.z)) {
+      const { x, z, cap } = etatParDefaut().robot;
+      etat = { ...etat, robot: { ...etat.robot, x, z, cap } };
+    }
+    Object.assign(state, { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, target: null, oubli, onPad: false, lumiere: etat.lumiere });
     markLumiere();
     ecran = ecranDe(etat.robot.ecran);
     appliquerEcran();
     Object.assign(clavier, { mode: etat.robot.clavier.mode, auto: etat.robot.clavier.auto, respecte: 0 });
     marquerClavier();
     appliquerDecor();
-    tell("Sauvegarde oubliée : Lemegéton repart du centre.");
     wake();
+  };
+  figure.querySelector("[data-espace-oublier]")?.addEventListener("click", () => {
+    if (ecriture) effacer();
+    oublierDeCote();
+    remettre(etatParDefaut(), true);
+    marquerDeCote();
+    tell("Sauvegarde oubliée : Lemegéton repart du centre.");
   });
+
+  // Partage (lot 10) : copier le lien ou un code, coller un code (ou un lien) pour ouvrir une pièce.
+  // Avant d'ouvrir une pièce reçue, la vôtre est mise de côté : « Revenir à ma pièce » la rend,
+  // « Garder cette pièce » l'oublie. Le lien porte la pièce dans son ancre (#piece=…), qui ne part
+  // jamais sur un serveur.
+  const zonePartage = figure.querySelector("[data-espace-partage]");
+  let champCode = null;
+  let chipGraine = null;
+  const chipsDeCote = [];
+  function marquerDeCote() {
+    const montrer = aDeCote();
+    chipsDeCote.forEach((chip) => { chip.hidden = !montrer; });
+    if (chipGraine) chipGraine.hidden = !etat.decor.graine;
+  }
+  const ouvrirCode = (texte, origine = "") => {
+    const lu = lireCode(texte);
+    if (lu.type === "erreur") { tell(lu.raison); return false; }
+    // Sa propre pièce n'est mise de côté que s'il y en a une enregistrée (pas pour un nouveau visiteur).
+    if (ecriture && charger().statut !== "vide") {
+      enregistrer();
+      mettreDeCote();
+    }
+    if (lu.type === "graine") semer(lu.graine, `Pièce de la graine ${lu.graine}${origine}.`);
+    else {
+      remettre(lu.etat, false);
+      enregistrer();
+      tell(`Pièce ouverte${origine} : son décor, sa lumière, l’écran et le clavier de Lemegéton, et sa place.`);
+    }
+    marquerDeCote();
+    return true;
+  };
+  const copier = async (texte, quoi) => {
+    if (champCode) { champCode.value = texte; champCode.select(); }
+    try {
+      await navigator.clipboard.writeText(texte);
+      tell(`${quoi} copié.`);
+    } catch {
+      tell(`${quoi} est dans le champ, déjà sélectionné : copiez-le (Ctrl+C).`);
+    }
+  };
+  if (zonePartage) {
+    const bouton = (texte, action) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "robot-chip";
+      chip.textContent = texte;
+      chip.addEventListener("click", action);
+      zonePartage.append(chip);
+      return chip;
+    };
+    const etiquette = document.createElement("span");
+    etiquette.className = "page-card__label";
+    etiquette.textContent = "Partage";
+    zonePartage.append(etiquette);
+    champCode = document.createElement("input");
+    champCode.className = "page-card__code";
+    champCode.type = "text";
+    champCode.placeholder = "Coller un code ou un lien";
+    champCode.spellcheck = false;
+    champCode.autocomplete = "off";
+    champCode.setAttribute("aria-label", "Coller un code ou un lien de l’atelier");
+    const ouvrirChamp = () => { if (ouvrirCode(champCode.value)) champCode.value = ""; };
+    champCode.addEventListener("keydown", (event) => { if (event.key === "Enter") ouvrirChamp(); });
+    zonePartage.append(champCode);
+    bouton("Ouvrir", ouvrirChamp);
+    bouton("Copier le lien", () => copier(`${location.origin}${location.pathname}${ancre(codePiece(etatCourant()))}`, "Lien de la pièce"));
+    bouton("Copier le code pièce", () => copier(codePiece(etatCourant()), "Code pièce"));
+    chipGraine = bouton("Copier la graine", () => copier(etat.decor.graine, "Graine"));
+    chipsDeCote.push(bouton("Revenir à ma pièce", () => {
+      if (!reprendreDeCote()) return;
+      remettre(charger().etat, false);
+      marquerDeCote();
+      tell("Votre pièce est revenue.");
+    }));
+    chipsDeCote.push(bouton("Garder cette pièce", () => {
+      oublierDeCote();
+      marquerDeCote();
+      tell("Cette pièce est maintenant la vôtre.");
+    }));
+    zonePartage.hidden = false;
+  }
+  marquerDeCote();
 
   function direction() {
     const clavier = directionClavier(state.keys, CAM.yaw);
@@ -763,5 +861,14 @@ export async function attach({ svg, button, figure, reduced }) {
       if (state.visible) wake();
     }).observe(svg);
   }
+  // Un lien reçu (#piece=… ou #graine=…) : la pièce s'ouvre, puis l'ancre est retirée de l'adresse
+  // pour qu'un rechargement ne l'ouvre pas une seconde fois.
+  const ouvrirAncre = () => {
+    if (!/^#(piece|graine)=/.test(location.hash)) return;
+    ouvrirCode(location.hash, " (reçue par un lien)");
+    history.replaceState(null, "", location.pathname + location.search);
+  };
+  ouvrirAncre();
+  addEventListener("hashchange", ouvrirAncre);
   wake();
 }

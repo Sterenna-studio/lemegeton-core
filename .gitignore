@@ -75,6 +75,7 @@
 !/gallery/assets/
 !/gallery/assets/*.webp
 !/tools/check-gallery.mjs
+!/tools/check-espace.mjs
 !/tools/build-lemegeton-svg.mjs
 !/gallery/eyes/
 !/gallery/eyes/*.html

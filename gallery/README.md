@@ -240,6 +240,31 @@ Marcher, sauter, s'accroupir ou cliquer le sol interrompt l'emote ; les bras rev
   l'écart. Sans pose, les bras restent ceux de la v3.
 - Le visage passe par l'événement `lmg-humeur` (`{ emotion, duree }`) de `robot.js`.
 
+## Partage (lot 10)
+
+Sous la pièce v2, la rangée « Partage » propose :
+
+- **Copier le lien** : l'adresse de l'atelier, avec la pièce dans l'ancre (`#piece=LMGP5-…`).
+- **Copier le code pièce** : l'état complet (décor, lumière, écran et clavier de Lemegéton, sa
+  place), en JSON puis base64url, préfixé de sa version et d'une somme de contrôle :
+  `LMGP5-R84A-eyJw…`.
+- **Copier la graine** : quand la pièce vient d'une graine, `LMG-7K3Q-9XPA`, qui ne redonne que
+  le décor.
+- **Coller un code** : le champ accepte un code pièce, une graine, une ancre ou un lien entier.
+
+Ouvrir une pièce (code collé ou lien) met d'abord la vôtre de côté (`lemegeton.espace.avant`).
+« Revenir à ma pièce » la rend, « Garder cette pièce » l'oublie. Un nouveau visiteur n'a rien de
+côté.
+
+Après l'ouverture d'un lien, l'ancre est retirée de l'adresse, pour qu'un rechargement ne rouvre
+pas la pièce. L'ancre ne quitte jamais le navigateur : rien ne part sur un serveur.
+
+Un code d'une ancienne version passe par les migrations de `etat.js` et marche toujours. Un code
+abîmé (somme de contrôle) ou venu d'une version plus récente est refusé avec une phrase claire.
+
+Tests de l'état sous Node : `node tools/check-espace.mjs` (aller-retour, migrations, codes,
+graine, pièce mise de côté).
+
 ## Décor et graine (lot 9)
 
 Dans la pièce v2, le décor se choisit sous la pièce, et le choix est enregistré (`etat.js`,
