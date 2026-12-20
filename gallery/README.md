@@ -60,6 +60,7 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
   six secondes et ses pièces se recomposent en v2 ; rotation en 13 images).
 - `svg/` : les trois versions SVG côte à côte (v1 de face, v2 en quatre vues, v3 en volume), avec
   « True screen ».
+- `espace/` : l’atelier, une petite pièce en pseudo-3D où la v3 marche.
 - `modeles/` : les modèles 3D dans une visionneuse (model-viewer), chargés à la demande.
 - `eyes/` : l’aperçu des moteurs d’yeux.
 
@@ -112,3 +113,15 @@ salut (Atelier V4) a été retirée le 2026-12-20 à la demande. Les modèles de
 sont pas publiés : leur provenance et
 leur licence restent à confirmer. La visionneuse `modeles/vendor/model-viewer.min.js`
 (Google, Apache-2.0) est copiée depuis npm par le même script.
+
+## L’atelier (espace/)
+
+`espace/espace.js` construit une petite pièce avec les mêmes outils que la v3 (prismes, décors
+posés par `matrix()`, ombrage et trait) : plateau de bois, deux murs du fond (lambris, fenêtre,
+affiche 3615, fiche technique), bureau avec un Minitel 1 beige, caisses, plante, tapis et socle
+de recharge. La caméra est fixe : sol, murs et meubles sont dessinés une fois ; à chaque image,
+le robot est rendu à 75 % (position, cap, cycle de marche de `lemegeton-v3.js`) et chaque meuble
+passe devant ou derrière lui selon sa profondeur. Flèches ou ZQSD (par rapport à l’écran), clic
+sur le sol (projection inverse sur y = 0), collisions avec les murs et les meubles ; un clic sur
+le robot change son humeur (`robot.js`), « True screen » marche aussi. La page charge la scène
+par `data-robot-volume` et le module du robot par `data-robot-model`, tous deux versionnés.

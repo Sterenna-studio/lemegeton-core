@@ -39,6 +39,9 @@
 !/gallery/rotation/
 !/gallery/rotation/*.webp
 !/gallery/svg/
+!/gallery/espace/
+!/gallery/espace/*.html
+!/gallery/espace/*.js
 !/gallery/modeles/
 !/gallery/modeles/*.glb
 !/gallery/modeles/*.webp

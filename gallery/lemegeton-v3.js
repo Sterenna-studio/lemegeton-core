@@ -22,7 +22,7 @@ export const PRESETS = [
   { id: "dos", yaw: 180, label: "Dos" },
 ];
 
-const K = {
+export const K = {
   wood: "#b0743b", dark: "#3b3936", black: "#141414", line: "#2a190b", metal: "#4c4e4a",
   key: "#2f2e2c", keyTop: "#45433f", green: "#69d400", yellow: "#ffc400", orange: "#ff8a00",
   blue: "#007bff", red: "#e53935", magenta: "#ff3dff", rim: "#5fae66", plate: "#d9d9d9",
@@ -43,7 +43,7 @@ const f1 = (n) => (Math.round(n * 10) / 10).toString();
  * Prisme : un profil convexe [[z, y], …] tiré le long de x, de x0 à x1. Faces : "x0", "x1"
  * (les flancs) et "e0", "e1", … : la bande de l'arête qui part du point i du profil.
  */
-function prism(profile, x0, x1, fill, decor = {}) {
+export function prism(profile, x0, x1, fill, decor = {}, { grain = fill === K.wood } = {}) {
   const faces = [
     { key: "x0", pts: profile.map(([z, y]) => [x0, y, z]) },
     { key: "x1", pts: profile.map(([z, y]) => [x1, y, z]) },
@@ -54,6 +54,7 @@ function prism(profile, x0, x1, fill, decor = {}) {
   ];
   for (const face of faces) {
     face.fill = fill;
+    face.grain = grain;
     const fr = decor[face.key];
     if (!fr) continue;
     // Un décor doit être dans le plan de sa face (sinon la face se dessine de travers).
@@ -64,10 +65,10 @@ function prism(profile, x0, x1, fill, decor = {}) {
   return { kind: "poly", faces };
 }
 /** Pavé : arêtes e0 avant (z1), e1 dessus, e2 arrière, e3 dessous. */
-const box = (x0, x1, y0, y1, z0, z1, fill, decor) => prism([[z1, y0], [z1, y1], [z0, y1], [z0, y0]], x0, x1, fill, decor);
+export const box = (x0, x1, y0, y1, z0, z1, fill, decor, options) => prism([[z1, y0], [z1, y1], [z0, y1], [z0, y0]], x0, x1, fill, decor, options);
 const ball = (c, r, extra = "") => ({ kind: "ball", c, r, extra });
 /** Repère d'un décor : origine o (coin haut gauche), u vers la droite, v vers le bas. */
-const frame = (o, u, v, svg) => ({ o, u: unit(u), v: unit(v), svg });
+export const frame = (o, u, v, svg) => ({ o, u: unit(u), v: unit(v), svg });
 
 function transform(part, fn) {
   const vec = (o, d) => sub(fn(add(o, d)), fn(o));
@@ -165,10 +166,12 @@ function screenFrame(fn) {
 }
 
 /** Pièces du robot à l'instant t (secondes) : respiration, tête qui penche, bras qui balancent. */
-export function buildModel(t = 0, still = false) {
-  const bob = still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3;
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0 } = {}) {
+  // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
+  const step = Math.sin(phase) * walk;
+  const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk;
   const tilt = still ? 0 : Math.sin(t * 2 * Math.PI / 6.8) * 1.4 * DEG;
-  const swing = still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 5 * DEG;
+  const swing = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 5 * DEG * (1 - walk)) - step * 20 * DEG;
   const up = shift([0, bob, 0]);
   const slope = [0, -92, 36];
   const body = [
@@ -200,7 +203,8 @@ export function buildModel(t = 0, still = false) {
     return transform(p, shift([side * 93, 176 + bob, 0]));
   }));
   return {
-    legs: [leg(-40), leg(40)],
+    // Jambes : chacune pivote à la hanche, en opposition avec le bras du même côté.
+    legs: [-1, 1].map((side) => leg(side * 40).map((part) => transform(part, rotX([0, 90, 0], side * step * 22 * DEG)))),
     arms,
     body,
     head,
@@ -211,7 +215,8 @@ export function buildModel(t = 0, still = false) {
 }
 
 // --- projection ---
-function camera(yawDeg, pitchDeg) {
+export function camera(yawDeg, pitchDeg, view = VIEW) {
+  const s = view.scale ?? 1;
   const cy = Math.cos(yawDeg * DEG), sy = Math.sin(yawDeg * DEG);
   const cp = Math.cos(pitchDeg * DEG), sp = Math.sin(pitchDeg * DEG);
   const rot = ([x, y, z]) => {
@@ -221,13 +226,13 @@ function camera(yawDeg, pitchDeg) {
   };
   const proj = (p) => {
     const r = rot(p);
-    return [VIEW.cx + r[0], VIEW.cy - r[1], r[2]];
+    return [view.cx + s * r[0], view.cy - s * r[1], r[2]];
   };
   const matrix = (o, u, v) => {
     const po = proj(o), ru = rot(u), rv = rot(v);
-    return `matrix(${f1Precise(ru[0])} ${f1Precise(-ru[1])} ${f1Precise(rv[0])} ${f1Precise(-rv[1])} ${f1(po[0])} ${f1(po[1])})`;
+    return `matrix(${f1Precise(s * ru[0])} ${f1Precise(-s * ru[1])} ${f1Precise(s * rv[0])} ${f1Precise(-s * rv[1])} ${f1(po[0])} ${f1(po[1])})`;
   };
-  return { rot, proj, matrix };
+  return { rot, proj, matrix, s };
 }
 const f1Precise = (n) => (Math.round(n * 1000) / 1000).toString();
 // Lumière en haut à gauche de l'observateur (repère de la vue).
@@ -245,10 +250,10 @@ function newell(pts) {
 }
 const centroid = (pts) => mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length);
 
-function drawPart(part, cam) {
+export function drawPart(part, cam) {
   if (part.kind === "ball") {
     const [x, y] = cam.proj(part.c);
-    const r = part.r;
+    const r = part.r * cam.s;
     const core = part.extra === "antenna" ? `<circle class="lmg3-antenna-core" cx="${f1(x)}" cy="${f1(y)}" r="3.6" fill="${K.magenta}" filter="url(#lmg3-glow)"/>` : "";
     return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#lmg3-ball)" stroke="${K.line}" stroke-width="1.6"/><circle cx="${f1(x - r * .3)}" cy="${f1(y - r * .35)}" r="${f1(r * .25)}" fill="#fff" fill-opacity=".18"/>${core}`;
   }
@@ -269,9 +274,11 @@ function drawPart(part, cam) {
       const u = Math.abs(n[1]) > .9 ? [1, 0, 0] : unit(cross([0, 1, 0], n));
       fr = { o: face.pts[0], u, v: cross(n, u) };
     }
-    const local = face.pts.map((p) => [dot(sub(p, fr.o), fr.u), dot(sub(p, fr.o), fr.v)]);
+    // Coordonnées dans le repère (o, u, v) : u et v sont orthogonaux mais pas forcément
+    // unitaires (robot réduit dans une scène), d'où la division par leur carré.
+    const local = face.pts.map((p) => [dot(sub(p, fr.o), fr.u) / dot(fr.u, fr.u), dot(sub(p, fr.o), fr.v) / dot(fr.v, fr.v)]);
     const dl = `M${local.map(([a, b]) => `${f1(a)} ${f1(b)}`).join("L")}Z`;
-    const grain = face.fill === K.wood ? `<path d="${dl}" fill="url(#lmg3-grain)"/>` : "";
+    const grain = face.grain ? `<path d="${dl}" fill="url(#lmg3-grain)"/>` : "";
     out += `<g transform="${cam.matrix(fr.o, fr.u, fr.v)}"><path d="${dl}" fill="${face.fill}"/>${grain}${face.decor?.svg ?? ""}</g>`;
     out += `<path d="${d}" fill="#000" fill-opacity="${shade.toFixed(2)}" stroke="${K.line}" stroke-width="1.6" stroke-linejoin="round"/>`;
   }
@@ -289,16 +296,19 @@ const groupDepth = (parts, cam) => {
  * corps, corps, bras devant, tête, écran (calque à part), antenne. Dans chaque groupe, les
  * pièces vont du bas vers le haut : la caméra est au-dessus (inclinaison ≥ 2°).
  */
-export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = false } = {}) {
-  const cam = camera(yaw, Math.max(2, pitch));
-  const model = buildModel(t, still);
+export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = false, view = VIEW, pose = null, motion = {} } = {}) {
+  const cam = camera(yaw, Math.max(2, pitch), view);
+  const model = buildModel(t, still, motion);
+  if (pose) placeModel(model, pose);
+  const ground = cam.proj([pose?.x ?? 0, 0, pose?.z ?? 0]);
+  const size = pose?.scale ?? 1;
   const draw = (parts) => parts.map((part) => drawPart(part, cam)).join("");
   const bodyDepth = groupDepth(model.body, cam);
   const legs = [...model.legs].sort((a, b) => groupDepth(a, cam) - groupDepth(b, cam));
   const arms = model.arms.map((parts) => ({ parts, depth: groupDepth(parts, cam) })).sort((a, b) => a.depth - b.depth);
   const near = (item) => item.depth >= bodyDepth - 4;
   const shadowRy = 78 * Math.sin(Math.max(2, pitch) * DEG) + 4;
-  const under = `<ellipse class="lmg3-shadow" cx="${VIEW.cx}" cy="${VIEW.cy}" rx="128" ry="${f1(shadowRy)}" fill="#000" opacity=".4"/>`
+  const under = `<ellipse class="lmg3-shadow" cx="${f1(ground[0])}" cy="${f1(ground[1])}" rx="${f1(128 * cam.s * size)}" ry="${f1(shadowRy * cam.s * size)}" fill="#000" opacity=".4"/>`
     + legs.map(draw).join("")
     + arms.filter((item) => !near(item)).map((item) => draw(item.parts)).join("")
     + draw(model.body)
@@ -306,10 +316,33 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
     + draw(model.head);
   const [bx, by] = cam.proj(model.antenna[2].c);
   const over = draw(model.antenna)
-    + [16, 28, 40].map((r) => `<path class="lmg3-wave-arc" d="${arc(bx, by, r)}" fill="none" stroke="${K.magenta}" stroke-width="5" stroke-linecap="round" filter="url(#lmg3-glow)"/>`).join("");
+    + [16, 28, 40].map((r) => `<path class="lmg3-wave-arc" d="${arc(bx, by, r * cam.s * size)}" fill="none" stroke="${K.magenta}" stroke-width="5" stroke-linecap="round" filter="url(#lmg3-glow)"/>`).join("");
   const s = model.screen;
   const facing = cam.rot(unit(cross(s.v, s.u)))[2];
-  return { under, over, screen: facing > 0.05 ? cam.matrix(s.o, unit(s.u), unit(s.v)) : null };
+  return {
+    under,
+    over,
+    screen: facing > 0.05 ? cam.matrix(s.o, s.u, s.v) : null, // u et v portent la taille du robot
+    depth: cam.rot([pose?.x ?? 0, 200 * size, pose?.z ?? 0])[2],
+  };
+}
+
+/** Pose le robot dans une scène : taille, cap (degrés, 0 = face à +z), position (x, z) au sol. */
+function placeModel(model, { x = 0, z = 0, heading = 0, scale = 1 }) {
+  const c = Math.cos(heading * DEG) * scale, sn = Math.sin(heading * DEG) * scale;
+  const fn = (p) => [x + p[0] * c + p[2] * sn, p[1] * scale, z - p[0] * sn + p[2] * c];
+  const moveAll = (parts) => parts.map((part) => {
+    const moved = transform(part, fn);
+    if (moved.kind === "ball") moved.r = part.r * scale;
+    return moved;
+  });
+  model.legs = model.legs.map(moveAll);
+  model.arms = model.arms.map(moveAll);
+  model.body = moveAll(model.body);
+  model.head = moveAll(model.head);
+  model.antenna = moveAll(model.antenna);
+  const o = model.screen.o;
+  model.screen = { o: fn(o), u: sub(fn(add(o, model.screen.u)), fn(o)), v: sub(fn(add(o, model.screen.v)), fn(o)) };
 }
 
 /** Écrit une image dans le SVG en place (calques .lmg3-under, .lmg3-over, groupe .lmg3-screen). */

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="L’atelier de Lemegéton : une petite pièce en pseudo-3D où la v3 se promène, au clavier ou en cliquant sur le sol.">
+  <link rel="canonical" href="https://sterenna.fr/lemegeton/espace/">
+  <link rel="icon" type="image/webp" href="../assets/icon.webp?v=9be2aa3">
+  <title>Lemegéton — l’atelier | Sterenna</title>
+  <link rel="stylesheet" href="../styles.css?v=2d0a857d2b">
+  <script src="../truescreen.js?v=14795c4e9d" defer></script>
+  <script src="../robot.js?v=d55df56067" defer></script>
+</head>
+<body id="top">
+  <header class="topbar">
+    <a class="wordmark" href="../" aria-label="Lemegéton, carnet de création"><span class="wordmark-mark">S</span><span>STERENNA <i>·</i> LEMEGÉTON</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="../#galerie">Galerie</a>
+      <a href="../#rotation">Rotation</a>
+      <a href="../modeles/">Modèles 3D</a>
+      <a href="../svg/">Versions SVG</a>
+      <a href="../espace/" aria-current="page">Espace</a>
+      <a href="../eyes/">Les yeux</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-head" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="signal-dot"></span> PSEUDO-3D · ATELIER</p>
+      <h1 id="page-title">Un petit atelier<br><em>pour se dégourdir.</em></h1>
+      <p>Lemegéton v3 dans une pièce dessinée du même trait : plateau de bois, bureau et vrai Minitel, caisses, tapis et socle de recharge. Déplacez-le aux flèches ou avec ZQSD, ou cliquez sur le sol pour l’y envoyer ; un clic sur lui change son humeur.</p>
+    </section>
+    <section class="espace" aria-label="L’atelier de Lemegéton">
+      <figure class="espace-card" data-robot data-robot-volume="./espace.js?v=84d0468afb" data-robot-model="../lemegeton-v3.js?v=b1f2418f68" data-robot-label="Lemegéton dans son atelier">
+        <div class="espace-stage">
+          <img class="robot-img" data-robot-img src="../lemegeton-v3.svg?v=fc8cc12c8b" alt="Lemegéton v3 dans son atelier" width="1200" height="1080">
+        </div>
+        <figcaption>
+          <div class="page-card__row">
+            <button class="robot-chip" type="button" data-espace-go="recharge">Aller se recharger</button>
+            <button class="robot-chip" type="button" data-espace-go="centre">Revenir au centre</button>
+            <button class="robot-chip" type="button" data-robot-truescreen aria-pressed="false" hidden>True screen</button>
+          </div>
+          <p class="page-card__mood" data-robot-mood aria-live="polite">Flèches ou ZQSD pour marcher, clic sur le sol pour l’y envoyer.</p>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer class="footer">
+    <a class="footer-brand" href="https://sterenna.fr/">STERENNA</a>
+    <span>Un carnet de création · Limoges, France</span>
+    <a href="../">Retour au carnet ↑</a>
+  </footer>
+</body>
+</html>

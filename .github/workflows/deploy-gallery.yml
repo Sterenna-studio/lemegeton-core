@@ -60,6 +60,8 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v2.svg | grep -q 'build-lemegeton-svg-v2'
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.svg | grep -q 'build-lemegeton-svg-v3'
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.js | grep -q 'export function attach'
+          curl -fsS https://sterenna.fr/lemegeton/espace/ | grep -q 'data-robot-model'
+          curl -fsS https://sterenna.fr/lemegeton/espace/espace.js | grep -q 'export async function attach'
           curl -fsS https://sterenna.fr/lemegeton/svg/ | grep -q 'Lemegéton — versions SVG'
           curl -fsS https://sterenna.fr/lemegeton/modeles/ | grep -q 'Lemegéton — modèles 3D'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/texture.glb
