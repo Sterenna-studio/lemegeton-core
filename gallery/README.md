@@ -198,6 +198,23 @@ Dans cette pièce, `robot.js` ne fait plus suivre le pointeur aux yeux : la piè
 `data-regard="piece"` sur le SVG et envoie l'événement `lmg-regard` (`{ x, y }`, de −1 à 1),
 qui sert aussi au true screen. Les autres pages ne changent pas.
 
+## Lumière de la pièce (lot 5)
+
+Dans la pièce v2, le bouton « Éteindre la lumière » (ou L) plonge l'atelier dans le noir, et
+le choix est enregistré avec le reste de l'état (`etat.js`, version 2 : une sauvegarde de la
+version 1 passe à la 2 avec la lumière allumée). Lumière allumée, rien n'est ajouté : la pièce
+reste exactement la même.
+
+Dans le noir (`gallery/espace/lumiere.js`), un voile couvre l'image, percé par un masque là où
+une source éclaire, avec une lueur colorée par-dessus :
+- l'écran du robot : sa vitre est découpée exactement dans le voile, donc il reste lisible, avec
+  un halo autour et une flaque de lumière au sol dans la direction où il regarde ;
+- l'antenne, en magenta ;
+- le socle de recharge, la fenêtre (le clair de lune tombe sur le sol) et l'écran du Minitel du
+  bureau.
+
+Le voile s'installe et s'en va en 0,4 s (d'un coup avec `prefers-reduced-motion`).
+
 ## La bouche (mode test)
 
 Le canon n’a que des yeux : la bouche est un essai, coupé par défaut, sur les trois modèles de

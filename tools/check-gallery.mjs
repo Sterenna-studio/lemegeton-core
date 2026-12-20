@@ -120,7 +120,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
@@ -151,6 +151,13 @@ for (const name of ["export function suivre", "export function etatSuivi", "expo
 assert.ok(piece.includes("./regard.js?v=") && piece.includes('svg.dataset.regard = "piece"'), "espace/piece.js : regard manquant");
 assert.ok((await readFile(join(gallery, "robot.js"), "utf8")).includes('"lmg-regard"'), "robot.js : événement lmg-regard manquant");
 assert.ok(espaceV2.includes("data-espace-regard"), "espace/v2/index.html : bouton Suivre du regard manquant");
+// Lot 5 : lumière de la pièce, enregistrée dans l'état (version 2).
+const lumiere = await readFile(join(gallery, "espace", "lumiere.js"), "utf8");
+for (const name of ["export function definitions", "export function sourcesFixes", "export function sourcesRobot"]) assert.ok(lumiere.includes(name), `espace/lumiere.js : ${name} manquant`);
+const etatJs = await readFile(join(gallery, "espace", "etat.js"), "utf8");
+assert.ok(etatJs.includes("export const VERSION = 2") && etatJs.includes("lumiere: true"), "espace/etat.js : version 2 et migration de la lumière manquantes");
+assert.ok(piece.includes("./lumiere.js?v=") && piece.includes("surLumiere"), "espace/piece.js : lumière manquante");
+assert.ok(espaceV2.includes("data-espace-lumiere"), "espace/v2/index.html : bouton de lumière manquant");
 // Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
 assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
 assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");
