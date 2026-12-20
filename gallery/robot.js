@@ -8,6 +8,7 @@
 // Avec data-robot-next (accueil), la v1 explose au bout de quelques secondes et les pièces
 // se recomposent en v2.
 // Avec [data-robot-bouche], une bouche en mode test (bouche.js, reprise de Sigil) peut le faire parler.
+// Dans la pièce v2, le regard vient de la pièce (événement lmg-regard), pas du pointeur.
 (() => {
   const SVG_NS = "http://www.w3.org/2000/svg";
   const XHTML_NS = "http://www.w3.org/1999/xhtml";
@@ -121,8 +122,16 @@
     const clip = svg.querySelector('clipPath[id$="-screen"] rect');
     const view = svg.viewBox.baseVal;
     const screenBox = svg.querySelector(".lmg-screen-box");
+    const regarder = (nx, ny) => {
+      robot.gaze = `translate(${Math.round(nx * 2) * GAZE / 2}px, ${Math.round(ny * 2) * GAZE / 2}px)`;
+      robot.applyEyes();
+      robot.screen?.follow(nx, ny);
+    };
+    // Pièce v2 (espace/piece.js, lot 2) : c'est elle qui dit où regarder (data-regard="piece"),
+    // par l'événement lmg-regard { x, y } entre −1 et 1.
+    svg.addEventListener("lmg-regard", (event) => regarder(event.detail.x, event.detail.y));
     window.addEventListener("pointermove", (event) => {
-      if (!svg.isConnected) return;
+      if (!svg.isConnected || svg.dataset.regard === "piece") return;
       const box = svg.getBoundingClientRect();
       let cx;
       let cy;
@@ -140,9 +149,7 @@
       const clamp = (value) => Math.max(-1, Math.min(1, value));
       const nx = clamp((event.clientX - cx) / (box.width * 1.2));
       const ny = clamp((event.clientY - cy) / (box.height * 1.2));
-      robot.gaze = `translate(${Math.round(nx * 2) * GAZE / 2}px, ${Math.round(ny * 2) * GAZE / 2}px)`;
-      robot.applyEyes();
-      robot.screen?.follow(nx, ny);
+      regarder(nx, ny);
     }, { passive: true });
 
     function blink() {

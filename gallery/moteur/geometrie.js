@@ -71,6 +71,11 @@ export const rotX = (pivot, a) => (p) => {
   const [x, y, z] = sub(p, pivot);
   return add(pivot, [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]);
 };
+/** Rotation autour de l'axe vertical, dans le sens du cap : l'avant (0, 0, 1) va vers +x. */
+export const rotY = (pivot, a) => (p) => {
+  const [x, y, z] = sub(p, pivot);
+  return add(pivot, [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)]);
+};
 export const rotZ = (pivot, a) => (p) => {
   const [x, y, z] = sub(p, pivot);
   return add(pivot, [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]);

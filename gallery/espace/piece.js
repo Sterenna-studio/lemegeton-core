@@ -4,13 +4,16 @@
 // à l'autre. Lot 0 de FEUILLE_DE_ROUTE_GALERIE.md : au départ, la même pièce que la v1 ; les lots
 // suivants la feront évoluer (lumière, objets, personnalisation…). Lot 1 : course (Maj),
 // accroupi (C ou Ctrl) et saut (Espace), sans traverser les meubles ni sauter par-dessus.
+// Lot 2 : tête articulée et regard en cascade (regard.js) ; il suit le pointeur sur demande
+// (bouton « Suivre du regard » ou R, jusqu'au clic suivant ou Échap) ou après 20 s d'immobilité.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=4609447800";
-import { groupDepth } from "../moteur/rendu.js?v=ca5d40f74d";
-import { brancherClavier, directionClavier, pointDuSol } from "./controles.js?v=abcaed27fc";
+import * as robot from "../robots/v3bis.js?v=2ca8059a36";
+import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
+import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=4d0e7583ec";
+import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
 import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=d9b82fcc4a";
 
 const R = 420; // demi-côté de la pièce
@@ -172,7 +175,8 @@ export async function attach({ svg, button, figure, reduced }) {
   let etat = lu.etat;
   if (blocked(etat.robot.x, etat.robot.z)) etat = { ...etat, robot: { ...etat.robot, ...etatParDefaut().robot } };
   const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false,
-    run: 0, crouch: 0, crouchToggle: false, squash: 0, y: 0, vy: 0 };
+    run: 0, crouch: 0, crouchToggle: false, squash: 0, y: 0, vy: 0,
+    regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null };
   const mood = figure.querySelector("[data-robot-mood]");
   const restingText = mood?.textContent ?? "";
   const tell = (text) => { if (mood && !svg.classList.contains("lmg-truescreen")) mood.textContent = text; };
@@ -213,15 +217,59 @@ export async function attach({ svg, button, figure, reduced }) {
     markCrouch();
     wake();
   };
+  // Suivi du regard (lot 2) : actif d'un clic sur le bouton ou de R, coupé au clic suivant ou par
+  // Échap ; la curiosité (après l'immobilité) se décide dans tick().
+  const regardChip = figure.querySelector("[data-espace-regard]");
+  const setSuivi = (suivi) => {
+    if (suivi === state.suivi) return;
+    state.suivi = suivi;
+    regardChip?.setAttribute("aria-pressed", String(suivi === ETATS.actif));
+    tell(suivi === ETATS.actif ? "Lemegéton suit le pointeur du regard (R ou Échap pour arrêter)."
+      : suivi === ETATS.curiosite ? "Lemegéton s’ennuie un peu : il suit le pointeur, par curiosité." : restingText);
+    wake();
+  };
+  const toggleRegard = () => setSuivi(state.suivi === ETATS.actif ? ETATS.libre : ETATS.actif);
   brancherClavier(button, state.keys, {
     surAppui: () => { state.target = null; wake(); },
     surSaut: jump,
     surAccroupi: toggleCrouch,
     surChangement: () => { markCrouch(); wake(); },
+    surRegard: toggleRegard,
+    surEchap: () => { if (state.suivi === ETATS.actif) setSuivi(ETATS.libre); },
   });
+  regardChip?.addEventListener("click", () => { toggleRegard(); button.focus({ preventScroll: true }); });
+  addEventListener("keydown", (event) => { if (event.key === "Escape" && state.suivi === ETATS.actif) setSuivi(ETATS.libre); });
+  // Le pointeur : sa dernière place, et s'il est sur la pièce (la curiosité ne vise que là).
+  addEventListener("pointermove", (event) => {
+    if (!svg.isConnected) return;
+    const box = svg.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    state.pointer = { x: event.clientX, y: event.clientY, inside };
+    if (state.suivi !== ETATS.libre || inside) wake();
+  }, { passive: true });
+  // Les yeux sont pilotés d'ici : robot.js laisse le pointeur et écoute lmg-regard.
+  svg.dataset.regard = "piece";
+  const tete = () => [state.x, (290 + state.y - robot.CROUCH * state.crouch) * SIZE, state.z];
+  // Point visé sous le pointeur : le sol ou un mur, le plus proche de la caméra ; sur Leme
+  // lui-même (ou hors de la pièce), un point devant lui, vers la caméra : il vous regarde.
+  const visee = () => {
+    if (!state.pointer) return null;
+    const { a, dir } = rayonDuPointeur(state.pointer.x, state.pointer.y, svg, CAM.yaw, CAM.pitch, VIEW);
+    const at = (d) => [a[0] + d * dir[0], a[1] + d * dir[1], a[2] + d * dir[2]];
+    const h = tete();
+    const dTete = (h[0] - a[0]) * dir[0] + (h[1] - a[1]) * dir[1] + (h[2] - a[2]) * dir[2];
+    const proche = at(dTete);
+    if (Math.hypot(proche[0] - h[0], proche[1] - h[1], proche[2] - h[2]) < 130) return at(dTete + 600);
+    let best = -Infinity;
+    const essai = (d, ok) => { if (Number.isFinite(d) && d > best && ok(at(d))) best = d; };
+    essai(-a[1] / dir[1], ([x, , z]) => Math.abs(x) <= R && Math.abs(z) <= R);
+    essai((-R - a[2]) / dir[2], ([x, y]) => y >= 0 && y <= WALL && x >= -R && x <= R);
+    essai((-R - a[0]) / dir[0], ([, y, z]) => y >= 0 && y <= WALL && z >= -R && z <= R);
+    return best > -Infinity ? at(best) : at(dTete + 600);
+  };
   figure.querySelector("[data-espace-sauter]")?.addEventListener("click", () => { jump(); button.focus({ preventScroll: true }); });
   crouchChip?.addEventListener("click", () => { toggleCrouch(); button.focus({ preventScroll: true }); });
-  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
 
   for (const chip of figure.querySelectorAll("[data-espace-go]")) {
     chip.addEventListener("click", () => {
@@ -259,10 +307,12 @@ export async function attach({ svg, button, figure, reduced }) {
     state.last = now;
     const dir = direction();
     let moving = false;
+    let lead = 0; // sans cible, la tête devance les virages
     if (dir) {
       // Se tourner d'abord, puis avancer : le cap suit la direction en douceur.
       const want = Math.atan2(dir.dx, dir.dz) * 180 / Math.PI;
       const gap = ((want - state.heading) % 360 + 540) % 360 - 180;
+      lead = Math.max(-40, Math.min(40, gap * .6));
       state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 420);
       if (Math.abs(gap) < 70) {
         const pace = crouching() ? SNEAK : 1 + (RUN - 1) * state.run;
@@ -298,6 +348,22 @@ export async function attach({ svg, button, figure, reduced }) {
       if (state.y <= 0) { state.y = 0; state.vy = 0; state.squash = 1; }
     }
     state.squash = Math.max(0, state.squash - dt * 7);
+    // Regard : l'état du suivi, puis la cascade yeux → tête → corps (regard.js).
+    const settled = !dir && !moving && state.y === 0 && state.vy === 0 && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
+    if (!settled || !state.stillSince) state.stillSince = now;
+    state.suivi !== ETATS.actif && setSuivi(etatSuivi(state.suivi, { immobile: (now - state.stillSince) / 1000, pointeur: Boolean(state.pointer?.inside) }));
+    const cible = state.suivi !== ETATS.libre ? visee() : null;
+    const avant = { ...state.regard.tete, cap: state.heading };
+    state.heading = suivre(state.regard, {
+      cap: state.heading, vise: cible && directionDe(tete(), cible), devant: lead, dt,
+      peutPivoter: settled, immediat: reduced.matches,
+    });
+    const turning = Math.abs(avant.lacet - state.regard.tete.lacet) + Math.abs(avant.tangage - state.regard.tete.tangage) + Math.abs(avant.cap - state.heading) > .02;
+    const yeux = state.regard.yeux;
+    if (!state.yeux || Math.abs(yeux.x - state.yeux.x) > .01 || Math.abs(yeux.y - state.yeux.y) > .01) {
+      state.yeux = { ...yeux };
+      svg.dispatchEvent(new CustomEvent("lmg-regard", { detail: { x: yeux.x, y: yeux.y } }));
+    }
     const onPad = Math.hypot(state.x - PAD.x, state.z - PAD.z) < 50 && !moving;
     if (onPad !== state.onPad) {
       state.onPad = onPad;
@@ -309,6 +375,7 @@ export async function attach({ svg, button, figure, reduced }) {
       pose: { x: state.x, z: state.z, heading: state.heading, scale: SIZE }, motion: {
         walk: reduced.matches ? 0 : state.walk, phase: state.phase, run: state.run,
         crouch: Math.max(state.crouch, state.squash * .6), jump: state.y, air: Math.min(1, state.y / 40),
+        headYaw: state.regard.tete.lacet, headPitch: state.regard.tete.tangage,
       },
     });
     let marker = "";
@@ -324,8 +391,8 @@ export async function attach({ svg, button, figure, reduced }) {
     if (frameOut.screen) { screen.setAttribute("transform", frameOut.screen); screen.removeAttribute("display"); } else screen.setAttribute("display", "none");
 
     const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.squash > 0
-      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01;
-    if (state.visible && (busy || !reduced.matches)) raf = requestAnimationFrame(tick);
+      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning;
+    if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }
   function wake() {
     if (!raf) raf = requestAnimationFrame(tick);

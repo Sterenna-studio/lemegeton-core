@@ -9,8 +9,8 @@
 // Mêmes exports que la v3 (render, paint, attach, camera, drawPart, box, prism, frame, K…),
 // pour qu'une pièce puisse prendre l'une ou l'autre.
 
-import { DEG, add, ball, box, cross, f1, frame, prism, rotX, rotZ, shift, sub, transform, unit } from "../moteur/geometrie.js?v=93c573133c";
-import { arc, camera as cameraMoteur, dessinerPiece, groupDepth, plateau, poser } from "../moteur/rendu.js?v=ca5d40f74d";
+import { DEG, add, ball, box, cross, f1, frame, prism, rotX, rotY, rotZ, shift, sub, transform, unit } from "../moteur/geometrie.js?v=d755555dd4";
+import { arc, camera as cameraMoteur, dessinerPiece, groupDepth, plateau, poser } from "../moteur/rendu.js?v=fb14ff9fd7";
 
 export { box, prism, frame };
 export const VIEW = { width: 400, height: 520, cx: 200, cy: 488 };
@@ -115,8 +115,10 @@ function screenFrame(fn) {
  * - run (0 à 1) : course, foulée plus ample, rebond plus fort, buste penché en avant ;
  * - crouch (0 à 1) : accroupi, jambes tassées, tout le haut descend, bras portés en avant ;
  * - jump (unités) : hauteur du saut, tout le robot monte ; air (0 à 1) lève les bras.
+ * Tête articulée (lot 2) : headYaw et headPitch (degrés, par rapport au corps), autour du cou ;
+ * lacet positif dans le sens du cap, tangage positif vers le haut. L'écran et l'antenne suivent.
  */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0 } = {}) {
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0 } = {}) {
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
   const step = Math.sin(phase) * walk * (1 + run * .5);
   const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk + Math.abs(Math.sin(phase)) * 4 * walk * run;
@@ -142,6 +144,10 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
     box(-26, 26, 192, 212, -24, 14, K.dark),
   ].map((part) => apply(part, up, lean, lift));
   const neck = rotZ([0, 206 + bob - drop, 0], tilt);
+  // Tête orientée : le tangage dans son propre repère d'abord, puis le lacet (absent à 0).
+  const pivot = [0, 206 + bob - drop, 0];
+  const nod = headPitch ? rotX(pivot, -headPitch * DEG) : null;
+  const look = headYaw ? rotY(pivot, headYaw * DEG) : null;
   const head = [
     prism([[70, 206], [70, 376], [-74, 376], [-100, 352], [-100, 252], [-58, 206]], -100, 100, K.wood, {
       e0: frame([-100, 376, 70], [1, 0, 0], [0, -1, 0], headFront),
@@ -150,12 +156,12 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
       x0: frame([-100, 376, 70], [0, 0, -1], [0, -1, 0], headSideLeft),
       x1: frame([100, 376, 70], [0, 0, -1], [0, -1, 0], headSideRight),
     }),
-  ].map((part) => apply(part, up, neck, lean, lift));
+  ].map((part) => apply(part, up, nod, look, neck, lean, lift));
   const antenna = [
     box(-18, 18, 375, 386, -16, 12, K.dark),
     box(-3, 3, 385, 420, -5, 1, K.dark),
     ball([0, 426, -2], 9, "antenna"),
-  ].map((part) => apply(part, up, neck, lean, lift));
+  ].map((part) => apply(part, up, nod, look, neck, lean, lift));
   const arms = [-1, 1].map((side) => arm().map((part) => {
     let p = transform(part, rotX([0, 0, 0], side * swing));
     // Les deux bras ensemble vers l'avant (accroupi) ou vers le haut (en l'air).
@@ -171,7 +177,7 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
     head,
     antenna,
     // Repère de l'écran, solidaire de la tête : coin haut gauche de la vitre.
-    screen: screenFrame((p) => [up, neck, lean, lift].reduce((q, fn) => (fn ? fn(q) : q), p)),
+    screen: screenFrame((p) => [up, nod, look, neck, lean, lift].reduce((q, fn) => (fn ? fn(q) : q), p)),
   };
 }
 /** Hauteur dont le robot descend, accroupi (unités du modèle ; les hanches sont à 90). */
