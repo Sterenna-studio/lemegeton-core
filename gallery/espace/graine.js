@@ -26,7 +26,7 @@ export function nouvelleGraine(hasard = Math.random) {
 }
 
 /** Empreinte 32 bits d'un texte (FNV-1a). */
-function empreinte(texte) {
+export function empreinte(texte) {
   let h = 0x811c9dc5;
   for (let i = 0; i < texte.length; i += 1) {
     h ^= texte.charCodeAt(i);

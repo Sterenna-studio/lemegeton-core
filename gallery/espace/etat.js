@@ -123,3 +123,47 @@ export function sauver(etat, stockage = stockageParDefaut()) {
 export function effacer(stockage = stockageParDefaut()) {
   try { stockage?.removeItem(CLE); } catch { /* rien à faire */ }
 }
+
+/**
+ * Pièce mise de côté (lot 10) : avant d'ouvrir une pièce reçue (code collé ou lien), la sauvegarde
+ * en cours est copiée sous CLE_AVANT, pour pouvoir y revenir. Une seule copie : la plus récente
+ * ouverture ne l'écrase pas si elle existe déjà (on revient toujours à sa propre pièce).
+ */
+export const CLE_AVANT = "lemegeton.espace.avant";
+
+/** Met la sauvegarde en cours de côté ; rend vrai s'il y a une pièce à laquelle revenir. */
+export function mettreDeCote(stockage = stockageParDefaut()) {
+  try {
+    if (!stockage) return false;
+    if (stockage.getItem(CLE_AVANT) !== null) return true;
+    const texte = stockage.getItem(CLE);
+    if (texte === null) return false;
+    stockage.setItem(CLE_AVANT, texte);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Y a-t-il une pièce mise de côté ? */
+export function aDeCote(stockage = stockageParDefaut()) {
+  try { return stockage?.getItem(CLE_AVANT) != null; } catch { return false; }
+}
+
+/** Remet la pièce mise de côté à sa place (la page doit ensuite la recharger) ; rend vrai si c'est fait. */
+export function reprendreDeCote(stockage = stockageParDefaut()) {
+  try {
+    const texte = stockage?.getItem(CLE_AVANT);
+    if (texte == null) return false;
+    stockage.setItem(CLE, texte);
+    stockage.removeItem(CLE_AVANT);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Garde la pièce ouverte : la copie mise de côté est oubliée. */
+export function oublierDeCote(stockage = stockageParDefaut()) {
+  try { stockage?.removeItem(CLE_AVANT); } catch { /* rien à faire */ }
+}

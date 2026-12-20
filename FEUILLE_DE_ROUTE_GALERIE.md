@@ -116,6 +116,11 @@ près. Un champ « Graine » permet déjà de semer une graine tapée ; les code
 « Coller un code » et l'ancre d'URL restent au lot 10. « Leme décore » est l'interrupteur du point 4
 du §3 pour le décor (coupé par défaut, 45 à 90 s, à l'arrêt seulement).
 
+Lot 10 (#39) : `espace/partage.js` (code pièce `LMGP<version>-<contrôle>-<base64url>`, lecture d'un code,
+d'une ancre ou d'un lien) ; la pièce d'avant est mise de côté (`etat.js`, `lemegeton.espace.avant`) ;
+`tools/check-espace.mjs` (§2.7). Point 5 du §3 tranché : les deux codes existent dès maintenant, le
+code pièce portera aussi les objets (lot 11) puisqu'il porte l'état entier.
+
 Fait au lot 0 (#31), avec trois écarts :
 - le plateau tournant est dans `moteur/rendu.js` ;
 - la v4 reste à `gallery/lemegeton-v4.js`, mais s’appuie sur le moteur ;
@@ -181,7 +186,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 | **7. Clavier actif** ✅ fait (#37) | Touches adressables une à une ; modes base (lettres), RVB, pixel art, auto, simulation du clavier de l'utilisateur ; touches de fonction à part, barre d'espace intouchable. | I-11 | 0 | L | Chaque mode se choisit, le mode auto respecte un choix de l'utilisateur pendant un temps, et la simulation suit les touches tapées sur la page. |
 | **8. Bras extensibles et emotes** ✅ fait (#35) | Bras en tuyau spiralé (variante de la fiche) ; catalogue `emotes.js` (pose, visage, effet, durée) et un menu. | I-04, I-06 | 1, 2 | M | Au moins cinq emotes jouables, et les bras s'allongent et reviennent. |
 | **9. Personnalisation et graine** ✅ fait (#38) | Catalogues de motifs (sol, tapis, murs) ; générateur à graine ; Leme décorateur. | I-13, I-15 | 0 | M | Une même graine donne la même pièce, et Leme sait en changer seul si on le lui permet. |
-| **10. Sauvegarde et partage** | Codes graine et pièce, champ « Coller un code », ancre d'URL. | I-16 | 9 | S | Un code collé sur un autre navigateur rend la même pièce. |
+| **10. Sauvegarde et partage** ✅ fait (#39) | Codes graine et pièce, champ « Coller un code », ancre d'URL. | I-16 | 9 | S | Un code collé sur un autre navigateur rend la même pièce. |
 | **11. Objets** | Catalogue `objets.js`, inventaire, placement sur grille, collisions, sauvegarde. | I-14 | 9, 10 | L | On obtient, place, déplace et retire un objet, et il reste au rechargement. |
 | **12. Garde-robe de têtes** | Meuble de l'atelier ; Leme y va et change de tête (donc de type d'écran). | I-10 | 6, 2 | M | Le changement est animé et sauvegardé. |
 
