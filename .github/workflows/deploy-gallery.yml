@@ -77,6 +77,8 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/espace/ecrans.js | grep -q 'export function style'
           curl -fsS https://sterenna.fr/lemegeton/catalogues/claviers.js | grep -q 'export const MODES'
           curl -fsS https://sterenna.fr/lemegeton/espace/claviers.js | grep -q 'export function touches'
+          curl -fsS https://sterenna.fr/lemegeton/catalogues/decors.js | grep -q 'export const FAMILLES'
+          curl -fsS https://sterenna.fr/lemegeton/espace/graine.js | grep -q 'export function decorDeGraine'
           curl -fsS https://sterenna.fr/lemegeton/robots/v3bis.js | grep -q 'export function attach'
           curl -fsS https://sterenna.fr/lemegeton/moteur/rendu.js | grep -q 'export function dessinerPiece'
           curl -fsS https://sterenna.fr/lemegeton/moteur/geometrie.js | grep -q 'export function prism'

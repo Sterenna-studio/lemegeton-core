@@ -93,6 +93,7 @@ gallery/
     emotes.js       lecteur du catalogue des emotes (lot 8)
     ecrans.js       rendu des types d'écran (lot 6)
     claviers.js     modes du clavier du torse (lot 7)
+    decors.js       sol, murs et tapis (lot 9)
 ```
 
 Lot 8 (#35) : `catalogues/` est né avec `emotes.js` (données seulement), son lecteur est
@@ -108,6 +109,12 @@ Lot 7 (#37) : `catalogues/claviers.js` (repos, lettres, RVB, pixel art monochrom
 simulation du clavier de l'utilisateur, et mode auto qui respecte un choix 60 s) et son rendu
 `espace/claviers.js` ; la v3bis reçoit l'état des touches par `motion.keys`. Point 4 du §3 (Leme
 décide seul) tranché pour le clavier seulement : le mode auto est l'interrupteur, coupé par défaut.
+
+Lot 9 (#38) : `catalogues/decors.js` (4 sols, 4 murs, 4 tapis), rendu `espace/decors.js` et graine
+`espace/graine.js` (FNV-1a + mulberry32, `LMG-XXXX-XXXX`). Le décor d'origine se redessine au caractère
+près. Un champ « Graine » permet déjà de semer une graine tapée ; les codes de partage, le champ
+« Coller un code » et l'ancre d'URL restent au lot 10. « Leme décore » est l'interrupteur du point 4
+du §3 pour le décor (coupé par défaut, 45 à 90 s, à l'arrêt seulement).
 
 Fait au lot 0 (#31), avec trois écarts :
 - le plateau tournant est dans `moteur/rendu.js` ;
@@ -173,7 +180,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 | **6. Types d'écran** ✅ fait (#36) | Catalogue `ecrans.js` et rendu : Minitel 1B monochrome, Minitel couleur Vidéotex, OLED, mode lampe (éclaire la pièce, lot 5). | I-09 | 4, 5 | L | Chaque type se choisit et se reconnaît au premier coup d'œil. |
 | **7. Clavier actif** ✅ fait (#37) | Touches adressables une à une ; modes base (lettres), RVB, pixel art, auto, simulation du clavier de l'utilisateur ; touches de fonction à part, barre d'espace intouchable. | I-11 | 0 | L | Chaque mode se choisit, le mode auto respecte un choix de l'utilisateur pendant un temps, et la simulation suit les touches tapées sur la page. |
 | **8. Bras extensibles et emotes** ✅ fait (#35) | Bras en tuyau spiralé (variante de la fiche) ; catalogue `emotes.js` (pose, visage, effet, durée) et un menu. | I-04, I-06 | 1, 2 | M | Au moins cinq emotes jouables, et les bras s'allongent et reviennent. |
-| **9. Personnalisation et graine** | Catalogues de motifs (sol, tapis, murs) ; générateur à graine ; Leme décorateur. | I-13, I-15 | 0 | M | Une même graine donne la même pièce, et Leme sait en changer seul si on le lui permet. |
+| **9. Personnalisation et graine** ✅ fait (#38) | Catalogues de motifs (sol, tapis, murs) ; générateur à graine ; Leme décorateur. | I-13, I-15 | 0 | M | Une même graine donne la même pièce, et Leme sait en changer seul si on le lui permet. |
 | **10. Sauvegarde et partage** | Codes graine et pièce, champ « Coller un code », ancre d'URL. | I-16 | 9 | S | Un code collé sur un autre navigateur rend la même pièce. |
 | **11. Objets** | Catalogue `objets.js`, inventaire, placement sur grille, collisions, sauvegarde. | I-14 | 9, 10 | L | On obtient, place, déplace et retire un objet, et il reste au rechargement. |
 | **12. Garde-robe de têtes** | Meuble de l'atelier ; Leme y va et change de tête (donc de type d'écran). | I-10 | 6, 2 | M | Le changement est animé et sauvegardé. |

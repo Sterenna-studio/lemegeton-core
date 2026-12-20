@@ -1,9 +1,10 @@
 // État de l'atelier v2 (gallery/espace/v2/) : un seul objet JSON versionné, enregistré dans le
 // navigateur (localStorage, clé « lemegeton.espace ») et rechargé à la visite. Rien ne part sur
 // un serveur. Voir FEUILLE_DE_ROUTE_GALERIE.md, §2.4 ; la graine et les codes de partage
-// viendront aux lots 9 et 10. Version 2 (lot 5) : la lumière de la pièce (allumée ou non). Version 3 (lot 6) : le type d'écran
+// viendront aux lots 9 (graine) et 10 (codes). Version 2 (lot 5) : la lumière de la pièce (allumée ou non). Version 3 (lot 6) : le type d'écran
 // du robot (robot.ecran, identifiant du catalogue catalogues/ecrans.js). Version 4 (lot 7) : le
-// clavier du torse (robot.clavier : { mode, auto }).
+// clavier du torse (robot.clavier : { mode, auto }). Version 5 (lot 9) : le décor de la pièce
+// (decor : { graine, sol, murs, tapis }) et la permission donnée à Leme de redécorer (decorateur).
 //
 // Règles :
 // - chaque changement de forme fait monter VERSION et ajoute une étape à MIGRATIONS : une
@@ -13,10 +14,10 @@
 // - une sauvegarde illisible est remplacée par l'état par défaut à la prochaine écriture.
 
 export const CLE = "lemegeton.espace";
-export const VERSION = 4;
+export const VERSION = 5;
 
 export function etatParDefaut() {
-  return { v: VERSION, piece: "v2", lumiere: true, robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt", clavier: { mode: "repos", auto: false } } };
+  return { v: VERSION, piece: "v2", lumiere: true, decor: { graine: null, sol: "lames", murs: "vert", tapis: "canon" }, decorateur: false, robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt", clavier: { mode: "repos", auto: false } } };
 }
 
 /**
@@ -24,13 +25,16 @@ export function etatParDefaut() {
  * 1 → 2 (lot 5) : la lumière apparaît, allumée comme avant.
  * 2 → 3 (lot 6) : le type d'écran apparaît, cathodique comme avant.
  * 3 → 4 (lot 7) : le clavier du torse apparaît, éteint comme avant.
+ * 4 → 5 (lot 9) : le décor apparaît, celui d'origine, sans graine ; Leme ne redécore pas.
  */
 const MIGRATIONS = {
   1: (etat) => ({ ...etat, lumiere: true }),
   2: (etat) => ({ ...etat, robot: { ...etat.robot, ecran: "crt" } }),
   3: (etat) => ({ ...etat, robot: { ...etat.robot, clavier: { mode: "repos", auto: false } } }),
+  4: (etat) => ({ ...etat, decor: { graine: null, sol: "lames", murs: "vert", tapis: "canon" }, decorateur: false }),
 };
 
+const identifiant = (valeur, defaut) => (typeof valeur === "string" && /^[a-z0-9-]{1,32}$/.test(valeur) ? valeur : defaut);
 const nombre = (valeur, defaut) => (typeof valeur === "number" && Number.isFinite(valeur) ? valeur : defaut);
 
 /** Remet d'aplomb un état de la version courante : champs manquants ou faux → valeurs par défaut. */
@@ -41,6 +45,15 @@ function nettoyer(etat) {
     v: VERSION,
     piece: etat.piece === "v2" ? "v2" : defaut.piece,
     lumiere: typeof etat.lumiere === "boolean" ? etat.lumiere : defaut.lumiere,
+    // Décor : des identifiants du catalogue (la pièce revient au premier choix s'ils n'y sont
+    // pas), et la graine qui l'a tiré, s'il vient d'une graine (forme LMG-XXXX-XXXX).
+    decor: {
+      graine: typeof etat.decor?.graine === "string" && /^LMG-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/.test(etat.decor.graine) ? etat.decor.graine : null,
+      sol: identifiant(etat.decor?.sol, defaut.decor.sol),
+      murs: identifiant(etat.decor?.murs, defaut.decor.murs),
+      tapis: identifiant(etat.decor?.tapis, defaut.decor.tapis),
+    },
+    decorateur: etat.decorateur === true,
     robot: {
       version: robot.version === "v3bis" ? "v3bis" : defaut.robot.version,
       x: nombre(robot.x, defaut.robot.x),

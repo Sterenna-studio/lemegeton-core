@@ -240,6 +240,28 @@ Marcher, sauter, s'accroupir ou cliquer le sol interrompt l'emote ; les bras rev
   l'écart. Sans pose, les bras restent ceux de la v3.
 - Le visage passe par l'événement `lmg-humeur` (`{ emotion, duree }`) de `robot.js`.
 
+## Décor et graine (lot 9)
+
+Dans la pièce v2, le décor se choisit sous la pièce, et le choix est enregistré (`etat.js`,
+version 5).
+
+- **Sol** : lames (d'origine), chevrons, damier, moquette.
+- **Murs** : vert sombre rayé (d'origine), bleu nuit à pois, bordeaux à losanges, crème rayé ; le
+  lambris reste en bois.
+- **Tapis** : losanges (d'origine), Vidéotex, rayures, sans tapis.
+- **Graine** : un code comme `LMG-7K3Q-9XPA` tire un sol, des murs et un tapis. La même graine
+  redonne toujours la même pièce, sur n'importe quel navigateur.
+  - Le tirage passe par un générateur à graine (FNV-1a puis mulberry32, `espace/graine.js`).
+  - L'alphabet n'a ni 0, ni O, ni 1, ni I, ni L, ni U, pour se recopier sans erreur.
+  - « Au hasard » crée une graine neuve.
+  - Un choix fait à la main efface la graine : la pièce n'en vient plus.
+- **Leme décore** (coupé par défaut) : à l'arrêt, toutes les 45 à 90 s, Lemegéton tire une graine
+  neuve et fête son nouveau décor par un « Ta-da ! ».
+- **Pièce d'origine** : la redessine au caractère près.
+
+Catalogue : `gallery/catalogues/decors.js` ; rendu : `gallery/espace/decors.js`. Les codes de
+partage et l'ancre d'URL viendront au lot 10.
+
 ## Clavier actif (lot 7)
 
 Dans la pièce v2, le clavier du torse s'allume (boutons sous la pièce). Le choix est enregistré
