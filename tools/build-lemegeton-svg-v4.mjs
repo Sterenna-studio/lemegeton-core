@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { C, emotionIds, faceColors, faceIds, faceMarkup, gallery, versionPages } from "./lemegeton/common.mjs";
 
-const { SCREEN, STILL, VIEW, render } = await import(pathToFileURL(join(gallery, "lemegeton-v4.js")).href);
+const { SCREEN, STILL, TEXTURE, VIEW, matriceTexture, render } = await import(pathToFileURL(join(gallery, "lemegeton-v4.js")).href);
 
 // Yeux : mêmes positions que la v2, dans le repère de l'écran (150 × 112).
 const PX = 6;
@@ -25,6 +25,18 @@ function barrel(w, h, b = 4, r = 16) {
     + `Q${w - b} ${h - b} ${w - r} ${h - b}Q${w / 2} ${h + b} ${r} ${h - b}Q${b} ${h - b} ${b} ${h - r}Q${-b} ${h / 2} ${b} ${r}Q${b} ${b} ${r} ${b}Z`;
 }
 const GLASS = barrel(SCREEN.w, SCREEN.h);
+
+// Carte de la bosse pour la texture de l'écran : b = sin(π t) du haut au bas de la vitre (le
+// profil du prisme « glass »), dans le canal rouge. Le filtre en tire le déplacement.
+const carte = `<svg xmlns="http://www.w3.org/2000/svg" width="${SCREEN.w}" height="${SCREEN.h}"><linearGradient id="b" x1="0" y1="0" x2="0" y2="1">${Array.from({ length: 17 }, (_, i) => {
+  const v = Math.round(255 * Math.sin(Math.PI * i / 16));
+  return `<stop offset="${(i / 16).toFixed(4)}" stop-color="rgb(${v},${v},${v})"/>`;
+}).join("")}</linearGradient><rect width="${SCREEN.w}" height="${SCREEN.h}" fill="url(#b)"/></svg>`;
+const TEXTURE_FILTRE = `<filter id="lmg4-texture" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-20" y="-20" width="${SCREEN.w + 40}" height="${SCREEN.h + 40}" color-interpolation-filters="sRGB">
+<feImage href="data:image/svg+xml,${encodeURIComponent(carte)}" x="0" y="0" width="${SCREEN.w}" height="${SCREEN.h}" preserveAspectRatio="none" result="carte"/>
+<feColorMatrix in="carte" type="matrix" values="${matriceTexture(still.bombe)}" result="deplacement"/>
+<feDisplacementMap in="SourceGraphic" in2="deplacement" scale="${TEXTURE}" xChannelSelector="R" yChannelSelector="G"/>
+</filter>`;
 
 // Humeurs du SVG seul (même cycle que la v2, en continu).
 const CYCLE = [["joy", 1.6], ["blink", .16], ["joy", 1.2], ["love", 1.6], ["joy", 1.44], ["surprise", 3], ["joy", 2], ["blink", .16], ["joy", 2], ["excitement", 2], ["joy", .84], ["sleepy", 2.2], ["joy", 2.8]];
@@ -89,18 +101,21 @@ ${style}
 <clipPath id="lmg4-verre"><path d="${GLASS}"/></clipPath>
 <radialGradient id="lmg4-bombe" cx=".5" cy=".5" r=".62"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
 <radialGradient id="lmg4-lueur"><stop offset="0" stop-color="#e8fffb" stop-opacity=".34"/><stop offset=".45" stop-color="#bff7ee" stop-opacity=".12"/><stop offset="1" stop-color="#bff7ee" stop-opacity="0"/></radialGradient>
+${TEXTURE_FILTRE}
 <filter id="lmg4-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <g class="lmg4-bot">
 <g class="lmg4-under">${still.under}</g>
 <g class="lmg4-screen" transform="${still.screen}">
 <g clip-path="url(#lmg4-verre)">
+<g class="lmg4-texture" filter="url(#lmg4-texture)">
 <rect class="lmg-screen-box" width="${SCREEN.w}" height="${SCREEN.h}" fill="url(#lmg4-crt)"/>
 <g class="lmg-eyes" filter="url(#lmg4-glow)">
 ${faceIds.map((id) => faceMarkup(id, { leftX: LEFT_X, rightX: RIGHT_X, y: EYE_Y, px: PX })).join("\n")}
 </g>
 <rect width="${SCREEN.w}" height="${SCREEN.h}" fill="url(#lmg4-lines)"/>
 <rect class="lmg4-scan" width="${SCREEN.w}" height="24" fill="url(#lmg4-band)"/>
+</g>
 <rect width="${SCREEN.w}" height="${SCREEN.h}" fill="url(#lmg4-bombe)"/>
 <g class="lmg4-reflet" transform="translate(${still.reflet.x.toFixed(1)} ${still.reflet.y.toFixed(1)}) rotate(-18)" opacity="${still.reflet.o.toFixed(2)}"><ellipse rx="38" ry="21" fill="url(#lmg4-lueur)"/><ellipse cx="-6" cy="-4" rx="9" ry="3.6" fill="#fff" fill-opacity=".22"/></g>
 </g>

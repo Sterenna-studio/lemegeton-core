@@ -57,7 +57,11 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
 ## Pages
 
 - `index.html` : le carnet (galerie, Lemegéton animé en haut de page : la v1 explose au bout de
-  six secondes et ses pièces se recomposent en v2 ; rotation en 13 images).
+  six secondes et ses pièces se recomposent en v2, qui explose à son tour neuf secondes plus tard
+  pour devenir la v3 en volume, qui tourne ensuite comme dans `svg/` ; rotation en 13 images).
+  Le cycle se règle sur la figure : `data-robot-next` (v2) puis `data-robot-then`,
+  `data-robot-then-volume` (le module de la v3), `-delay` et `-text` ; il attend si l'on est en
+  train de manipuler le robot, et ne joue pas avec le mouvement réduit.
 - `svg/` : les trois versions SVG côte à côte (v1 de face, v2 en quatre vues, v3 en volume), avec
   « True screen ».
 - `espace/` : l’atelier, une petite pièce en pseudo-3D où la v3 marche.
@@ -114,6 +118,17 @@ tonneau (bords bombés, coins rentrés), des bords assombris et un reflet calcul
 sphère, qui glisse quand le robot tourne ou s’incline. Les yeux, le true screen et la bouche sont
 découpés par la vitre en tonneau. La diffusion reste celle de la v3 : les types d’écran
 (monochrome, Vidéotex couleur, OLED, lampe) sont un autre lot.
+
+Texture bombée : l’écran (fond, yeux, lignes, balayage, true screen) n’est plus posé à plat
+devant la vitre mais plaqué dessus. Un filtre (`#lmg4-texture`, feDisplacementMap sur une carte
+de la bosse en sin(π t), le profil du prisme de la vitre) pousse chaque point de la hauteur de la
+bosse à cet endroit, le long de la normale vue par la caméra ; `render()` en calcule les
+coefficients à chaque image (`bombe`, `matriceTexture`). Tout reste un seul dessin : le regard,
+les humeurs et le true screen marchent comme avant.
+
+Touches en relief : chaque touche du clavier est un petit pavé de 3,2 unités posé sur la pente
+(la face du clavier n’en garde que l’ombre), dessiné seulement quand le clavier est tourné vers la
+caméra ; la touche verte garde son flash sur le dessus.
 
 ## Modèles 3D
 

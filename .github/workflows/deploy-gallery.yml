@@ -66,6 +66,8 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.svg | grep -q 'build-lemegeton-svg-v3'
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v4.svg | grep -q 'build-lemegeton-svg-v4'
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v4.js | grep -q 'export const BOMBE'
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v4.svg | grep -q 'lmg4-texture'
+          curl -fsS https://sterenna.fr/lemegeton/ | grep -q 'data-robot-then='
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.js | grep -q 'export function attach'
           curl -fsS https://sterenna.fr/lemegeton/espace/ | grep -q 'data-robot-model'
           curl -fsS https://sterenna.fr/lemegeton/espace/espace.js | grep -q 'export async function attach'

@@ -6,7 +6,8 @@
 // dessinés par le vrai visage de Lemegeton (truescreen.js, moteur de minitel-musee).
 // Avec data-robot-volume (v3), le module du pseudo-modèle 3D le fait tourner sur 360°.
 // Avec data-robot-next (accueil), la v1 explose au bout de quelques secondes et les pièces
-// se recomposent en v2.
+// se recomposent en v2 ; avec data-robot-then, la v2 explose à son tour et devient la v3
+// (data-robot-then-volume : son module, qui la fait tourner une fois rassemblée).
 // Avec [data-robot-bouche], une bouche en mode test (bouche.js, reprise de Sigil) peut le faire parler.
 // Dans la pièce v2, le regard vient de la pièce (événement lmg-regard), pas du pointeur.
 (() => {
@@ -41,7 +42,7 @@
     svg.dataset.mode = "live";
     button.append(svg);
     image.replaceWith(button);
-    if (next) assemble(svg);
+    const rassemble = next ? assemble(svg) : null;
 
     const mood = figure.querySelector("[data-robot-mood]");
     if (next?.text && mood) mood.textContent = next.text;
@@ -213,31 +214,47 @@
     if (!next) window.LemegetonBouche?.mount({ figure, svg, eyes, clip, robot, say, restingText, reduced });
 
     // v3 : pseudo-modèle 3D, que son module fait tourner (data-robot-volume, adresse versionnée).
-    if (figure.dataset.robotVolume && !next) {
+    // Au bout du cycle de l'accueil, la v3 n'est confiée à son module qu'une fois rassemblée
+    // (il redessine ses calques à chaque image).
+    const volume = next ? next.volume : figure.dataset.robotVolume;
+    if (volume) {
       // Adresse relative à la page (import() la lirait relative à robot.js).
-      import(new URL(figure.dataset.robotVolume, document.baseURI).href)
+      Promise.resolve(rassemble)
+        .then(() => import(new URL(volume, document.baseURI).href))
         .then((module) => module.attach({ svg, button, figure, reduced }))
         .catch(() => {});
     }
+    // On touche au robot : le cycle de l'accueil attend un peu avant l'étape suivante.
+    button.addEventListener("pointerdown", () => { figure.dataset.robotTouched = String(performance.now()); });
+    button.addEventListener("keydown", () => { figure.dataset.robotTouched = String(performance.now()); });
 
-    // Accueil : la v1 explose, puis les pièces de la v2 se rassemblent à sa place.
-    const nextSrc = figure.dataset.robotNext;
-    if (!next && nextSrc && !reduced.matches) {
-      setTimeout(async () => {
+    // Accueil : la v1 explose, puis les pièces de la v2 se rassemblent à sa place ; puis la v2
+    // explose à son tour et la v3 se rassemble (étape « then »).
+    const etape = next?.etape ?? 0;
+    const suite = etape === 0
+      ? figure.dataset.robotNext && { src: figure.dataset.robotNext, text: figure.dataset.robotNextText, delay: figure.dataset.robotNextDelay, volume: null, etape: 1 }
+      : etape === 1 && figure.dataset.robotThen && { src: figure.dataset.robotThen, text: figure.dataset.robotThenText, delay: figure.dataset.robotThenDelay, volume: figure.dataset.robotThenVolume, etape: 2 };
+    if (suite && !reduced.matches) {
+      const delai = Number(suite.delay) || 6000;
+      const passer = async () => {
+        // Pas pendant qu'on le manipule : on attend que la main se repose.
+        const touche = Number(figure.dataset.robotTouched || 0);
+        if (performance.now() - touche < 4000) { setTimeout(passer, 4000); return; }
         robot.screen?.destroy();
         robot.screen = null;
         await explode(svg);
-        mount(figure, { src: nextSrc, replace: button, text: figure.dataset.robotNextText });
-      }, Number(figure.dataset.robotNextDelay) || 6000);
+        mount(figure, { ...suite, replace: button });
+      };
+      setTimeout(passer, delai);
     }
   }
 
   /** Pièces d'un SVG : enfants des groupes du corps, de la tête et des membres. */
   function pieces(svg) {
-    const root = svg.querySelector(".lmg2-view-face") ?? svg.querySelector(".lmg-bot");
+    const root = svg.querySelector(".lmg2-view-face") ?? svg.querySelector(".lmg-bot") ?? svg.querySelector(".lmg3-bot");
     const list = [];
     for (const child of root.children) {
-      if (child.matches(".lmg-head, .lmg2-head, .lmg-body, .lmg-legs")) list.push(...child.children);
+      if (child.matches(".lmg-head, .lmg2-head, .lmg-body, .lmg-legs, .lmg3-under, .lmg3-over")) list.push(...child.children);
       else list.push(child);
     }
     return list.filter((piece) => !piece.matches("style, defs, title"));
