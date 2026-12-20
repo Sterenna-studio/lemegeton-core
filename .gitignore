@@ -52,6 +52,8 @@
 !/gallery/moteur/*.js
 !/gallery/robots/
 !/gallery/robots/*.js
+!/gallery/catalogues/
+!/gallery/catalogues/*.js
 !/gallery/modeles/
 !/gallery/modeles/*.glb
 !/gallery/modeles/*.webp

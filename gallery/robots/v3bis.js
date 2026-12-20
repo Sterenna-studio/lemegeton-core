@@ -88,8 +88,28 @@ function leg(cx) {
     box(cx - 21, cx + 21, 74, 94, -18, 18, K.dark),
   ];
 }
-/** Bras pendant depuis l'épaule (0, 0, 0) : du bas vers le haut, la boule en dernier. */
-function arm() {
+/** Allongement maximal du bras extensible (unités du modèle). */
+export const STRETCH = 110;
+
+/**
+ * Bras pendant depuis l'épaule (0, 0, 0) : du bas vers le haut, la boule en dernier.
+ * stretch (0 à 1, lot 8) : variante extensible de la fiche « concept 04 » (tuyau spiralé) ;
+ * l'avant-bras et la main descendent, un tuyau de boules noires en hélice comble l'écart.
+ * À 0, les pièces sont exactement celles du bras standard.
+ */
+function arm(stretch = 0) {
+  if (stretch > 0) {
+    const length = stretch * STRETCH;
+    const down = shift([0, -length, 0]);
+    const parts = arm();
+    const hose = [];
+    const count = Math.max(2, Math.round(length / 6.5));
+    for (let i = count; i >= 1; i -= 1) {
+      const y = -6 - length * i / (count + 1);
+      hose.push(ball([Math.sin(i * 1.4) * 3.5, y, Math.cos(i * 1.4) * 3.5], 9));
+    }
+    return [...parts.slice(0, -1).map((part) => transform(part, down)), ...hose, parts[parts.length - 1]];
+  }
   return [
     box(-5, 5, -100, -88, 13, 19, K.wood),
     ...[-9, 0, 9].map((z) => box(-6, 6, -118, -102, z - 3.6, z + 3.6, K.wood)),
@@ -117,8 +137,11 @@ function screenFrame(fn) {
  * - jump (unités) : hauteur du saut, tout le robot monte ; air (0 à 1) lève les bras.
  * Tête articulée (lot 2) : headYaw et headPitch (degrés, par rapport au corps), autour du cou ;
  * lacet positif dans le sens du cap, tangage positif vers le haut. L'écran et l'antenne suivent.
+ * Bras (lot 8, emotes) : armPoses = [droit, gauche], chacun { pitch, roll, stretch } :
+ * roll l'écarte sur le côté (degrés, 180 = tendu vers le haut, négatif = vers l'intérieur), puis
+ * pitch le lève vers l'avant (degrés), stretch l'allonge (0 à 1, tuyau spiralé). Absent : les bras de la v3.
  */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0 } = {}) {
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null } = {}) {
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
   const step = Math.sin(phase) * walk * (1 + run * .5);
   const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk + Math.abs(Math.sin(phase)) * 4 * walk * run;
@@ -162,13 +185,20 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
     box(-3, 3, 385, 420, -5, 1, K.dark),
     ball([0, 426, -2], 9, "antenna"),
   ].map((part) => apply(part, up, nod, look, neck, lean, lift));
-  const arms = [-1, 1].map((side) => arm().map((part) => {
-    let p = transform(part, rotX([0, 0, 0], side * swing));
-    // Les deux bras ensemble vers l'avant (accroupi) ou vers le haut (en l'air).
-    if (reach) p = transform(p, rotX([0, 0, 0], -reach));
-    p = transform(p, rotZ([0, 0, 0], side * 9 * DEG));
-    return apply(p, shift([side * 93, 176 + bob - drop, 0]), lean, lift);
-  }));
+  const arms = [-1, 1].map((side, index) => {
+    const pose = armPoses?.[index];
+    return arm(pose?.stretch ?? 0).map((part) => {
+      let p = transform(part, rotX([0, 0, 0], side * swing));
+      // Les deux bras ensemble vers l'avant (accroupi) ou vers le haut (en l'air).
+      if (reach) p = transform(p, rotX([0, 0, 0], -reach));
+      // Pose d'emote : écarté sur le côté (négatif : vers l'intérieur ; le côté droit est en −x),
+      // puis levé vers l'avant.
+      if (pose?.roll) p = transform(p, rotZ([0, 0, 0], side * pose.roll * DEG));
+      if (pose?.pitch) p = transform(p, rotX([0, 0, 0], -pose.pitch * DEG));
+      p = transform(p, rotZ([0, 0, 0], side * 9 * DEG));
+      return apply(p, shift([side * 93, 176 + bob - drop, 0]), lean, lift);
+    });
+  });
   return {
     // Jambes : chacune pivote à la hanche, en opposition avec le bras du même côté.
     legs: [-1, 1].map((side) => leg(side * 40).map((part) => apply(part, rotX([0, 90, 0], side * step * 22 * DEG), squat, lift))),
@@ -197,8 +227,14 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
   const draw = (parts) => parts.map((part) => drawPart(part, cam)).join("");
   const bodyDepth = groupDepth(model.body, cam);
   const legs = [...model.legs].sort((a, b) => groupDepth(a, cam) - groupDepth(b, cam));
-  const arms = model.arms.map((parts) => ({ parts, depth: groupDepth(parts, cam) })).sort((a, b) => a.depth - b.depth);
+  // Bras en pose (emotes) : levés ou allongés, leurs pièces se trient par profondeur.
+  const sortParts = (parts) => (motion.armPoses ? [...parts].sort((a, b) => groupDepth([a], cam) - groupDepth([b], cam)) : parts);
+  const arms = model.arms.map((parts) => ({ parts: sortParts(parts), depth: groupDepth(parts, cam) })).sort((a, b) => a.depth - b.depth);
   const near = (item) => item.depth >= bodyDepth - 4;
+  // Bras en pose plus près de la caméra que la tête (levés devant elle) : par-dessus la tête et
+  // l'écran, avec l'antenne.
+  const headDepth = groupDepth(model.head, cam);
+  const overHead = (item) => Boolean(motion.armPoses) && near(item) && item.depth > headDepth;
   const shadowRy = 78 * Math.sin(Math.max(2, pitch) * DEG) + 4;
   // En l'air, l'ombre reste au sol, plus petite et plus claire.
   const shrink = motion.jump ? 1 / (1 + motion.jump / 160) : 1;
@@ -206,10 +242,10 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
     + legs.map(draw).join("")
     + arms.filter((item) => !near(item)).map((item) => draw(item.parts)).join("")
     + draw(model.body)
-    + arms.filter(near).map((item) => draw(item.parts)).join("")
+    + arms.filter((item) => near(item) && !overHead(item)).map((item) => draw(item.parts)).join("")
     + draw(model.head);
   const [bx, by] = cam.proj(model.antenna[2].c);
-  const over = draw(model.antenna)
+  const over = arms.filter(overHead).map((item) => draw(item.parts)).join("") + draw(model.antenna)
     + [16, 28, 40].map((r) => `<path class="lmg3-wave-arc" d="${arc(bx, by, r * cam.s * size)}" fill="none" stroke="${K.magenta}" stroke-width="5" stroke-linecap="round" filter="url(#lmg3-glow)"/>`).join("");
   const s = model.screen;
   const facing = cam.rot(unit(cross(s.v, s.u)))[2];

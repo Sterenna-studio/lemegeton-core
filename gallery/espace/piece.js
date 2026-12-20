@@ -8,14 +8,18 @@
 // (bouton « Suivre du regard » ou R, jusqu'au clic suivant ou Échap) ou après 20 s d'immobilité.
 // Lot 5 : la lumière (bouton ou L) ; dans le noir, seuls l'écran, l'antenne, le socle, la fenêtre
 // et le Minitel du bureau éclairent (lumiere.js). Elle est enregistrée avec le reste.
+// Lot 8 : emotes (catalogues/emotes.js, lues par emotes.js) par les boutons ou les chiffres ;
+// les bras se lèvent, s'allongent (tuyau spiralé) et reviennent ; bouger les interrompt.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=2ca8059a36";
+import * as robot from "../robots/v3bis.js?v=9668967ffe";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
-import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=9c4a15a2e3";
+import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=26821094e0";
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
+import { EMOTES } from "../catalogues/emotes.js?v=ad11164573";
+import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=b03abb0916";
 import { charger, effacer, etatParDefaut, sauver } from "./etat.js?v=41ecc795f2";
 
@@ -166,6 +170,10 @@ export async function attach({ svg, button, figure, reduced }) {
   nuit.setAttribute("display", "none");
   nuit.setAttribute("pointer-events", "none");
   front.after(nuit);
+  // Effets des emotes (cœurs, étincelles…), par-dessus la nuit : ils brillent dans le noir.
+  const effetsLayer = layer("esp-effets");
+  effetsLayer.setAttribute("pointer-events", "none");
+  nuit.after(effetsLayer);
   const fixes = sourcesFixes(cam, { R, WALL, PAD, pitch: CAM.pitch });
   nuit.querySelector(".esp-trous-fixes").innerHTML = fixes.trous;
   nuit.querySelector(".esp-lueurs-fixes").innerHTML = fixes.lueurs;
@@ -191,7 +199,7 @@ export async function attach({ svg, button, figure, reduced }) {
   const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false,
     run: 0, crouch: 0, crouchToggle: false, squash: 0, y: 0, vy: 0,
     regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null,
-    nuit: etat.lumiere ? 0 : 1 };
+    nuit: etat.lumiere ? 0 : 1, emote: null, geste: reposEmote() };
   const mood = figure.querySelector("[data-robot-mood]");
   const restingText = mood?.textContent ?? "";
   const tell = (text) => { if (mood && !svg.classList.contains("lmg-truescreen")) mood.textContent = text; };
@@ -215,6 +223,7 @@ export async function attach({ svg, button, figure, reduced }) {
     const { x, z } = pointDuSol(event, svg, CAM.yaw, CAM.pitch, VIEW);
     if (Math.abs(x) <= R && Math.abs(z) <= R) {
       state.target = { x: Math.max(-R + BODY, Math.min(R - BODY + 30, x)), z: Math.max(-R + BODY, Math.min(R - BODY + 30, z)) };
+      arreterEmote();
       wake();
     }
   }, true);
@@ -243,6 +252,43 @@ export async function attach({ svg, button, figure, reduced }) {
       : suivi === ETATS.curiosite ? "Lemegéton s’ennuie un peu : il suit le pointeur, par curiosité." : restingText);
     wake();
   };
+  // Emotes (lot 8) : une à la fois ; marcher, sauter, s'accroupir ou cliquer le sol l'interrompt.
+  const emoteChips = [];
+  const marquerEmote = () => emoteChips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.emote === state.emote?.e.id)));
+  const jouerEmote = (e) => {
+    state.target = null;
+    state.emote = { e, t0: performance.now() };
+    svg.dispatchEvent(new CustomEvent("lmg-humeur", { detail: { emotion: e.visage, duree: e.duree * 1000 } }));
+    tell(e.texte);
+    marquerEmote();
+    wake();
+  };
+  const arreterEmote = (fini = false) => {
+    if (!state.emote) return;
+    state.emote = null;
+    if (!fini) svg.dispatchEvent(new CustomEvent("lmg-humeur", { detail: { emotion: "joy" } }));
+    tell(restingText);
+    marquerEmote();
+  };
+  const menu = figure.querySelector("[data-espace-emotes]");
+  if (menu) {
+    for (const e of EMOTES) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "robot-chip";
+      chip.dataset.emote = e.id;
+      chip.textContent = e.label;
+      chip.title = `Touche ${e.touche}`;
+      chip.setAttribute("aria-pressed", "false");
+      chip.addEventListener("click", () => {
+        if (state.emote?.e.id === e.id) arreterEmote(); else jouerEmote(e);
+        button.focus({ preventScroll: true });
+      });
+      menu.append(chip);
+      emoteChips.push(chip);
+    }
+    menu.hidden = false;
+  }
   const toggleRegard = () => setSuivi(state.suivi === ETATS.actif ? ETATS.libre : ETATS.actif);
   // Lumière (lot 5) : bouton ou L ; enregistrée tout de suite.
   const lumiereChip = figure.querySelector("[data-espace-lumiere]");
@@ -260,13 +306,14 @@ export async function attach({ svg, button, figure, reduced }) {
     wake();
   };
   brancherClavier(button, state.keys, {
-    surAppui: () => { state.target = null; wake(); },
-    surSaut: jump,
-    surAccroupi: toggleCrouch,
+    surAppui: () => { state.target = null; arreterEmote(); wake(); },
+    surSaut: () => { arreterEmote(); jump(); },
+    surAccroupi: () => { arreterEmote(); toggleCrouch(); },
     surChangement: () => { markCrouch(); wake(); },
     surRegard: toggleRegard,
     surEchap: () => { if (state.suivi === ETATS.actif) setSuivi(ETATS.libre); },
     surLumiere: toggleLumiere,
+    surEmote: (touche) => { const e = EMOTES.find((item) => item.touche === touche); if (e) jouerEmote(e); },
   });
   lumiereChip?.addEventListener("click", () => { toggleLumiere(); button.focus({ preventScroll: true }); });
   regardChip?.addEventListener("click", () => { toggleRegard(); button.focus({ preventScroll: true }); });
@@ -301,11 +348,12 @@ export async function attach({ svg, button, figure, reduced }) {
   };
   figure.querySelector("[data-espace-sauter]")?.addEventListener("click", () => { jump(); button.focus({ preventScroll: true }); });
   crouchChip?.addEventListener("click", () => { toggleCrouch(); button.focus({ preventScroll: true }); });
-  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
 
   for (const chip of figure.querySelectorAll("[data-espace-go]")) {
     chip.addEventListener("click", () => {
       state.target = chip.dataset.espaceGo === "recharge" ? { ...PAD } : { x: 0, z: 40 };
+      arreterEmote();
       button.focus({ preventScroll: true });
       wake();
     });
@@ -397,6 +445,18 @@ export async function attach({ svg, button, figure, reduced }) {
       state.yeux = { ...yeux };
       svg.dispatchEvent(new CustomEvent("lmg-regard", { detail: { x: yeux.x, y: yeux.y } }));
     }
+    // Emote : la pose du moment (rien si elle est finie ou s'il marche), adoucie pour revenir.
+    let voulu = reposEmote();
+    if (state.emote) {
+      const t = (now - state.emote.t0) / 1000;
+      if (t >= state.emote.e.duree) arreterEmote(true); else voulu = poseEmote(state.emote.e, t);
+    }
+    const lisse = reduced.matches ? 1 : Math.min(1, dt * 14);
+    const g = state.geste;
+    g.armPoses.forEach((bras, i) => { for (const k of ["pitch", "roll", "stretch"]) bras[k] += (voulu.armPoses[i][k] - bras[k]) * lisse; });
+    for (const k of ["headYaw", "headPitch", "crouch", "jump"]) g[k] += (voulu[k] - g[k]) * lisse;
+    const gesteActif = g.armPoses.some((bras) => Math.abs(bras.pitch) + Math.abs(bras.roll) + Math.abs(bras.stretch) > .01)
+      || Math.abs(g.headYaw) + Math.abs(g.headPitch) + g.crouch + g.jump > .01;
     const onPad = Math.hypot(state.x - PAD.x, state.z - PAD.z) < 50 && !moving;
     if (onPad !== state.onPad) {
       state.onPad = onPad;
@@ -407,8 +467,11 @@ export async function attach({ svg, button, figure, reduced }) {
       yaw: CAM.yaw, pitch: CAM.pitch, view: VIEW, t: now / 1000, still: reduced.matches,
       pose: { x: state.x, z: state.z, heading: state.heading, scale: SIZE }, motion: {
         walk: reduced.matches ? 0 : state.walk, phase: state.phase, run: state.run,
-        crouch: Math.max(state.crouch, state.squash * .6), jump: state.y, air: Math.min(1, state.y / 40),
-        headYaw: state.regard.tete.lacet, headPitch: state.regard.tete.tangage,
+        crouch: Math.min(1, Math.max(state.crouch, state.squash * .6) + (gesteActif ? g.crouch : 0)),
+        jump: state.y + (gesteActif ? g.jump : 0), air: Math.min(1, state.y / 40),
+        headYaw: Math.max(-60, Math.min(60, state.regard.tete.lacet + (gesteActif ? g.headYaw : 0))),
+        headPitch: Math.max(-20, Math.min(25, state.regard.tete.tangage + (gesteActif ? g.headPitch : 0))),
+        armPoses: gesteActif ? g.armPoses : null,
       },
     });
     let marker = "";
@@ -439,9 +502,14 @@ export async function attach({ svg, button, figure, reduced }) {
       nuit.setAttribute("opacity", state.nuit.toFixed(3));
       nuit.removeAttribute("display");
     } else nuit.setAttribute("display", "none");
+    if (state.emote) {
+      const crouchNow = Math.max(state.crouch, g.crouch);
+      const sommet = cam.proj([state.x, (430 + state.y + g.jump - robot.CROUCH * crouchNow) * SIZE, state.z]);
+      effetsLayer.innerHTML = effetsEmote(state.emote.e, (now - state.emote.t0) / 1000, sommet, 4.5);
+    } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();
 
     const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.squash > 0
-      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant;
+      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || gesteActif;
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }
   function wake() {

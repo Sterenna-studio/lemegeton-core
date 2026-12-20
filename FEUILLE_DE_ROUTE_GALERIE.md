@@ -90,7 +90,12 @@ gallery/
     regard.js       cascade yeux → tête → corps et états du suivi (§2.3)
     etat.js         état, graine, sauvegarde, code de partage, migrations
     lumiere.js      nuit : voile, masque et lueurs des sources (lot 5)
+    emotes.js       lecteur du catalogue des emotes (lot 8)
 ```
+
+Lot 8 (#35) : `catalogues/` est né avec `emotes.js` (données seulement), son lecteur est
+`espace/emotes.js`. Sept emotes ; la pose d'un bras écarte (roll) puis lève (pitch), pour que
+des mains puissent se rejoindre devant la poitrine.
 
 Fait au lot 0 (#31), avec trois écarts :
 - le plateau tournant est dans `moteur/rendu.js` ;
@@ -155,7 +160,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 | **5. Lumière de la pièce** ✅ fait (#34) | Interrupteur ; pièce sombre, sources lumineuses (écran, socle, fenêtre). | I-12 | 0 | M | Allumer et éteindre change tout l'éclairage, et l'écran reste lisible dans le noir. |
 | **6. Types d'écran** | Catalogue `ecrans.js` et rendu : Minitel 1B monochrome, Minitel couleur Vidéotex, OLED, mode lampe (éclaire la pièce, lot 5). | I-09 | 4, 5 | L | Chaque type se choisit et se reconnaît au premier coup d'œil. |
 | **7. Clavier actif** | Touches adressables une à une ; modes base (lettres), RVB, pixel art, auto, simulation du clavier de l'utilisateur ; touches de fonction à part, barre d'espace intouchable. | I-11 | 0 | L | Chaque mode se choisit, le mode auto respecte un choix de l'utilisateur pendant un temps, et la simulation suit les touches tapées sur la page. |
-| **8. Bras extensibles et emotes** | Bras en tuyau spiralé (variante de la fiche) ; catalogue `emotes.js` (pose, visage, effet, durée) et un menu. | I-04, I-06 | 1, 2 | M | Au moins cinq emotes jouables, et les bras s'allongent et reviennent. |
+| **8. Bras extensibles et emotes** ✅ fait (#35) | Bras en tuyau spiralé (variante de la fiche) ; catalogue `emotes.js` (pose, visage, effet, durée) et un menu. | I-04, I-06 | 1, 2 | M | Au moins cinq emotes jouables, et les bras s'allongent et reviennent. |
 | **9. Personnalisation et graine** | Catalogues de motifs (sol, tapis, murs) ; générateur à graine ; Leme décorateur. | I-13, I-15 | 0 | M | Une même graine donne la même pièce, et Leme sait en changer seul si on le lui permet. |
 | **10. Sauvegarde et partage** | Codes graine et pièce, champ « Coller un code », ancre d'URL. | I-16 | 9 | S | Un code collé sur un autre navigateur rend la même pièce. |
 | **11. Objets** | Catalogue `objets.js`, inventaire, placement sur grille, collisions, sauvegarde. | I-14 | 9, 10 | L | On obtient, place, déplace et retire un objet, et il reste au rechargement. |
