@@ -1,0 +1,294 @@
+// L'atelier de Lemegéton : une petite pièce dans le style de la v3 (volumes projetés en
+// orthographique, trait sombre, bois, touches Minitel) où la v3 se déplace.
+// Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg ; le module
+// de la v3 vient de data-robot-model (adresse versionnée, Cloudflare garde les .js 7 jours).
+// Commandes : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y envoyer le robot,
+// clic sur lui pour changer d'humeur (robot.js).
+
+const R = 420; // demi-côté de la pièce
+const WALL = 520;
+const SIZE = .75; // le robot à 75 % dans la pièce
+const BODY = 48; // rayon d'encombrement du robot
+const SPEED = 150; // unités par seconde
+const CAM = { yaw: 40, pitch: 30 };
+const VIEW = { cx: 600, cy: 770, scale: 1, width: 1200, height: 1080 };
+const PAD = { x: 270, z: 190 };
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function scene(v3) {
+  const { K, box, prism, frame } = v3;
+  const C = {
+    wall: "#26302d", wallDark: "#1c2321", floor: "#a46b37", beige: "#cfc2a3", brown: "#4a3a2c",
+    rug: "#4b2547", cyan: "#00e5ff", magenta: "#ff3dff",
+  };
+
+  // Sol : un plateau de bois en lames, épais pour l'effet maquette.
+  const planks = Array.from({ length: 13 }, (_, i) => `M0 ${i * 66}H${2 * R}`).join("")
+    + Array.from({ length: 13 }, (_, i) => Array.from({ length: 4 }, (_, j) => `M${(j * 240 + (i % 2) * 120 + 60) % (2 * R)} ${i * 66}v66`).join("")).join("");
+  const floor = box(-R - 16, R, -16, 0, -R - 16, R, C.floor, {
+    e1: frame([-R - 16, 0, -R - 16], [1, 0, 0], [0, 0, 1], `<path d="${planks}" stroke="#5a3b1f" stroke-opacity=".55" stroke-width="2" fill="none"/>`),
+  }, { grain: true });
+
+  // Murs du fond (la caméra est du côté +x, +z) : papier peint sombre, lambris en bois.
+  const wainscot = (w) => `<rect y="${WALL - 130}" width="${w}" height="130" fill="${K.wood}"/><rect y="${WALL - 130}" width="${w}" height="130" fill="url(#lmg3-grain)"/>
+<rect y="${WALL - 138}" width="${w}" height="12" fill="#7a4d22" stroke="${K.line}" stroke-width="2"/>
+<g stroke="#5a3b1f" stroke-opacity=".6" stroke-width="2">${Array.from({ length: Math.floor(w / 120) }, (_, i) => `<path d="M${60 + i * 120} ${WALL - 126}v122"/>`).join("")}</g>
+<g stroke="#fff" stroke-opacity=".035" stroke-width="18">${Array.from({ length: Math.floor(w / 48) }, (_, i) => `<path d="M${i * 48 + 12} 0v${WALL - 138}"/>`).join("")}</g>`;
+  // Affiche Vidéotex et fenêtre de nuit sur le mur du fond.
+  const poster = `<g transform="translate(520 96)"><rect width="230" height="160" rx="6" fill="#0a0d0d" stroke="${K.line}" stroke-width="4"/>
+<rect x="12" y="12" width="206" height="136" fill="#020606"/>
+<text x="115" y="54" font-family="Courier New, monospace" font-size="30" font-weight="700" fill="${C.cyan}" text-anchor="middle" letter-spacing="2">3615</text>
+<text x="115" y="88" font-family="Courier New, monospace" font-size="22" font-weight="700" fill="#ffd400" text-anchor="middle" letter-spacing="2">LEMEGETON</text>
+<g fill="${C.magenta}">${Array.from({ length: 12 }, (_, i) => `<rect x="${30 + i * 14}" y="${106 + (i % 2) * 6}" width="10" height="10"/>`).join("")}</g>
+<text x="115" y="140" font-family="Courier New, monospace" font-size="11" fill="#7dfc9a" text-anchor="middle">CONNEXION ...</text></g>`;
+  const windowArt = `<g transform="translate(110 80)"><rect width="250" height="200" rx="4" fill="#3d2a17" stroke="${K.line}" stroke-width="4"/>
+<rect x="12" y="12" width="226" height="176" fill="#101a2e"/><circle cx="180" cy="60" r="20" fill="#f3efd2"/><circle cx="188" cy="54" r="18" fill="#101a2e"/>
+<g fill="#fff">${[[40, 40], [90, 70], [140, 30], [60, 120], [200, 130], [120, 150], [30, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join("")}</g>
+<path d="M125 12v176M12 100h226" stroke="#3d2a17" stroke-width="10"/></g>`;
+  const backWall = box(-R - 16, R, 0, WALL, -R - 16, -R, C.wall, {
+    e0: frame([-R - 16, WALL, -R], [1, 0, 0], [0, -1, 0], `${wainscot(2 * R + 16)}${windowArt}${poster}`),
+  });
+  // Mur de gauche : fiche technique épinglée et prise murale.
+  const sheet = `<g transform="translate(470 120) rotate(-2)"><rect width="200" height="150" fill="#efe8d6" stroke="${K.line}" stroke-width="3"/>
+<text x="100" y="30" font-family="Verdana, sans-serif" font-size="15" font-weight="700" fill="#222" text-anchor="middle">LEMEGETON</text>
+<text x="100" y="48" font-family="Verdana, sans-serif" font-size="10" fill="${C.magenta}" text-anchor="middle">FICHE TECHNIQUE</text>
+<g fill="none" stroke="#555" stroke-width="2"><rect x="30" y="62" width="50" height="40" rx="6"/><rect x="38" y="70" width="34" height="24" rx="3"/><rect x="34" y="104" width="42" height="30" rx="4"/>
+<rect x="120" y="62" width="50" height="40" rx="6"/><path d="M120 104h50v30h-50z"/></g><circle cx="100" cy="8" r="6" fill="${K.red}"/></g>
+<g transform="translate(160 ${WALL - 190})"><rect width="40" height="56" rx="6" fill="${C.beige}" stroke="${K.line}" stroke-width="3"/><circle cx="14" cy="22" r="4" fill="#333"/><circle cx="26" cy="22" r="4" fill="#333"/></g>`;
+  const leftWall = box(-R - 16, -R, 0, WALL, -R, R, C.wall, {
+    // Vu de la pièce, la droite de ce mur va vers le fond (-z).
+    x1: frame([-R, WALL, R], [0, 0, -1], [0, -1, 0], `${wainscot(2 * R)}${sheet}`),
+  });
+
+  // Tapis aux couleurs du personnage et socle de recharge : on marche dessus.
+  const rug = box(-230, 150, 0, 3, -150, 210, C.rug, {
+    e1: frame([-230, 3, -150], [1, 0, 0], [0, 0, 1], `<rect x="14" y="14" width="352" height="332" rx="10" fill="none" stroke="${C.cyan}" stroke-opacity=".7" stroke-width="5"/>
+<rect x="34" y="34" width="312" height="292" rx="6" fill="none" stroke="${C.magenta}" stroke-opacity=".55" stroke-width="3"/>
+<g fill="${C.cyan}" fill-opacity=".35">${Array.from({ length: 6 }, (_, i) => `<rect x="${70 + i * 42}" y="160" width="26" height="26" transform="rotate(45 ${83 + i * 42} 173)"/>`).join("")}</g>`),
+  });
+  const pad = box(PAD.x - 70, PAD.x + 70, 0, 10, PAD.z - 70, PAD.z + 70, K.dark, {
+    e1: frame([PAD.x - 70, 10, PAD.z - 70], [1, 0, 0], [0, 0, 1], `<circle class="esp-pad-ring" cx="70" cy="70" r="52" fill="none" stroke="${C.cyan}" stroke-width="6" filter="url(#lmg3-glow)"/>
+<circle cx="70" cy="70" r="36" fill="${C.cyan}" fill-opacity=".12"/><text x="70" y="128" font-family="Verdana, sans-serif" font-size="11" fill="${C.cyan}" text-anchor="middle" letter-spacing="2">RECHARGE</text>`),
+  });
+
+  // Bureau contre le mur du fond, avec un vrai Minitel 1 (beige, clavier rabattu).
+  const desk = [
+    ...[[156, -404], [374, -404], [156, -276], [374, -276]].map(([x, z]) => box(x, x + 14, 0, 150, z, z + 14, K.wood)),
+    box(150, 390, 148, 166, -410, -260, K.wood),
+  ];
+  const minitelScreen = `<rect x="8" y="8" width="108" height="86" rx="8" fill="#2b2620" stroke="${K.line}" stroke-width="2"/>
+<rect x="16" y="15" width="92" height="70" rx="5" fill="#041012"/>
+<g font-family="Courier New, monospace" font-weight="700"><text x="24" y="34" font-size="13" fill="${C.cyan}">3615</text><text x="24" y="52" font-size="10" fill="#ffd400">LEMEGETON</text>
+<text class="esp-cursor" x="24" y="72" font-size="11" fill="#7dfc9a">&gt;_</text></g>`;
+  const minitel = [
+    prism([[-292, 166], [-292, 282], [-376, 282], [-392, 266], [-392, 184], [-372, 166]], 205, 325, C.beige, {
+      e0: frame([205, 282, -292], [1, 0, 0], [0, -1, 0], minitelScreen),
+      e1: frame([205, 282, -376], [1, 0, 0], [0, 0, 1], `<rect x="30" y="10" width="60" height="40" rx="6" fill="#b5a98a" stroke="${K.line}" stroke-width="1.5"/>`),
+    }),
+    box(208, 322, 166, 174, -292, -238, C.brown, {
+      e1: frame([208, 174, -292], [1, 0, 0], [0, 0, 1], `${Array.from({ length: 3 }, (_, r) => Array.from({ length: 9 }, (_, c) => `<rect x="${8 + c * 11}" y="${8 + r * 12}" width="8" height="8" rx="1.5" fill="${c > 6 ? (r === 0 ? K.green : K.orange) : "#2a2622"}"/>`).join("")).join("")}`),
+    }),
+  ];
+  // Caisses empilées dans le coin.
+  const crateFace = (w, h, label) => `<g stroke="#5a3b1f" stroke-width="4" fill="none"><rect x="6" y="6" width="${w - 12}" height="${h - 12}"/><path d="M6 6L${w - 6} ${h - 6}"/></g>${label ? `<rect x="${w / 2 - 44}" y="${h / 2 - 14}" width="88" height="28" fill="#efe8d6" stroke="${K.line}" stroke-width="2"/><text x="${w / 2}" y="${h / 2 + 6}" font-family="Verdana, sans-serif" font-size="13" font-weight="700" fill="${K.red}" text-anchor="middle">${label}</text>` : ""}`;
+  const crates = [
+    box(-400, -270, 0, 130, -400, -270, K.wood, {
+      e0: frame([-400, 130, -270], [1, 0, 0], [0, -1, 0], crateFace(130, 130, "FRAGILE")),
+      x1: frame([-270, 130, -270], [0, 0, -1], [0, -1, 0], crateFace(130, 130, "")),
+    }),
+    box(-390, -290, 130, 220, -390, -290, K.wood, {
+      e0: frame([-390, 220, -290], [1, 0, 0], [0, -1, 0], crateFace(100, 90, "MINITEL")),
+      x1: frame([-290, 220, -290], [0, 0, -1], [0, -1, 0], crateFace(100, 90, "")),
+    }),
+  ];
+  // Plante en pot (pot en bois, feuilles en prismes plats).
+  const plant = [
+    box(300, 380, 0, 80, -150, -70, K.wood),
+    box(304, 376, 78, 84, -146, -74, "#2b2017", undefined, { grain: false }),
+    ...[[-20, 0], [18, 4], [0, -22], [4, 20]].map(([dx, dz], i) => prism([[-110 + dz - 6, 84], [-110 + dz + 6, 84], [-110 + dz + 4, 170 + i * 12], [-110 + dz - 4, 170 + i * 12]], 340 + dx - 14, 340 + dx + 14, "#3f7a3a")),
+  ];
+
+  return {
+    floor: [floor, rug, pad],
+    walls: [backWall, leftWall],
+    objects: [
+      { parts: [...desk, ...minitel], solid: [150, 390, -R, -255] },
+      { parts: crates, solid: [-R, -270, -R, -270] },
+      { parts: plant, solid: [300, 380, -150, -70] },
+    ],
+  };
+}
+
+export async function attach({ svg, button, figure, reduced }) {
+  const v3 = await import(new URL(figure.dataset.robotModel, document.baseURI).href);
+  const cam = v3.camera(CAM.yaw, CAM.pitch, VIEW);
+  const room = scene(v3);
+  const draw = (parts) => parts.map((part) => v3.drawPart(part, cam)).join("");
+  const depthOf = (parts) => {
+    const pts = parts.flatMap((part) => (part.kind === "ball" ? [part.c] : part.faces.flatMap((face) => face.pts)));
+    const c = pts.reduce((a, p) => [a[0] + p[0], a[1] + p[1], a[2] + p[2]], [0, 0, 0]).map((v) => v / pts.length);
+    return cam.rot(c)[2];
+  };
+  // La caméra ne bouge pas : sol, murs et meubles se dessinent une fois pour toutes.
+  // Plateau d'abord, murs ensuite (ils couvrent le bord du plateau), puis tapis et socle.
+  const base = draw([room.floor[0]]) + draw(room.walls) + draw(room.floor.slice(1));
+  const objects = room.objects.map((object) => ({ ...object, svg: draw(object.parts), depth: depthOf(object.parts) }));
+
+  svg.setAttribute("viewBox", `0 0 ${VIEW.width} ${VIEW.height}`);
+  svg.classList.add("esp");
+  const layer = (name) => {
+    const g = document.createElementNS(SVG_NS, "g");
+    g.setAttribute("class", name);
+    return g;
+  };
+  const back = layer("esp-back");
+  const front = layer("esp-front");
+  svg.querySelector(".lmg3-under").before(back);
+  svg.querySelector(".lmg3-over").after(front);
+  const style = document.createElementNS(SVG_NS, "style");
+  style.textContent = `.esp .esp-pad-ring{animation:esp-pad 2.4s ease-in-out infinite}@keyframes esp-pad{50%{opacity:.45}}
+.esp .esp-cursor{animation:esp-blink 1s steps(1,end) infinite}@keyframes esp-blink{50%{opacity:0}}
+.esp .esp-target{animation:esp-target 1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes esp-target{from{transform:scale(.5);opacity:1}to{transform:scale(1.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.esp *{animation:none!important}}`;
+  svg.prepend(style);
+
+  // Le robot arrive au centre, tourné vers la caméra.
+  const state = { x: 0, z: 40, heading: CAM.yaw, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false };
+  const mood = figure.querySelector("[data-robot-mood]");
+  const restingText = mood?.textContent ?? "";
+
+  const blocked = (x, z) => {
+    if (Math.abs(x) > R - BODY + 30 || Math.abs(z) > R - BODY + 30) return true;
+    if (x < -R + BODY || z < -R + BODY) return true;
+    return objects.some(({ solid: [x0, x1, z0, z1] }) => x > x0 - BODY && x < x1 + BODY && z > z0 - BODY && z < z1 + BODY);
+  };
+
+  // Point du sol (y = 0) sous un clic : projection inverse de la caméra.
+  function floorPoint(event) {
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const yaw = CAM.yaw * Math.PI / 180, pitch = CAM.pitch * Math.PI / 180;
+    const xr = (point.x - VIEW.cx) / VIEW.scale;
+    const zr = (point.y - VIEW.cy) / (VIEW.scale * Math.sin(pitch));
+    return { x: xr * Math.cos(yaw) + zr * Math.sin(yaw), z: -xr * Math.sin(yaw) + zr * Math.cos(yaw) };
+  }
+  button.addEventListener("click", (event) => {
+    if (event.target.closest?.(".lmg3-under, .lmg3-over, .lmg3-screen")) return; // clic sur lui : humeur
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    const { x, z } = floorPoint(event);
+    if (Math.abs(x) <= R && Math.abs(z) <= R) {
+      state.target = { x: Math.max(-R + BODY, Math.min(R - BODY + 30, x)), z: Math.max(-R + BODY, Math.min(R - BODY + 30, z)) };
+      wake();
+    }
+  }, true);
+
+  // Flèches et ZQSD, par rapport à l'écran : haut = vers le fond de la pièce.
+  const KEYS = { ArrowUp: "up", z: "up", w: "up", ArrowDown: "down", s: "down", ArrowLeft: "left", q: "left", a: "left", ArrowRight: "right", d: "right" };
+  button.addEventListener("keydown", (event) => {
+    const key = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+    if (!key) return;
+    state.keys.add(key);
+    state.target = null;
+    event.preventDefault();
+    wake();
+  });
+  button.addEventListener("keyup", (event) => state.keys.delete(KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key]));
+  button.addEventListener("blur", () => state.keys.clear());
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+
+  for (const chip of figure.querySelectorAll("[data-espace-go]")) {
+    chip.addEventListener("click", () => {
+      state.target = chip.dataset.espaceGo === "recharge" ? { ...PAD } : { x: 0, z: 40 };
+      button.focus({ preventScroll: true });
+      wake();
+    });
+  }
+
+  function direction() {
+    const yaw = CAM.yaw * Math.PI / 180;
+    // Directions de l'écran posées au sol : droite = (cos, -sin), fond = (-sin, -cos).
+    let sx = 0, sy = 0;
+    if (state.keys.has("right")) sx += 1;
+    if (state.keys.has("left")) sx -= 1;
+    if (state.keys.has("up")) sy += 1;
+    if (state.keys.has("down")) sy -= 1;
+    if (sx || sy) {
+      const dx = sx * Math.cos(yaw) - sy * Math.sin(yaw);
+      const dz = -sx * Math.sin(yaw) - sy * Math.cos(yaw);
+      const n = Math.hypot(dx, dz);
+      return { dx: dx / n, dz: dz / n, dist: Infinity };
+    }
+    if (!state.target) return null;
+    const dx = state.target.x - state.x, dz = state.target.z - state.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 6) { state.target = null; return null; }
+    return { dx: dx / dist, dz: dz / dist, dist };
+  }
+
+  let raf = 0;
+  function tick(now) {
+    raf = 0;
+    if (!svg.isConnected) return;
+    const dt = Math.min(.05, (now - (state.last || now)) / 1000);
+    state.last = now;
+    const dir = direction();
+    let moving = false;
+    if (dir) {
+      // Se tourner d'abord, puis avancer : le cap suit la direction en douceur.
+      const want = Math.atan2(dir.dx, dir.dz) * 180 / Math.PI;
+      const gap = ((want - state.heading) % 360 + 540) % 360 - 180;
+      state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 420);
+      if (Math.abs(gap) < 70) {
+        const stepLength = Math.min(dir.dist, SPEED * dt * (1 - Math.abs(gap) / 140));
+        const nx = state.x + dir.dx * stepLength, nz = state.z + dir.dz * stepLength;
+        if (!blocked(nx, nz)) { state.x = nx; state.z = nz; moving = true; }
+        else if (!blocked(nx, state.z)) { state.x = nx; moving = true; }
+        else if (!blocked(state.x, nz)) { state.z = nz; moving = true; }
+        else state.target = null;
+      }
+    }
+    // Point hors d'atteinte (dans un meuble) : on abandonne après un moment sans approcher.
+    if (state.target && !state.keys.size) {
+      const left = Math.hypot(state.target.x - state.x, state.target.z - state.z);
+      if (left < (state.best ?? Infinity) - 1) { state.best = left; state.stall = 0; } else state.stall = (state.stall ?? 0) + dt;
+      if (state.stall > .5) state.target = null;
+    }
+    if (!state.target) { state.best = Infinity; state.stall = 0; }
+    state.walk += ((moving ? 1 : 0) - state.walk) * Math.min(1, dt * 8);
+    state.phase += dt * 11 * state.walk;
+    const onPad = Math.hypot(state.x - PAD.x, state.z - PAD.z) < 50 && !moving;
+    if (onPad !== state.onPad) {
+      state.onPad = onPad;
+      if (mood && !svg.classList.contains("lmg-truescreen")) mood.textContent = onPad ? "Recharge… Lemegéton reprend des forces." : restingText;
+    }
+
+    const robot = v3.render({
+      yaw: CAM.yaw, pitch: CAM.pitch, view: VIEW, t: now / 1000, still: reduced.matches,
+      pose: { x: state.x, z: state.z, heading: state.heading, scale: SIZE }, motion: { walk: reduced.matches ? 0 : state.walk, phase: state.phase },
+    });
+    let marker = "";
+    if (state.target) {
+      const [mx, my] = cam.proj([state.target.x, 1, state.target.z]);
+      marker = `<ellipse class="esp-target" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" rx="34" ry="17" fill="none" stroke="#00e5ff" stroke-width="4"/>`;
+    }
+    back.innerHTML = base + marker + objects.filter((o) => o.depth < robot.depth).map((o) => o.svg).join("");
+    front.innerHTML = objects.filter((o) => o.depth >= robot.depth).map((o) => o.svg).join("");
+    svg.querySelector(".lmg3-under").innerHTML = robot.under;
+    svg.querySelector(".lmg3-over").innerHTML = robot.over;
+    const screen = svg.querySelector(".lmg3-screen");
+    if (robot.screen) { screen.setAttribute("transform", robot.screen); screen.removeAttribute("display"); } else screen.setAttribute("display", "none");
+
+    const busy = state.keys.size || state.target || state.walk > .01;
+    if (state.visible && (busy || !reduced.matches)) raf = requestAnimationFrame(tick);
+  }
+  function wake() {
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      state.visible = entry.isIntersecting;
+      if (state.visible) wake();
+    }).observe(svg);
+  }
+  wake();
+}

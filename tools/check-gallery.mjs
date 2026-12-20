@@ -49,9 +49,9 @@ const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
-for (const page of ["index.html", "svg/index.html", "modeles/index.html"]) {
+for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
-  const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
+  const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume|data-robot-model)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
   for (const [, url, query] of refs) {
     const source = (await readFile(join(gallery, dirname(page), url), "utf8")).replace(/\r\n/g, "\n");
@@ -74,6 +74,11 @@ for (const [file, builder, marker] of [["lemegeton-v2.svg", "build-lemegeton-svg
 const volume = await readFile(join(gallery, "lemegeton-v3.js"), "utf8");
 for (const name of ["export function render", "export function attach", "export const PRESETS"]) assert.ok(volume.includes(name), `lemegeton-v3.js : ${name} manquant`);
 assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes('data-robot-volume="../lemegeton-v3.js?v='), "svg/index.html ne charge pas le module de la v3");
+// Atelier (espace/) : la v3 y marche ; module de la scène et module du robot, tous deux versionnés.
+const espaceHtml = await readFile(join(gallery, "espace", "index.html"), "utf8");
+assert.ok(espaceHtml.includes('data-robot-volume="./espace.js?v=') && espaceHtml.includes('data-robot-model="../lemegeton-v3.js?v='), "espace/index.html ne charge pas la scène et le robot");
+assert.ok((await readFile(join(gallery, "espace", "espace.js"), "utf8")).includes("export async function attach"), "espace.js : attach manquant");
+for (const page of ["index.html", "svg/index.html", "modeles/index.html"]) assert.ok((await readFile(join(gallery, page), "utf8")).includes('espace/">Espace</a>'), `${page} : lien vers espace/ manquant`);
 // Aperçu des yeux (eyes/) : page, iframe du moteur web et bundle généré par tools/build-eyes.mjs.
 const eyes = join(gallery, "eyes");
 const eyesHtml = await readFile(join(eyes, "index.html"), "utf8");
@@ -121,6 +126,6 @@ for (const model of models) {
   assert.ok(modelsHtml.includes(`src="./${model}"`), `${model} n'est pas montré par modeles/index.html`);
 }
 await stat(join(gallery, "modeles", "vendor", "model-viewer.min.js"));
-console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview, animated SVG v1/v2/v3, rotation and ${models.length} 3D models present.`);
+console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview, animated SVG v1/v2/v3, workshop, rotation and ${models.length} 3D models present.`);
 
 

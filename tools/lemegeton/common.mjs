@@ -196,7 +196,7 @@ export function galleryPages(dir = gallery) {
 export function versionPages() {
   for (const page of galleryPages()) {
     let html = readFileSync(page, "utf8");
-    html = html.replace(/(src|href|data-robot-next|data-robot-volume)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(?:\?v=[0-9a-f]+)?"/g, (whole, attr, url) => {
+    html = html.replace(/(src|href|data-robot-next|data-robot-volume|data-robot-model)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(?:\?v=[0-9a-f]+)?"/g, (whole, attr, url) => {
       if (url.includes("/vendor/") || url.includes("eyes/")) return whole;
       const file = join(dirname(page), url);
       return `${attr}="${url}?v=${assetVersion(file)}"`;
