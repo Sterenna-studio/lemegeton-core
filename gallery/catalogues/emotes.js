@@ -94,3 +94,30 @@ export const EMOTES = [
     ],
   },
 ];
+
+// Hors du menu (lot 11) : le livre « +18 » de Lemegéton, qui n'est qu'un catalogue de cartes
+// graphiques et de cartes mères. Quand il s'ennuie (immobile LECTURE.attente secondes), il le sort
+// et le feuillette ; si on clique sur lui pendant ce temps, il le cache, gêné (GENE). Le livre est
+// dessiné par gallery/espace/livre.js.
+export const LECTURE = {
+  id: "lecture", label: "Lire", texte: "Lemegéton sort discrètement un livre… « +18 » ?", touche: null,
+  visage: "love", effet: null, duree: 9, attente: 30, reprise: 75,
+  cles: [
+    { t: 0 },
+    { t: .8, droit: { pitch: 70, roll: -14 }, gauche: { pitch: 70, roll: -14 }, tete: { tangage: -14 } },
+    { t: 4.4, droit: { pitch: 74, roll: -14 }, gauche: { pitch: 66, roll: -14 }, tete: { tangage: -16, lacet: 6 } },
+    { t: 8.2, droit: { pitch: 70, roll: -14 }, gauche: { pitch: 70, roll: -14 }, tete: { tangage: -14 } },
+    { t: 9 },
+  ],
+};
+
+export const GENE = {
+  id: "gene", label: "Gêné", texte: "Pris sur le fait ! Lemegéton cache le livre derrière son dos… ce n’était qu’un catalogue de cartes graphiques et de cartes mères.", touche: null,
+  visage: "surprise", effet: null, duree: 3.2,
+  cles: [
+    { t: 0, droit: { pitch: 70, roll: -14 }, gauche: { pitch: 70, roll: -14 } },
+    { t: .35, droit: { pitch: -40 }, gauche: { pitch: -40 }, tete: { lacet: 35, tangage: -10 }, accroupi: .25 },
+    { t: 2.4, droit: { pitch: -40 }, gauche: { pitch: -40 }, tete: { lacet: 35, tangage: -10 }, accroupi: .25 },
+    { t: 3.2 },
+  ],
+};

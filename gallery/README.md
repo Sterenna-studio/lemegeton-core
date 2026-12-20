@@ -240,6 +240,49 @@ Marcher, sauter, s'accroupir ou cliquer le sol interrompt l'emote ; les bras rev
   l'écart. Sans pose, les bras restent ceux de la v3.
 - Le visage passe par l'événement `lmg-humeur` (`{ emotion, duree }`) de `robot.js`.
 
+## Objets (lot 11)
+
+Sous la pièce v2, la rangée « Objets » est l'inventaire : un bouton par objet du catalogue
+(`catalogues/objets.js`). Les objets de base sont libres ; ceux marqués « à gagner » sont
+verrouillés tant qu'on ne les a pas obtenus.
+
+- **Poser** : choisir un objet, puis cliquer sur le sol. Un aperçu suit le pointeur, vert si la
+  place est libre, rouge sinon (hors de la pièce, sur un meuble, ou trop près de Lemegéton, du
+  socle, de la garde-robe ou du centre). T tourne l'objet d'un quart de tour, Échap annule.
+- **Choisir un objet posé** (clic dessus) : Déplacer, Tourner (T), Ranger. « Tout ranger » vide la
+  pièce.
+- Les objets suivent une grille de cases de 60 unités (14 × 14), bloquent Lemegéton comme les
+  meubles, et sont enregistrés avec la pièce (`etat.js`, version 6, `objets`). Le code pièce les
+  transporte.
+
+### Ajouter un meuble ou une déco
+
+Une entrée dans `catalogues/objets.js`, sans code : un `id`, un `label`, une `categorie` (meuble ou
+deco), une `origine` (`base` ou `a-gagner`), une `taille` en cases, et des `blocs` (des pavés en
+unités, chacun avec une `couleur` et des motifs pour sa `face` avant, ses `cotes` et son `dessus`,
+pris dans `MOTIFS` de `espace/objets.js`). `node tools/check-espace.mjs` vérifie chaque entrée
+(emprise, motifs, dessin dans les quatre sens). Un nouveau motif = une fonction dans `MOTIFS`.
+
+### Gagner un objet
+
+Ce qui est gagné est gardé à part de la pièce (`espace/inventaire.js`, clé
+`lemegeton.inventaire`) : « Oublier sa place » ou ouvrir une pièce reçue n'y touche pas, et un
+code de partage ne le transmet pas. Une page ou un jeu donne un objet par :
+
+```js
+dispatchEvent(new CustomEvent("lmg-gagner", { detail: { id: "trophee" } }));
+```
+
+Aucune règle de gain n'existe encore : le trophée et la borne d'arcade attendent la leur.
+
+### Le livre « +18 »
+
+Quand Lemegéton reste 30 s sans rien faire, il sort discrètement un livre « +18 » et le feuillette
+(`LECTURE` dans `catalogues/emotes.js`, dessin dans `espace/livre.js`). Cliquer sur lui pendant ce
+temps le prend sur le fait : il cache le livre dans son dos, gêné (`GENE`), et l'on voit que ce
+n'était qu'un catalogue de cartes graphiques et de cartes mères. Le même livre existe aussi comme
+objet à poser.
+
 ## Garde-robe de têtes (lot 12)
 
 Contre le mur de gauche de la pièce v2, un meuble range une tête par type d'écran (lot 6) ; la

@@ -187,7 +187,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 | **8. Bras extensibles et emotes** ✅ fait (#35) | Bras en tuyau spiralé (variante de la fiche) ; catalogue `emotes.js` (pose, visage, effet, durée) et un menu. | I-04, I-06 | 1, 2 | M | Au moins cinq emotes jouables, et les bras s'allongent et reviennent. |
 | **9. Personnalisation et graine** ✅ fait (#38) | Catalogues de motifs (sol, tapis, murs) ; générateur à graine ; Leme décorateur. | I-13, I-15 | 0 | M | Une même graine donne la même pièce, et Leme sait en changer seul si on le lui permet. |
 | **10. Sauvegarde et partage** ✅ fait (#39) | Codes graine et pièce, champ « Coller un code », ancre d'URL. | I-16 | 9 | S | Un code collé sur un autre navigateur rend la même pièce. |
-| **11. Objets** | Catalogue `objets.js`, inventaire, placement sur grille, collisions, sauvegarde. | I-14 | 9, 10 | L | On obtient, place, déplace et retire un objet, et il reste au rechargement. |
+| **11. Objets** ✅ fait | Catalogue `objets.js`, inventaire, placement sur grille, collisions, sauvegarde. | I-14 | 9, 10 | L | On obtient, place, déplace et retire un objet, et il reste au rechargement. |
 | **12. Garde-robe de têtes** ✅ fait | Meuble de l'atelier ; Leme y va et change de tête (donc de type d'écran). | I-10 | 6, 2 | M | Le changement est animé et sauvegardé. |
 
 Ordre conseillé : 0, puis les petits lots indépendants (1, 3, 4), puis 2 et 5, ensuite 7 et 9 / 10,
@@ -237,6 +237,6 @@ calcul passent ; rien de l'API de Sigil (micro, webcam, régie, jetons) n'est re
 
 1. **Bouche et canon** : Sigil la dessine déjà sans trahir le canon (rien au repos, « lueur » sans bouche). Faut-il l'écrire dans `canon/IDENTITE.md` et `canon/VISAGE.md`, ou garder le mode test dans la galerie ?
 2. **v3bis** : est-ce bien « v3 + tête articulée, bouche, bras, clavier, saut, emotes », la v4 ajoutant l'écran bombé ?
-3. **Objets** : comment les obtient-on ? Catalogue libre, objets trouvés dans la pièce, récompenses (temps passé, emotes découvertes) ?
+3. **Objets** : comment les obtient-on ? Catalogue libre, objets trouvés dans la pièce, récompenses (temps passé, emotes découvertes) ? → **Tranché (lot 11)** : les objets de base sont libres ; les autres (`origine: "a-gagner"`) se gagnent par l'évènement `lmg-gagner`, sans règle de gain pour l'instant (à décider plus tard : trouvés, récompenses…). Un nouvel objet = une entrée de données (pavés et motifs).
 4. **Leme décide seul** (décor, mode de clavier, emotes) : à quelle fréquence, et faut-il un interrupteur pour l'en empêcher ?
 5. **Code de partage** : la graine seule suffit-elle au début, le code « pièce entière » venant avec les objets ?

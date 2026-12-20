@@ -20,6 +20,10 @@
 // code » ; la pièce d'avant est mise de côté pour pouvoir y revenir.
 // Lot 12 : garde-robe de têtes (catalogues/tetes.js, dessinée par tetes.js) contre le mur de
 // gauche : choisir un écran (boutons ou E) l'y envoie ; il pose sa tête et en prend une autre.
+// Lot 11 : objets (catalogues/objets.js, dessinés et placés par objets.js) : un inventaire, la pose
+// sur la grille du sol (aperçu vert ou rouge), déplacer, tourner, ranger ; enregistrés avec la
+// pièce. Les objets de base sont libres ; les autres se gagnent (inventaire.js, lmg-gagner).
+// Et quand il s'ennuie, Leme sort son livre « +18 » (livre.js) ; cliquer sur lui le rend gêné.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
@@ -37,11 +41,15 @@ import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
 import { GARDE_ROBE } from "../catalogues/tetes.js?v=c4d3468dbf";
 import { levee as leveeTete, meuble as dessinerMeuble } from "./tetes.js?v=c7f34c1ba1";
-import { EMOTES } from "../catalogues/emotes.js?v=ad11164573";
+import { OBJETS } from "../catalogues/objets.js?v=b9e9aab0da";
+import { emprise, libre, pieces as piecesObjet, placeVers } from "./objets.js?v=1997f7978b";
+import { gagner, gagnes, possede } from "./inventaire.js?v=5dffa25880";
+import { couverture as livreFerme, pages as livreOuvert } from "./livre.js?v=7f5f39e557";
+import { EMOTES, GENE, LECTURE } from "../catalogues/emotes.js?v=09a86b45b6";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4fd2325998";
-import { ancre, codePiece, lireCode } from "./partage.js?v=fa755b33e8";
-import { aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=f0e5da57fa";
+import { ancre, codePiece, lireCode } from "./partage.js?v=5f780f5fd2";
+import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=324d982c2c";
 
 const R = 420; // demi-côté de la pièce
 const WALL = 520;
@@ -184,6 +192,27 @@ export async function attach({ svg, button, figure, reduced }) {
   // Redessinés quand le décor ou la tête portée changent (appliquerDecor) ; les meubles, eux, ne bougent pas.
   let base = "";
   let objects = dessinerObjets(scene(robot, DECOR_DEFAUT, ECRAN_DEFAUT));
+  // Meubles fixes de la pièce (leurs rectangles au sol) : les objets posés ne peuvent pas y aller.
+  let meublesFixes = objects.map((o) => o.solid);
+  const outils = { box: robot.box, frame: robot.frame, K: robot.K };
+  // Objets posés (lot 11) : ceux du catalogue, à une place libre (sinon laissés de côté au dessin) ;
+  // celui que l'on déplace n'est pas dessiné. Chacun porte data-objet (son rang dans etat.objets).
+  function dessinerPoses() {
+    const pris = [...meublesFixes];
+    const liste = [];
+    etat.objets.forEach((place, i) => {
+      const objet = OBJETS.find((o) => o.id === place.id);
+      if (!objet || i === pose.deplace) return;
+      const rect = emprise(objet, place, R);
+      if (!libre(rect, { R, occupes: pris }).ok) return;
+      pris.push(rect);
+      const parts = piecesObjet(objet, place, R, outils);
+      liste.push({ parts, solid: rect, index: i, svg: `<g data-objet="${i}">${draw(parts)}</g>`, depth: groupDepth(parts, cam) });
+    });
+    return liste;
+  }
+  // Pose en cours : l'objet à poser, son quart de tour, le rang de celui qu'on déplace, la place survolée.
+  const pose = { objet: null, r: 0, deplace: null, survol: null };
 
   svg.setAttribute("viewBox", `0 0 ${VIEW.width} ${VIEW.height}`);
   svg.classList.add("esp");
@@ -234,6 +263,7 @@ export async function attach({ svg, button, figure, reduced }) {
   // État sauvegardé (etat.js) : le robot reprend sa dernière place, si elle est libre.
   const lu = charger();
   let etat = lu.etat;
+  objects = [...objects, ...dessinerPoses()];
   if (blocked(etat.robot.x, etat.robot.z)) {
     const { x, z, cap } = etatParDefaut().robot;
     etat = { ...etat, robot: { ...etat.robot, x, z, cap } };
@@ -261,10 +291,23 @@ export async function attach({ svg, button, figure, reduced }) {
   document.addEventListener("visibilitychange", () => { if (document.hidden) enregistrer(); });
 
   button.addEventListener("click", (event) => {
-    if (event.target.closest?.(".lmg3-under, .lmg3-over, .lmg3-screen")) return; // clic sur lui : humeur
+    if (event.target.closest?.(".lmg3-under, .lmg3-over, .lmg3-screen")) {
+      // Clic sur lui : humeur (robot.js) ; mais pendant sa lecture, il cache son livre, gêné.
+      if (state.emote?.e.id === LECTURE.id) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        jouerEmote(GENE);
+      }
+      return;
+    }
     event.stopImmediatePropagation();
     event.preventDefault();
     const { x, z } = pointDuSol(event, svg, CAM.yaw, CAM.pitch, VIEW);
+    // Objets (lot 11) : en pose, le clic pose ; sinon, un clic sur un objet posé le choisit.
+    if (pose.objet) { poser(x, z); return; }
+    const touche = event.target.closest?.("[data-objet]");
+    if (touche) { choisirObjet(Number(touche.dataset.objet)); return; }
+    if (choisi !== null) choisirObjet(null);
     if (Math.abs(x) <= R && Math.abs(z) <= R) {
       annulerGarde();
       state.target = { x: Math.max(-R + BODY, Math.min(R - BODY + 30, x)), z: Math.max(-R + BODY, Math.min(R - BODY + 30, z)) };
@@ -473,7 +516,9 @@ export async function attach({ svg, button, figure, reduced }) {
   const appliquerDecor = (reveiller = true) => {
     const piece = scene(robot, etat.decor, ecran.id);
     base = dessinerBase(piece);
-    objects = dessinerObjets(piece);
+    const meubles = dessinerObjets(piece);
+    meublesFixes = meubles.map((o) => o.solid);
+    objects = [...meubles, ...dessinerPoses()];
     decorChips.forEach((chip) => chip.setAttribute("aria-pressed", String(etat.decor[chip.dataset.famille] === chip.dataset.choix)));
     if (champGraine && document.activeElement !== champGraine) champGraine.value = etat.decor.graine ?? "";
     decorateurChip?.setAttribute("aria-pressed", String(etat.decorateur));
@@ -565,6 +610,177 @@ export async function attach({ svg, button, figure, reduced }) {
     semer(graine, `Lemegéton redécore la pièce (graine ${graine}).`);
   }, 1000);
   appliquerDecor(false); // (la boucle d'animation n'existe pas encore)
+  // Objets (lot 11) : inventaire (un bouton par objet du catalogue, verrouillé s'il reste à
+  // gagner), pose sur la grille, objet choisi (déplacer, tourner, ranger). Enregistrés tout de suite.
+  const zoneObjets = figure.querySelector("[data-espace-objets]");
+  const zoneChoisi = figure.querySelector("[data-espace-objet]");
+  const objetChips = [];
+  let choisi = null; // rang dans etat.objets de l'objet choisi
+  let possedes = gagnes();
+  const RAISONS = { dehors: "il dépasse de la pièce", meuble: "la place est prise", passage: "il faut laisser de la place à Lemegéton (lui, le socle, la garde-robe et le centre)" };
+  const rectPad = [PAD.x - 70, PAD.x + 70, PAD.z - 70, PAD.z + 70];
+  // Une place est-elle libre ? (sauf le rang exclu : l'objet que l'on déplace ou tourne)
+  const placeLibre = (objet, place, exclu = null) => {
+    const autres = objects.filter((o) => o.index !== undefined && o.index !== exclu).map((o) => o.solid);
+    return libre(emprise(objet, place, R), {
+      R, occupes: [...meublesFixes, ...autres, rectPad],
+      cercles: [{ x: state.x, z: state.z, r: BODY + 6 }, { ...GARDE_ROBE.devant, r: BODY }, { x: 0, z: 40, r: BODY }],
+    });
+  };
+  const redessinerObjets = () => { appliquerDecor(); marquerObjets(); };
+  const enregistrerObjets = (objets) => {
+    etat = { ...etat, objets };
+    state.oubli = false;
+    enregistrer();
+    redessinerObjets();
+  };
+  function marquerObjets() {
+    objetChips.forEach((chip) => {
+      const objet = OBJETS.find((o) => o.id === chip.dataset.objet);
+      const a = possede(objet, possedes);
+      chip.setAttribute("aria-pressed", String(pose.objet?.id === objet.id && pose.deplace === null));
+      chip.setAttribute("aria-disabled", String(!a));
+      chip.textContent = a ? objet.label : `${objet.label} · à gagner`;
+      chip.title = a ? `Poser : ${objet.label}` : "Objet à gagner";
+    });
+    if (!zoneChoisi) return;
+    zoneChoisi.replaceChildren();
+    const objetDe = (i) => OBJETS.find((o) => o.id === etat.objets[i]?.id);
+    const titre = pose.objet ? `Poser : ${pose.objet.label}` : choisi !== null && objetDe(choisi) ? objetDe(choisi).label : null;
+    zoneChoisi.hidden = !titre;
+    if (!titre) return;
+    const span = document.createElement("span");
+    span.className = "page-card__label";
+    span.textContent = titre;
+    zoneChoisi.append(span);
+    const bouton = (texte, action) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "robot-chip";
+      chip.textContent = texte;
+      chip.addEventListener("click", () => { action(); button.focus({ preventScroll: true }); });
+      zoneChoisi.append(chip);
+    };
+    bouton("Tourner (T)", tourner);
+    if (pose.objet) bouton("Annuler (Échap)", () => { finirPose(); tell(restingText); });
+    else {
+      bouton("Déplacer", () => commencerPose(objetDe(choisi), choisi));
+      bouton("Ranger", () => {
+        const objet = objetDe(choisi);
+        const i = choisi;
+        choisi = null;
+        enregistrerObjets(etat.objets.filter((_, n) => n !== i));
+        tell(`Rangé dans l’inventaire : ${objet.label}.`);
+      });
+      bouton("Fermer", () => choisirObjet(null));
+    }
+  }
+  function choisirObjet(i) {
+    choisi = i;
+    if (i !== null) {
+      const objet = OBJETS.find((o) => o.id === etat.objets[i]?.id);
+      tell(`${objet.label} : Déplacer, Tourner (T) ou Ranger.`);
+    }
+    marquerObjets();
+  }
+  function commencerPose(objet, deplace = null) {
+    if (!objet) return;
+    if (deplace === null && etat.objets.length >= MAX_OBJETS) { tell(`La pièce est pleine (${MAX_OBJETS} objets) : rangez-en un d’abord.`); return; }
+    Object.assign(pose, { objet, deplace, r: deplace === null ? 0 : etat.objets[deplace].r, survol: null });
+    choisi = null;
+    tell(`Cliquez sur le sol pour poser « ${pose.objet.label} » ; T pour le tourner, Échap pour annuler.`);
+    redessinerObjets();
+  }
+  function finirPose() {
+    if (!pose.objet) return;
+    Object.assign(pose, { objet: null, deplace: null, survol: null });
+    redessinerObjets();
+  }
+  function poser(x, z) {
+    const place = placeVers(pose.objet, x, z, pose.r, R);
+    const verdict = placeLibre(pose.objet, place, pose.deplace);
+    if (!verdict.ok) { tell(`Pas ici : ${RAISONS[verdict.raison]}.`); return; }
+    const { label } = pose.objet;
+    const objets = pose.deplace === null ? [...etat.objets, place] : etat.objets.map((o, n) => (n === pose.deplace ? place : o));
+    Object.assign(pose, { objet: null, deplace: null, survol: null });
+    enregistrerObjets(objets);
+    tell(`Posé : ${label}.`);
+  }
+  function tourner() {
+    if (pose.objet) {
+      pose.r = (pose.r + 1) % 4;
+      if (pose.survol) pose.survol = { ...placeVers(pose.objet, pose.survol.cx, pose.survol.cz, pose.r, R), cx: pose.survol.cx, cz: pose.survol.cz };
+      wake();
+      return;
+    }
+    if (choisi === null) return;
+    const place = etat.objets[choisi];
+    const objet = OBJETS.find((o) => o.id === place.id);
+    const tourne = { ...place, r: (place.r + 1) % 4 };
+    const verdict = placeLibre(objet, tourne, choisi);
+    if (!verdict.ok) { tell(`Il ne peut pas tourner ici : ${RAISONS[verdict.raison]}.`); return; }
+    enregistrerObjets(etat.objets.map((o, n) => (n === choisi ? tourne : o)));
+  }
+  if (zoneObjets) {
+    const etiquette = document.createElement("span");
+    etiquette.className = "page-card__label";
+    etiquette.textContent = "Objets";
+    zoneObjets.append(etiquette);
+    for (const objet of [...OBJETS].sort((a, b) => (a.origine === b.origine ? 0 : a.origine === "base" ? -1 : 1))) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "robot-chip";
+      chip.dataset.objet = objet.id;
+      chip.addEventListener("click", () => {
+        if (!possede(objet, possedes)) tell(`${objet.label} : un objet à gagner, pas encore dans votre inventaire.`);
+        else if (pose.objet?.id === objet.id && pose.deplace === null) { finirPose(); tell(restingText); }
+        else commencerPose(objet);
+        button.focus({ preventScroll: true });
+      });
+      zoneObjets.append(chip);
+      objetChips.push(chip);
+    }
+    const tout = document.createElement("button");
+    tout.type = "button";
+    tout.className = "robot-chip";
+    tout.textContent = "Tout ranger";
+    tout.addEventListener("click", () => {
+      if (!etat.objets.length) { tell("Il n’y a aucun objet posé."); return; }
+      finirPose();
+      choisi = null;
+      enregistrerObjets([]);
+      tell("Tous les objets sont rangés dans l’inventaire.");
+      button.focus({ preventScroll: true });
+    });
+    zoneObjets.append(tout);
+    zoneObjets.hidden = false;
+  }
+  // Gagner un objet : une page ou un jeu envoie lmg-gagner { id } (sur window) ; voir le README.
+  addEventListener("lmg-gagner", (event) => {
+    const id = event.detail?.id;
+    const verdict = gagner(id, OBJETS);
+    possedes = gagnes();
+    if (verdict === "gagne") {
+      possedes = [...new Set([...possedes, id])];
+      tell(`Nouvel objet gagné : ${OBJETS.find((o) => o.id === id).label} !`);
+    }
+    marquerObjets();
+  });
+  // T tourne, Échap annule la pose (pas pendant une saisie dans un champ).
+  addEventListener("keydown", (event) => {
+    if (event.target.closest?.("input, textarea")) return;
+    if ((event.key === "t" || event.key === "T") && (pose.objet || choisi !== null)) { event.preventDefault(); tourner(); }
+    else if (event.key === "Escape" && pose.objet) { finirPose(); tell(restingText); }
+  });
+  // Aperçu de la pose : la place sous le pointeur, en vert si elle est libre, en rouge sinon.
+  addEventListener("pointermove", (event) => {
+    if (!pose.objet || !svg.isConnected) return;
+    const { x, z } = pointDuSol(event, svg, CAM.yaw, CAM.pitch, VIEW);
+    if (Math.abs(x) > R + 60 || Math.abs(z) > R + 60) { pose.survol = null; wake(); return; }
+    pose.survol = { ...placeVers(pose.objet, x, z, pose.r, R), cx: x, cz: z };
+    wake();
+  }, { passive: true });
+  marquerObjets();
   // Lumière (lot 5) : bouton ou L ; enregistrée tout de suite.
   const lumiereChip = figure.querySelector("[data-espace-lumiere]");
   state.lumiere = etat.lumiere;
@@ -624,7 +840,7 @@ export async function attach({ svg, button, figure, reduced }) {
   };
   figure.querySelector("[data-espace-sauter]")?.addEventListener("click", () => { jump(); button.focus({ preventScroll: true }); });
   crouchChip?.addEventListener("click", () => { toggleCrouch(); button.focus({ preventScroll: true }); });
-  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, E pour changer de tête (il va à la garde-robe), 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, E pour changer de tête (il va à la garde-robe), T pour tourner un objet, 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
 
   for (const chip of figure.querySelectorAll("[data-espace-go]")) {
     chip.addEventListener("click", () => {
@@ -640,6 +856,8 @@ export async function attach({ svg, button, figure, reduced }) {
   // Remet toute la pièce dans un état donné (place, lumière, écran, clavier, décor).
   const remettre = (nouveau, oubli) => {
     annulerGarde();
+    finirPose();
+    choisirObjet(null);
     etat = nouveau;
     if (blocked(etat.robot.x, etat.robot.z)) {
       const { x, z, cap } = etatParDefaut().robot;
@@ -687,7 +905,7 @@ export async function attach({ svg, button, figure, reduced }) {
     else {
       remettre(lu.etat, false);
       enregistrer();
-      tell(`Pièce ouverte${origine} : son décor, sa lumière, l’écran et le clavier de Lemegéton, et sa place.`);
+      tell(`Pièce ouverte${origine} : son décor, ses objets, sa lumière, l’écran et le clavier de Lemegéton, et sa place.`);
     }
     marquerDeCote();
     return true;
@@ -837,6 +1055,13 @@ export async function attach({ svg, button, figure, reduced }) {
     const settled = !dir && !moving && !state.garde && state.y === 0 && state.vy === 0 && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
     if (!settled || !state.stillSince) state.stillSince = now;
     state.suivi !== ETATS.actif && setSuivi(etatSuivi(state.suivi, { immobile: (now - state.stillSince) / 1000, pointeur: Boolean(state.pointer?.inside) }));
+    // Ennui (lot 11) : après LECTURE.attente secondes sans rien faire, il sort son livre « +18 ».
+    const occupe = !settled || state.emote || state.garde || pose.objet || state.suivi === ETATS.actif;
+    if (occupe || !state.prochaineLecture) state.prochaineLecture = Math.max(state.prochaineLecture ?? 0, now + LECTURE.attente * 1000);
+    else if (now >= state.prochaineLecture && state.visible && !document.hidden) {
+      state.prochaineLecture = now + LECTURE.reprise * 1000;
+      jouerEmote(LECTURE);
+    }
     const cible = state.suivi !== ETATS.libre ? visee() : null;
     const avant = { ...state.regard.tete, cap: state.heading };
     state.heading = suivre(state.regard, {
@@ -894,12 +1119,22 @@ export async function attach({ svg, button, figure, reduced }) {
       },
     });
     let marker = "";
+    let ghost = "";
     if (state.target) {
       const [mx, my] = cam.proj([state.target.x, 1, state.target.z]);
       marker = `<ellipse class="esp-target" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" rx="34" ry="17" fill="none" stroke="#00e5ff" stroke-width="4"/>`;
     }
+    if (pose.objet && pose.survol) {
+      const ok = placeLibre(pose.objet, pose.survol, pose.deplace).ok;
+      const [x0, x1, z0, z1] = emprise(pose.objet, pose.survol, R);
+      const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([px, pz]) => cam.proj([px, 2, pz]).slice(0, 2).map((v) => v.toFixed(1)).join(",")).join(" ");
+      const teinte = ok ? "#7dfc9a" : "#ff4d4d";
+      const fantome = piecesObjet(pose.objet, pose.survol, R, outils);
+      marker += `<polygon points="${pts}" fill="${teinte}" fill-opacity=".25" stroke="${teinte}" stroke-width="3"/>`;
+      ghost = `<g opacity=".55" pointer-events="none">${draw(fantome)}</g>`;
+    }
     back.innerHTML = base + marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => o.svg).join("");
-    front.innerHTML = objects.filter((o) => o.depth >= frameOut.depth).map((o) => o.svg).join("");
+    front.innerHTML = objects.filter((o) => o.depth >= frameOut.depth).map((o) => o.svg).join("") + ghost;
     svg.querySelector(".lmg3-under").innerHTML = frameOut.under;
     svg.querySelector(".lmg3-over").innerHTML = frameOut.over;
     const screen = svg.querySelector(".lmg3-screen");
@@ -932,7 +1167,19 @@ export async function attach({ svg, button, figure, reduced }) {
     if (state.emote) {
       const crouchNow = Math.max(state.crouch, g.crouch);
       const sommet = cam.proj([state.x, (430 + state.y + g.jump - robot.CROUCH * crouchNow) * SIZE, state.z]);
-      effetsLayer.innerHTML = effetsEmote(state.emote.e, (now - state.emote.t0) / 1000, sommet, 4.5);
+      const te = (now - state.emote.t0) / 1000;
+      let livre = "";
+      if (state.emote.e.id === LECTURE.id || state.emote.e.id === GENE.id) {
+        // Le livre entre ses mains, devant lui : vu de face seulement (de dos, il le cache).
+        const cap = state.heading * Math.PI / 180;
+        const [lx, ly] = cam.proj([state.x + Math.sin(cap) * 90 * SIZE, (215 + state.y - robot.CROUCH * crouchNow) * SIZE, state.z + Math.cos(cap) * 90 * SIZE]);
+        const face = Math.cos((state.heading - CAM.yaw) * Math.PI / 180);
+        if (state.emote.e.id === LECTURE.id) {
+          const montre = Math.min(1, te / .8, (LECTURE.duree - te) / .8);
+          if (face > .15 && montre > 0) livre = livreFerme(lx, ly, 1.45 * montre, Math.sin(te * 1.7) * 5);
+        } else livre = livreOuvert(lx + 90, ly - 80, te / GENE.duree);
+      }
+      effetsLayer.innerHTML = effetsEmote(state.emote.e, te, sommet, 4.5) + livre;
     } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();
 
     const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.squash > 0
