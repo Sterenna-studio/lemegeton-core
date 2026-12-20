@@ -34,6 +34,8 @@
 !/gallery/lemegeton-v2.svg
 !/gallery/lemegeton-v3.svg
 !/gallery/lemegeton-v3.js
+!/gallery/lemegeton-v4.svg
+!/gallery/lemegeton-v4.js
 !/gallery/robot.js
 !/gallery/truescreen.js
 !/gallery/bouche-styles.js
@@ -53,6 +55,7 @@
 !/gallery/modeles/vendor/*.txt
 !/tools/build-lemegeton-svg-v2.mjs
 !/tools/build-lemegeton-svg-v3.mjs
+!/tools/build-lemegeton-svg-v4.mjs
 !/tools/build-models.mjs
 !/tools/build-truescreen.mjs
 !/tools/lemegeton/
