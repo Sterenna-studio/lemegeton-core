@@ -1,0 +1,96 @@
+// État de l'atelier v2 (gallery/espace/v2/) : un seul objet JSON versionné, enregistré dans le
+// navigateur (localStorage, clé « lemegeton.espace ») et rechargé à la visite. Rien ne part sur
+// un serveur. Voir FEUILLE_DE_ROUTE_GALERIE.md, §2.4 ; la graine et les codes de partage
+// viendront aux lots 9 et 10.
+//
+// Règles :
+// - chaque changement de forme fait monter VERSION et ajoute une étape à MIGRATIONS : une
+//   ancienne sauvegarde passe d'étape en étape jusqu'à la version courante, jamais perdue ;
+// - une sauvegarde venue d'une version plus récente de la page (onglet resté ouvert sur
+//   l'ancienne) n'est ni lue ni écrasée : on part de l'état par défaut sans rien enregistrer ;
+// - une sauvegarde illisible est remplacée par l'état par défaut à la prochaine écriture.
+
+export const CLE = "lemegeton.espace";
+export const VERSION = 1;
+
+export function etatParDefaut() {
+  return { v: VERSION, piece: "v2", robot: { version: "v3bis", x: 0, z: 40, cap: 40 } };
+}
+
+/**
+ * Étapes de migration : MIGRATIONS[n] fait passer un état de la version n à la version n + 1.
+ * Aucune pour l'instant (la version 1 est la première).
+ */
+const MIGRATIONS = {};
+
+const nombre = (valeur, defaut) => (typeof valeur === "number" && Number.isFinite(valeur) ? valeur : defaut);
+
+/** Remet d'aplomb un état de la version courante : champs manquants ou faux → valeurs par défaut. */
+function nettoyer(etat) {
+  const defaut = etatParDefaut();
+  const robot = etat.robot && typeof etat.robot === "object" ? etat.robot : {};
+  return {
+    v: VERSION,
+    piece: etat.piece === "v2" ? "v2" : defaut.piece,
+    robot: {
+      version: robot.version === "v3bis" ? "v3bis" : defaut.robot.version,
+      x: nombre(robot.x, defaut.robot.x),
+      z: nombre(robot.z, defaut.robot.z),
+      cap: ((nombre(robot.cap, defaut.robot.cap) % 360) + 360) % 360,
+    },
+  };
+}
+
+/**
+ * Fait passer un état lu (objet quelconque) à la version courante.
+ * Rend { etat, statut } avec statut « ok », « migre » (ancienne version), « plus-recent »
+ * (version inconnue, plus récente : etat est alors l'état par défaut) ou « illisible ».
+ */
+export function migrer(brut) {
+  if (!brut || typeof brut !== "object" || !Number.isInteger(brut.v) || brut.v < 1) return { etat: etatParDefaut(), statut: "illisible" };
+  if (brut.v > VERSION) return { etat: etatParDefaut(), statut: "plus-recent" };
+  let etat = brut;
+  for (let v = brut.v; v < VERSION; v += 1) {
+    const etape = MIGRATIONS[v];
+    if (!etape) return { etat: etatParDefaut(), statut: "illisible" };
+    etat = { ...etape(etat), v: v + 1 };
+  }
+  return { etat: nettoyer(etat), statut: brut.v < VERSION ? "migre" : "ok" };
+}
+
+/** Accès au stockage du navigateur (absent ou refusé : navigation privée stricte, etc.). */
+function stockageParDefaut() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
+/**
+ * Lit la sauvegarde. Rend { etat, statut, ecriture } : statut « vide » s'il n'y en a pas,
+ * sinon celui de migrer() ; ecriture est faux si l'on ne doit pas écrire (plus récente,
+ * ou stockage indisponible).
+ */
+export function charger(stockage = stockageParDefaut()) {
+  if (!stockage) return { etat: etatParDefaut(), statut: "indisponible", ecriture: false };
+  let texte = null;
+  try { texte = stockage.getItem(CLE); } catch { return { etat: etatParDefaut(), statut: "indisponible", ecriture: false }; }
+  if (texte === null) return { etat: etatParDefaut(), statut: "vide", ecriture: true };
+  let brut = null;
+  try { brut = JSON.parse(texte); } catch { /* illisible */ }
+  const { etat, statut } = migrer(brut);
+  return { etat, statut, ecriture: statut !== "plus-recent" };
+}
+
+/** Enregistre l'état ; rend vrai si c'est fait. */
+export function sauver(etat, stockage = stockageParDefaut()) {
+  if (!stockage) return false;
+  try {
+    stockage.setItem(CLE, JSON.stringify(nettoyer(etat)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Oublie la sauvegarde. */
+export function effacer(stockage = stockageParDefaut()) {
+  try { stockage?.removeItem(CLE); } catch { /* rien à faire */ }
+}

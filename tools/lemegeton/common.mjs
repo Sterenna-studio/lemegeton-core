@@ -193,7 +193,40 @@ export function galleryPages(dir = gallery) {
   }
   return pages;
 }
+/** Import relatif dans un module de la galerie : from "./x.js", import "./x.js", import("./x.js"). */
+export const MODULE_IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"'?#]+?\.js)(?:\?v=[0-9a-f]+)?\2/g;
+function galleryModules(dir = gallery) {
+  const files = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) { if (!["eyes", "vendor"].includes(name)) files.push(...galleryModules(path)); }
+    else if (name.endsWith(".js")) files.push(path);
+  }
+  return files;
+}
+/**
+ * Versionne les imports entre modules (Cloudflare garde les .js plusieurs jours) : chaque
+ * import relatif porte l'empreinte du module visé, calculée une fois ses propres imports
+ * versionnés. Un changement dans moteur/ change donc aussi l'empreinte des robots qui l'importent.
+ */
+export function versionModules() {
+  const done = new Set();
+  const visit = (file, stack = []) => {
+    if (done.has(file)) return;
+    if (stack.includes(file)) throw new Error(`Imports en boucle : ${[...stack, file].map(relativeToGallery).join(" → ")}`);
+    const source = readFileSync(file, "utf8");
+    const out = source.replace(MODULE_IMPORT, (whole, lead, quote, url) => {
+      const target = join(dirname(file), url);
+      visit(target, [...stack, file]);
+      return `${lead}${quote}${url}?v=${assetVersion(target)}${quote}`;
+    });
+    if (out !== source) writeFileSync(file, out);
+    done.add(file);
+  };
+  for (const file of galleryModules()) visit(file);
+}
 export function versionPages() {
+  versionModules();
   for (const page of galleryPages()) {
     let html = readFileSync(page, "utf8");
     html = html.replace(/(src|href|data-robot-next|data-robot-volume|data-robot-model)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(?:\?v=[0-9a-f]+)?"/g, (whole, attr, url) => {

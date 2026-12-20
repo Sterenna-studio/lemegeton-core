@@ -90,6 +90,14 @@ gallery/
     etat.js         état, graine, sauvegarde, code de partage, migrations
 ```
 
+Fait au lot 0 (#31), avec trois écarts :
+- le plateau tournant est dans `moteur/rendu.js` ;
+- la v4 reste à `gallery/lemegeton-v4.js`, mais s’appuie sur le moteur ;
+- `espace/v2/` n’est pas vide : c’est la pièce v1 reprise, pour vérifier le moteur et la sauvegarde.
+
+La v3bis se dessine pour l’instant dans le SVG de la v3 (préfixe `lmg3`). Il lui faudra le
+sien quand son écran ou ses définitions changeront.
+
 Les adresses restent versionnées (`?v=`) : chaque nouvel attribut de chargement s'ajoute à
 `versionPages()` (`tools/lemegeton/common.mjs`) et à `tools/check-gallery.mjs`.
 
@@ -129,7 +137,7 @@ Taille : S (une session courte), M (une session), L (plusieurs sessions).
 
 | Lot | Contenu | Idées | Dépend de | Taille | Fini quand |
 | --- | --- | --- | --- | --- | --- |
-| **0. Fondations** | Extraire `moteur/` de la v3 (la v3 reste figée), créer `robots/v3bis.js` identique, figer la pièce v1, poser `espace/v2/` vide et `etat.js` (état + localStorage + migrations). | I-17, I-18, I-19 | — | M | v3, pièce v1 et v3bis s'affichent à l'identique ; l'état se sauve et se recharge. |
+| **0. Fondations** ✅ fait (#31)| Extraire `moteur/` de la v3 (la v3 reste figée), créer `robots/v3bis.js` identique, figer la pièce v1, poser `espace/v2/` vide et `etat.js` (état + localStorage + migrations). | I-17, I-18, I-19 | — | M | v3, pièce v1 et v3bis s'affichent à l'identique ; l'état se sauve et se recharge. |
 | **1. Mouvements simples** | Course (Maj), accroupi (Ctrl ou C), saut. | I-03, I-05 | 0 | S | Les trois marchent au clavier, sans traverser les meubles. |
 | **2. Tête, yeux, suivi** | Tête articulée sur le cou, la cascade de §2.3, les trois états du suivi. | I-01, I-02 | 0 | M | Le regard vise juste dans tous les cas, et le suivi ne démarre qu'au clic ou après l'immobilité. |
 | **3. Bouche (test)** ✅ fait (#29) | Reprise de la bibliothèque de Sigil (§2.6) : les quatre styles, la parole simulée d'une phrase tapée, une bascule yeux seuls / yeux + bouche. Désactivée par défaut. | I-07 | 0 | S | Les quatre styles se choisissent, une phrase tapée fait parler Leme, et le mode est marqué « test » à l'écran. |

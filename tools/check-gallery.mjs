@@ -49,7 +49,7 @@ const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
-for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html"]) {
+for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
   const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume|data-robot-model)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
@@ -113,10 +113,36 @@ for (const [name, spec] of Object.entries(canon.fallbacks.engines)) {
   const inlined = `moods:{${Object.entries(spec.moods).map(([emotion, mood]) => `${emotion}:"${mood}"`).join(",")}}`;
   assert.ok(bundle.includes(inlined), `eyes.js : la table de repli ${name} diffère du canon : relancer node tools/build-eyes.mjs`);
 }
+// Lot 0 (FEUILLE_DE_ROUTE_GALERIE.md) : moteur commun, v3bis, pièce v2 et son état.
+// Les versions figées ne bougent plus : la v3 et la pièce v1 gardent leur empreinte.
+const fingerprint = async (file) => createHash("sha256").update((await readFile(join(gallery, file), "utf8")).replace(/\r\n/g, "\n")).digest("hex").slice(0, 10);
+for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.svg", "fc8cc12c8b"], ["espace/espace.js", "84d0468afb"]]) {
+  assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
+}
+// Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "espace/piece.js", "espace/controles.js", "espace/etat.js"];
+for (const file of modules) {
+  const source = await readFile(join(gallery, file), "utf8");
+  for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
+    const target = join(dirname(file), url).replace(/\\/g, "/");
+    assert.equal(query, `?v=${await fingerprint(target)}`, `${file} : import de ${url} mal versionné : relancer node tools/build-lemegeton-svg-v4.mjs`);
+  }
+}
+for (const name of ["export function dessinerPiece", "export function poser", "export function plateau", "export function camera"]) assert.ok((await readFile(join(gallery, "moteur", "rendu.js"), "utf8")).includes(name), `moteur/rendu.js : ${name} manquant`);
+const v3bis = await readFile(join(gallery, "robots", "v3bis.js"), "utf8");
+for (const name of ["export function render", "export function paint", "export function attach", "export const drawPart", "../moteur/rendu.js?v="]) assert.ok(v3bis.includes(name), `robots/v3bis.js : ${name} manquant`);
+assert.ok(bombe.includes("./moteur/rendu.js?v="), "lemegeton-v4.js doit s'appuyer sur le moteur commun");
+const etat = await readFile(join(gallery, "espace", "etat.js"), "utf8");
+for (const name of ['export const CLE = "lemegeton.espace"', "export const VERSION", "export function migrer", "export function charger", "export function sauver"]) assert.ok(etat.includes(name), `espace/etat.js : ${name} manquant`);
+const piece = await readFile(join(gallery, "espace", "piece.js"), "utf8");
+assert.ok(piece.includes("../robots/v3bis.js?v=") && piece.includes("./etat.js?v=") && piece.includes("export async function attach"), "espace/piece.js : robot, état ou attach manquant");
+const espaceV2 = await readFile(join(gallery, "espace", "v2", "index.html"), "utf8");
+assert.ok(espaceV2.includes('data-robot-volume="../piece.js?v=') && espaceV2.includes("data-espace-oublier") && espaceV2.includes("data-robot-bouche"), "espace/v2/index.html : pièce, bouton d'oubli ou bouche manquant");
+assert.ok(espaceHtml.includes('href="./v2/"'), "espace/index.html : lien vers la pièce v2 manquant");
 // Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
 assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
 assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");
-for (const page of ["svg/index.html", "espace/index.html"]) {
+for (const page of ["svg/index.html", "espace/index.html", "espace/v2/index.html"]) {
   const html = await readFile(join(gallery, page), "utf8");
   assert.ok(/bouche-styles\.js\?v=[0-9a-f]+".*bouche\.js\?v=[0-9a-f]+".*robot\.js\?v=/s.test(html), `${page} : bouche-styles.js et bouche.js doivent se charger, versionnés, avant robot.js`);
   assert.ok(html.includes("data-robot-bouche"), `${page} : emplacement de la bouche manquant`);
@@ -138,6 +164,6 @@ for (const model of models) {
   assert.ok(modelsHtml.includes(`src="./${model}"`), `${model} n'est pas montré par modeles/index.html`);
 }
 await stat(join(gallery, "modeles", "vendor", "model-viewer.min.js"));
-console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview, animated SVG v1/v2/v3/v4, workshop, rotation and ${models.length} 3D models present.`);
+console.log(`Gallery OK: ${assets.length} WebP assets, ${(total / 1024 / 1024).toFixed(2)} MiB, HTML/CSS/JS references and mobile/keyboard affordances present; eyes preview, animated SVG v1/v2/v3/v4, shared engine and v3bis, workshop v1/v2 with saved state, rotation and ${models.length} 3D models present.`);
 
 
