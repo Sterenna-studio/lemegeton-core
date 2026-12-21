@@ -62,8 +62,8 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
   Le cycle se règle sur la figure : `data-robot-next` (v2) puis `data-robot-then`,
   `data-robot-then-volume` (le module de la v3), `-delay` et `-text` ; il attend si l'on est en
   train de manipuler le robot, et ne joue pas avec le mouvement réduit.
-- `svg/` : les trois versions SVG côte à côte (v1 de face, v2 en quatre vues, v3 en volume), avec
-  « True screen ».
+- `svg/` : les cinq versions SVG côte à côte (v1 de face, v2 en quatre vues, v3 en volume, v4 à
+  l’écran bombé, v5 en relief aux pièces séparables), avec « True screen ».
 - `espace/` : l’atelier, une petite pièce en pseudo-3D où la v3 marche.
 - `modeles/` : les modèles 3D dans une visionneuse (model-viewer), chargés à la demande.
 - `eyes/` : l’aperçu des moteurs d’yeux.
@@ -129,6 +129,26 @@ les humeurs et le true screen marchent comme avant.
 Touches en relief : chaque touche du clavier est un petit pavé de 3,2 unités posé sur la pente
 (la face du clavier n’en garde que l’ombre), dessiné seulement quand le clavier est tourné vers la
 caméra ; la touche verte garde son flash sur le dessus.
+
+## Lemegéton v5, relief et parties séparées
+
+`lemegeton-v5.js` et `tools/build-lemegeton-svg-v5.mjs` sont des copies de la v4, qui reste en
+place (classes en `lmg5-`). Deux changements :
+
+- **Plus de relief**, partout où la forme le permet : cadre métal et liseré vert autour de la
+  vitre, six boutons du flanc de l’écran (le rouge porte son voyant), molette octogonale sur le
+  flanc droit, plaque à grille au dos de la tête, plaque LEMEGETON et bloc de prises au dos du
+  corps, voyants orange de l’avant, plaque MINITEL et voyant sur la pente du clavier (en plus
+  des touches de la v4). Chaque pièce en relief nomme sa face extérieure (`relief`) et n’est
+  dessinée que quand cette face regarde la caméra : de dos, rien ne traverse la tête ni le corps.
+  Les poignée, ouïes et grilles restent des creux dessinés.
+- **Sept parties séparées** : `PARTIES` donne pour la tête, l’antenne, le corps, les deux bras
+  et les deux jambes leur parent, leur point d’attache (cou, base de l’antenne, épaules,
+  hanches) et leur direction d’écart. Le SVG range chaque partie dans
+  `<g class="lmg5-partie" data-partie="…">` ; `render({ eclate })` les écarte (0 à 1, le robot
+  rapetisse un peu pour tenir dans le cadre) et relie les attaches en pointillé. Sur `svg/`, le
+  bouton « Pièces séparées » les écarte et les rassemble en douceur (d’un coup avec le mouvement
+  réduit). L’écran, le true screen et la bouche suivent la tête.
 
 ## Modèles 3D
 
