@@ -190,6 +190,16 @@ comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs port
 la consigne du « PONT ??? ». Le hublot et l’écoutille ont un cadre de métal en saillie (14 d’épaisseur), la vitre et la porte restent en retrait dans le plan du mur. La marche au clavier, le clic au sol, le regard et la nuit suivent
 la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
 
+## Appuyer sur son bouton (geste 8)
+
+Le bras de la v3bis a maintenant un coude (`coude`, en degrés, 0 par défaut : toutes les poses
+d’avant restent les mêmes). Un bras droit, partant de l’épaule sous la tête, ne peut pas
+atteindre la face sans la traverser ; plié, si : le bras gauche part devant lui, le tuyau
+s’allonge un peu, l’avant-bras remonte et le doigt appuie sur le bouton rouge de sa face. Pendant
+l’appui (`appui: [début, fin]` dans le catalogue), le bouton s’enfonce et sa LED s’allume
+(classe `lmg3-appui`). Le contrôle des collisions suit le bras plié ; seul le bout des doigts
+peut toucher la tête. Le geste est dans la pièce v2 (touche 8) et le studio.
+
 ## Énergie (pièce v2)
 
 Une jauge de batterie en haut à gauche (`espace/energie.js`) : elle baisse doucement au repos,

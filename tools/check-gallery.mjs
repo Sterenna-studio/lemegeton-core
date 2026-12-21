@@ -162,6 +162,16 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const piece = await readFile(join(gallery, "espace", "piece.js"), "utf8");
   for (const morceau of ["Lemegéton le porte", "\"prendre\"", "\"porter\"", "\"poser\"", "i === transport?.i", "function lancerPorte", "function annulerPorte"]) assert.ok(piece.includes(morceau), `piece.js : porter un objet (${morceau})`);
 }
+// Geste « bouton » : coude plié, appui daté, rien ne traverse la tête (voir les collisions).
+{
+  const { EMOTES } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
+  const bouton = EMOTES.find((e) => e.id === "bouton");
+  assert.ok(bouton && bouton.touche === "8" && bouton.appui?.length === 2 && bouton.cles.some((c) => c.gauche?.coude > 90), "geste bouton : touche 8, coude plié, appui");
+  const { buildModel } = await import(pathToFileURL(join(gallery, "robots", "v3bis.js")).href);
+  const droit = JSON.stringify(buildModel(0, true, { armPoses: [{ pitch: 40, roll: 10, stretch: .3 }, { pitch: 40, roll: 10, stretch: .3 }] }).arms);
+  const zero = JSON.stringify(buildModel(0, true, { armPoses: [{ pitch: 40, roll: 10, stretch: .3, coude: 0 }, { pitch: 40, roll: 10, stretch: .3, coude: 0 }] }).arms);
+  assert.equal(zero, droit, "coude à 0 : le bras d'avant, à l'identique");
+}
 // Énergie (pièce v2) : elle baisse, plus vite en courant, remonte sur le socle ; l'absence ne la vide pas.
 {
   const { ENERGIE, niveauApres, vitesse, lire, jauge } = await import(pathToFileURL(join(gallery, "espace", "energie.js")).href);

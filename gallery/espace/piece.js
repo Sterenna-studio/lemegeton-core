@@ -41,7 +41,7 @@
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=b1b743e4f2";
+import * as robot from "../robots/v3bis.js?v=fc18a4d1cf";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
 import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=48fa027c24";
@@ -59,8 +59,8 @@ import { OBJETS } from "../catalogues/objets.js?v=b9e9aab0da";
 import { emprise, libre, pieces as piecesObjet, placeVers } from "./objets.js?v=1997f7978b";
 import { gagner, gagnes, possede } from "./inventaire.js?v=5dffa25880";
 import { LIVRE_18, etatLecture, pagesEnGrand, pagesEnvol, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
-import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=7d3c5c5dbc";
-import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
+import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=09103b2be0";
+import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=7f59ede212";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
 import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=4906f38458";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
@@ -323,6 +323,7 @@ export async function attach({ svg, button, figure, reduced }) {
 .esp .esp-target{animation:esp-target 1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes esp-target{from{transform:scale(.5);opacity:1}to{transform:scale(1.2);opacity:0}}
 ${styleHublot()}
 ${styleEnergie()}
+.lmg3-appui .lmg3-bouton{fill:#ffcfc9;transform-box:fill-box;transform-origin:center;transform:scale(.8)}.lmg3-appui .lmg3-led{fill:#fff;filter:url(#lmg3-glow)}
 @media (prefers-reduced-motion:reduce){.esp,.esp *{animation:none!important}}`;
   svg.prepend(style);
   // Types d'écran (lot 6) : une feuille de style et des éléments ajoutés à la vitre.
@@ -1368,13 +1369,17 @@ ${styleEnergie()}
       const bras = { pitch: 78 - 20 * k, roll: -12, stretch: .1 + .25 * k };
       voulu = { ...reposEmote(), armPoses: [{ ...bras }, { ...bras }], crouch: .85 * k, headPitch: -12 };
     }
+    // Geste « bouton » : le temps où le doigt appuie, le bouton rouge s'enfonce et sa LED s'allume.
+    const appui = state.emote?.e.appui;
+    const tEmote = state.emote ? (now - state.emote.t0) / 1000 : 0;
+    svg.classList.toggle("lmg3-appui", Boolean(appui && tEmote >= appui[0] && tEmote < appui[1]));
     const lisse = reduced.matches ? 1 : Math.min(1, dt * 14);
     const g = state.geste;
-    g.armPoses.forEach((bras, i) => { for (const k of ["pitch", "roll", "stretch"]) bras[k] += (voulu.armPoses[i][k] - bras[k]) * lisse; });
+    g.armPoses.forEach((bras, i) => { for (const k of ["pitch", "roll", "stretch", "coude"]) bras[k] = (bras[k] ?? 0) + ((voulu.armPoses[i][k] ?? 0) - (bras[k] ?? 0)) * lisse; });
     for (const k of ["headYaw", "headPitch", "crouch", "jump"]) g[k] += (voulu[k] - g[k]) * lisse;
     g.lift = (g.lift ?? [0, 0, 0]).map((v, n) => v + ((voulu.lift?.[n] ?? 0) - v) * lisse);
     const leve = Math.abs(g.lift[0]) + Math.abs(g.lift[1]) + Math.abs(g.lift[2]) > .01;
-    const gesteActif = g.armPoses.some((bras) => Math.abs(bras.pitch) + Math.abs(bras.roll) + Math.abs(bras.stretch) > .01)
+    const gesteActif = g.armPoses.some((bras) => Math.abs(bras.pitch) + Math.abs(bras.roll) + Math.abs(bras.stretch) + Math.abs(bras.coude) > .01)
       || Math.abs(g.headYaw) + Math.abs(g.headPitch) + g.crouch + g.jump > .01 || leve;
     const onPad = Math.hypot(state.x - PAD.x, state.z - PAD.z) < 50 && !moving;
     if (onPad !== state.onPad) {

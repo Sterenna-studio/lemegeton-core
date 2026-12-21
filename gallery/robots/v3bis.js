@@ -43,7 +43,7 @@ const headFront = `
 <rect x="5" y="17" width="166" height="130" rx="17" fill="${K.metal}" stroke="${K.line}" stroke-width="2"/>
 <rect x="10" y="22" width="156" height="120" rx="13" fill="#151816" stroke="${K.rim}" stroke-width="2.4"/>
 <g stroke="${K.line}" stroke-width="1.5">${[0, 1, 2, 3].map((i) => `<rect x="177" y="${30 + i * 19}" width="16" height="13" rx="3" fill="${K.keyTop}"/>`).join("")}
-<rect x="177" y="106" width="16" height="13" rx="3" fill="${K.blue}"/><rect x="177" y="125" width="16" height="13" rx="3" fill="${K.red}"/></g>
+<rect x="177" y="106" width="16" height="13" rx="3" fill="${K.blue}"/><rect class="lmg3-bouton" x="177" y="125" width="16" height="13" rx="3" fill="${K.red}"/></g>
 <circle class="lmg3-led" cx="185" cy="131.5" r="2.6" fill="#ffb3b0"/>
 ${screws([[10, 9], [190, 9], [10, 161], [190, 161]])}`;
 // Flancs de la tête (u vers l'arrière) : ouïes d'aération du Minitel, molette à droite.
@@ -121,8 +121,16 @@ export const STRETCH = 110;
  * stretch (0 à 1, lot 8) : variante extensible de la fiche « concept 04 » (tuyau spiralé) ;
  * l'avant-bras et la main descendent, un tuyau de boules noires en hélice comble l'écart.
  * À 0, les pièces sont exactement celles du bras standard.
+ * coude (degrés, 0 par défaut) : l'avant-bras (sous la bague du coude, en y −43, ou plus bas avec
+ * le tuyau) se plie vers l'avant ; il sert au geste où Lemegéton appuie sur son propre bouton.
  */
-function arm(stretch = 0) {
+const COUDE = 43;
+function arm(stretch = 0, coude = 0) {
+  if (coude) {
+    const plie = rotX([0, -COUDE - stretch * STRETCH, 0], -coude * DEG);
+    // Les 7 premières pièces : doigts, main, poignet, avant-bras (avec ou sans tuyau).
+    return arm(stretch).map((part, i) => (i < 7 ? transform(part, plie) : part));
+  }
   if (stretch > 0) {
     const length = stretch * STRETCH;
     const down = shift([0, -length, 0]);
@@ -157,8 +165,13 @@ const EPAISSEUR = 14;
 export function brasDansTete(pose, side, headYaw = 0, headPitch = 0) {
   const L = 118 + (pose.stretch ?? 0) * STRETCH;
   const pivot = [0, 206, 0];
-  for (let k = .3; k <= 1.001; k += .1) {
+  // Coude plié : on suit le bras plié, et le bout des doigts (18 unités) peut toucher la tête.
+  const coude = pose.coude ?? 0;
+  const plie = coude ? rotX([0, -COUDE - (pose.stretch ?? 0) * STRETCH, 0], -coude * DEG) : null;
+  const fin = coude ? (L - 18) / L : 1.001;
+  for (let k = .3; k <= fin; k += .1) {
     let p = [0, -L * k, 0];
+    if (plie && L * k > COUDE + (pose.stretch ?? 0) * STRETCH) p = plie(p);
     if (pose.roll) p = rotZ([0, 0, 0], side * pose.roll * DEG)(p);
     if (pose.pitch) p = rotX([0, 0, 0], -pose.pitch * DEG)(p);
     p = rotZ([0, 0, 0], side * 9 * DEG)(p);
@@ -262,7 +275,7 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
   ].map((part) => apply(part, up, nod, look, neck, lean, lift, carry));
   const arms = [-1, 1].map((side, index) => {
     const pose = headLift ? armPoses?.[index] : degager(armPoses?.[index], side, headYaw, headPitch);
-    return arm(pose?.stretch ?? 0).map((part) => {
+    return arm(pose?.stretch ?? 0, pose?.coude ?? 0).map((part) => {
       let p = transform(part, rotX([0, 0, 0], side * swing));
       // Les deux bras ensemble vers l'avant (accroupi) ou vers le haut (en l'air).
       if (reach) p = transform(p, rotX([0, 0, 0], -reach));

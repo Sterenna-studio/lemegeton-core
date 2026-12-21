@@ -93,6 +93,22 @@ export const EMOTES = [
       { t: 2.6 },
     ],
   },
+  {
+    // Le bras gauche (côté des boutons) part devant lui, le coude plie l'avant-bras vers le haut
+    // et le doigt appuie sur le bouton rouge de sa face, sans traverser la tête (bras en coude).
+    id: "bouton", label: "Appuyer sur son bouton", texte: "Clic ! Lemegéton appuie lui-même sur le bouton rouge de son visage.", touche: "8",
+    visage: "joy", effet: null, duree: 2.8, appui: [1.05, 1.45],
+    cles: [
+      { t: 0 },
+      { t: .55, gauche: { pitch: 88, roll: 4, stretch: .5, coude: 20 }, tete: { tangage: -4 } },
+      { t: .9, gauche: { pitch: 88, roll: 4, stretch: .5, coude: 88 }, tete: { tangage: -4 } },
+      { t: 1.05, gauche: { pitch: 88, roll: 4, stretch: .5, coude: 105 }, tete: { tangage: -4 } },
+      { t: 1.45, gauche: { pitch: 88, roll: 4, stretch: .5, coude: 105 }, tete: { tangage: -4 } },
+      { t: 1.7, gauche: { pitch: 88, roll: 4, stretch: .5, coude: 70 } },
+      { t: 2.2, gauche: { pitch: 60, roll: 4, stretch: .2, coude: 20 } },
+      { t: 2.8 },
+    ],
+  },
 ];
 
 // Hors du menu (lot 11) : le livre « +18 » de Lemegéton, qui n'est qu'un catalogue de cartes
