@@ -152,6 +152,9 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   assert.ok(etats[0].ouverture === 0 && etats.at(-1).ouverture === 0 && etats.some((e) => e.ouverture === 1), "livre : fermé, ouvert, refermé");
   assert.ok(etats.some((e) => e.feuille !== null) && Math.max(...etats.map((e) => e.double)) === 2, "livre : il tourne les pages jusqu'à la dernière double page");
   assert.equal(piecesLivre({ ouverture: 0 }).length, 1, "livre fermé : un pavé");
+  const { pagesEnGrand } = await import(pathToFileURL(join(gallery, "espace", "livre-volume.js")).href);
+  const vue = { double: 1, lx: 0, ly: 0, cx: 600, cy: 300, mx: 0, my: 0, largeur: 1200, hauteur: 1080 };
+  assert.ok(pagesEnGrand(1.5, vue).includes("ORBIX") === false && pagesEnGrand(1.5, vue).includes("MAGNA") && pagesEnGrand(4, vue) === "", "pages volées : la double page lue, puis plus rien");
   assert.equal(piecesLivre({ ouverture: 1, double: 0, feuille: .5 }).length, 5, "livre ouvert : deux moitiés (couverture + pages) et la feuille qui tourne");
 }
 // Porter un objet (pièce v2) : le bouton, les quatre phases, l'objet exclu de sa place pendant le transport.
@@ -161,10 +164,10 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
 }
 // Collisions : aucune emote ne fait traverser la tête par un bras, une fois dégagé (v3bis).
 {
-  const { EMOTES, LECTURE, GENE } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
+  const { EMOTES, LECTURE, GENE, PAGES_VOLEES } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
   const { pose } = await import(pathToFileURL(join(gallery, "espace", "emotes.js")).href);
   const { brasDansTete, degager } = await import(pathToFileURL(join(gallery, "robots", "v3bis.js")).href);
-  for (const e of [...EMOTES, LECTURE, GENE]) for (let t = 0; t <= e.duree; t += .05) {
+  for (const e of [...EMOTES, LECTURE, GENE, PAGES_VOLEES]) for (let t = 0; t <= e.duree; t += .05) {
     const p = pose(e, t);
     p.armPoses.forEach((bras, i) => {
       const side = i ? 1 : -1;

@@ -8,10 +8,10 @@
 // garde les yeux qui suivent le pointeur, le clic qui change d'humeur, le true screen et la bouche.
 
 import * as robot from "../robots/v3bis.js?v=b1b743e4f2";
-import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=7941000347";
+import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
-import { EMOTES, LECTURE } from "../catalogues/emotes.js?v=58d66f2cdd";
+import { EMOTES, LECTURE } from "../catalogues/emotes.js?v=7d3c5c5dbc";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";

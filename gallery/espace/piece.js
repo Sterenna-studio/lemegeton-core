@@ -56,8 +56,8 @@ import { levee as leveeTete, meuble as dessinerMeuble } from "./tetes.js?v=c7f34
 import { OBJETS } from "../catalogues/objets.js?v=b9e9aab0da";
 import { emprise, libre, pieces as piecesObjet, placeVers } from "./objets.js?v=1997f7978b";
 import { gagner, gagnes, possede } from "./inventaire.js?v=5dffa25880";
-import { LIVRE_18, etatLecture, pagesEnvol, piecesLivre } from "./livre-volume.js?v=7941000347";
-import { EMOTES, GENE, LECTURE } from "../catalogues/emotes.js?v=58d66f2cdd";
+import { LIVRE_18, etatLecture, pagesEnGrand, pagesEnvol, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
+import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=7d3c5c5dbc";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
@@ -363,16 +363,18 @@ ${styleHublot()}
 
   button.addEventListener("click", (event) => {
     if (event.target.closest?.(".lmg3-under, .lmg3-over, .lmg3-screen")) {
-      // Clic sur lui : humeur (robot.js) ; mais pendant sa lecture, il cache son livre, gêné.
+      // Clic sur lui : humeur (robot.js) ; mais pendant sa lecture, les pages s'envolent vers vous.
       if (state.emote?.e.id === LECTURE.id) {
         event.stopImmediatePropagation();
         event.preventDefault();
-        jouerEmote(GENE);
+        volerPages();
       }
       return;
     }
     event.stopImmediatePropagation();
     event.preventDefault();
+    // Pendant sa lecture, un clic n'importe où dans la pièce fait aussi s'envoler les pages.
+    if (state.emote?.e.id === LECTURE.id && !pose.objet) { volerPages(); return; }
     const { x, z } = pointDuSol(event, svg, CAM.yaw, CAM.pitch, VIEW);
     // Objets (lot 11) : en pose, le clic pose ; sinon, un clic sur un objet posé le choisit.
     if (pose.objet) { poser(x, z); return; }
@@ -425,6 +427,12 @@ ${styleHublot()}
     tell(e.texte);
     marquerEmote();
     wake();
+  };
+  // Pages volées : la double page qu'il lisait jaillit vers vous ; il se tourne vers l'écran.
+  const volerPages = () => {
+    const double = etatLecture((performance.now() - state.emote.t0) / 1000, LECTURE.duree).double;
+    jouerEmote(PAGES_VOLEES);
+    state.emote.double = double;
   };
   const arreterEmote = (fini = false) => {
     if (!state.emote) return;
@@ -985,6 +993,13 @@ ${styleHublot()}
   };
   setTimeout(secouer, (SECOUSSES.min + Math.random() * (SECOUSSES.max - SECOUSSES.min)) * 1000);
   svg.addEventListener("lmg-secousse", (event) => secousse(Boolean(event.detail?.longue)));
+  // lmg-emote { id } : joue un geste du catalogue par son nom (lecture comprise), pour l'atelier.
+  svg.addEventListener("lmg-emote", (event) => {
+    const e = [...EMOTES, LECTURE, PAGES_VOLEES].find((x) => x.id === event.detail?.id);
+    if (!e) return;
+    if (e === PAGES_VOLEES) { if (state.emote?.e.id === LECTURE.id) volerPages(); return; }
+    jouerEmote(e);
+  });
   brancherClavier(button, state.keys, {
     surAppui: () => { annulerGarde(); annulerPorte(); state.target = null; arreterEmote(); wake(); },
     surSaut: () => { annulerGarde(); arreterEmote(); jump(); },
@@ -1212,6 +1227,11 @@ ${styleHublot()}
           enregistrer();
         }
       }
+    }
+    // Pages volées : il se tourne vers vous pour les rattraper.
+    if (state.emote?.e.id === PAGES_VOLEES.id) {
+      const gap = ((CAM.yaw - state.heading) % 360 + 540) % 360 - 180;
+      state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 300);
     }
     // Porter un objet : aller, se tourner vers lui et le prendre, le porter, se tourner et le poser.
     const porte = transport;
@@ -1457,7 +1477,14 @@ ${styleHublot()}
       const sommet = cam.proj([state.x, (430 + state.y + g.jump - robot.CROUCH * crouchNow) * SIZE, state.z]);
       const te = (now - state.emote.t0) / 1000;
       let livre = "";
-      if (state.emote.e.id === LECTURE.id || state.emote.e.id === GENE.id) {
+      if (state.emote.e.id === PAGES_VOLEES.id) {
+        // Les pages en grand au milieu de l'image, puis rattrapées par ses mains tendues vers vous.
+        const cap = state.heading * Math.PI / 180;
+        const bas = (state.y - robot.CROUCH * crouchNow) * SIZE;
+        const [lx, ly] = cam.proj([state.x + Math.sin(cap) * 110 * SIZE, bas + 200 * SIZE, state.z + Math.cos(cap) * 110 * SIZE]);
+        const [mx, my] = cam.proj([state.x + Math.sin(cap) * 120 * SIZE, bas + 300 * SIZE, state.z + Math.cos(cap) * 120 * SIZE]);
+        livre = pagesEnGrand(te, { double: state.emote.double ?? 0, lx, ly, mx, my, cx: VIEW.width / 2, cy: VIEW.height * .3, largeur: VIEW.width, hauteur: VIEW.height });
+      } else if (state.emote.e.id === LECTURE.id || state.emote.e.id === GENE.id) {
         // Gêné : les pages s'envolent (le livre lui-même est dessiné avec la pièce, en volume).
         const cap = state.heading * Math.PI / 180;
         const [lx, ly] = cam.proj([state.x + Math.sin(cap) * 90 * SIZE, (215 + state.y - robot.CROUCH * crouchNow) * SIZE, state.z + Math.cos(cap) * 90 * SIZE]);
