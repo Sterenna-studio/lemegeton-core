@@ -11,6 +11,7 @@ on:
       - 'tools/build-lemegeton-svg-v2.mjs'
       - 'tools/build-lemegeton-svg-v3.mjs'
       - 'tools/build-lemegeton-svg-v4.mjs'
+      - 'tools/build-lemegeton-svg-v5.mjs'
       - 'tools/lemegeton/**'
       - '.github/workflows/deploy-gallery.yml'
   workflow_dispatch:
@@ -67,6 +68,8 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v4.svg | grep -q 'build-lemegeton-svg-v4'
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v4.js | grep -q 'export const BOMBE'
           curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v4.svg?deploy=${{ github.sha }}" | grep -q 'lmg4-texture'
+          curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v5.svg?deploy=${{ github.sha }}" | grep -q 'data-partie="tete"'
+          curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v5.js?deploy=${{ github.sha }}" | grep -q 'export const PARTIES'
           curl -fsS "https://sterenna.fr/lemegeton/?deploy=${{ github.sha }}" | grep -q 'data-robot-then='
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.js | grep -q 'export function attach'
           curl -fsS https://sterenna.fr/lemegeton/espace/ | grep -q 'data-robot-model'
