@@ -176,6 +176,15 @@ surpris) et le dit. Avec le mouvement réduit, le ciel est figé et rien ne trem
 sont maintenant dans leur propre couche (`esp-fond`), réécrite seulement quand le décor change,
 pour que ces animations ne repartent pas de zéro à chaque image.
 
+## Rotation de la pièce v2
+
+Les boutons « ⟲ Tourner » et « Tourner ⟳ » (ou les touches [ et ]) font tourner la caméra d’un
+quart de tour autour de la pièce, en 0,7 s. Les quatre murs existent (`scene(robot, decor,
+porte, yaw)`) mais seuls les deux du fond, vus de l’intérieur, sont dessinés (`mursVisibles`),
+comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs portent une écoutille et
+la consigne du « PONT ??? ». La marche au clavier, le clic au sol, le regard et la nuit suivent
+la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
+
 ## Collisions des bras
 
 `robots/v3bis.js` empêche un bras posé de traverser la tête : `brasDansTete` suit l’axe du bras

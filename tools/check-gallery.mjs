@@ -128,6 +128,19 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const piece = await readFile(join(gallery, "espace", "piece.js"), "utf8");
   assert.ok(piece.includes('fond.innerHTML = base') && !piece.includes("back.innerHTML = base"), "piece.js : le sol et les murs doivent rester dans leur couche (esp-fond)");
 }
+// Rotation de la pièce v2 : deux murs du fond par quart de tour ; piece.js se charge (syntaxe).
+{
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, ["--check", join(gallery, "espace", "piece.js")]);
+  const { mursVisibles } = await import(pathToFileURL(join(gallery, "espace", "piece.js")).href);
+  const attendu = { 40: "fond,gauche", 130: "gauche,devant", 220: "droite,devant", 310: "fond,droite" };
+  for (const [yaw, murs] of Object.entries(attendu)) {
+    const vus = Object.entries(mursVisibles(Number(yaw))).filter(([, v]) => v).map(([k]) => k).join(",");
+    assert.equal(vus, murs, `pièce tournée à ${yaw}° : murs ${vus}`);
+  }
+  const page = await readFile(join(gallery, "espace", "v2", "index.html"), "utf8");
+  assert.ok(page.includes('data-espace-tourner="-1"') && page.includes('data-espace-tourner="1"'), "pièce v2 : boutons Tourner");
+}
 // Collisions : aucune emote ne fait traverser la tête par un bras, une fois dégagé (v3bis).
 {
   const { EMOTES, LECTURE, GENE } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);

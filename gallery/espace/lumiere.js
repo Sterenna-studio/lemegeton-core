@@ -38,7 +38,7 @@ const rond = (cam, p, r, fill, opacite = 1) => {
  * Sources fixes de la pièce : { trous, lueurs }. piece : { R, WALL, PAD, pitch } (mêmes
  * mesures que scene() dans piece.js : fenêtre et Minitel y sont posés au même endroit).
  */
-export function sourcesFixes(cam, { R, WALL, PAD, pitch }) {
+export function sourcesFixes(cam, { R, WALL, PAD, pitch, hublot = true }) {
   // Vitre de la fenêtre (mur du fond, décor posé à x = −R − 16 + 110, y = WALL − 80).
   const x0 = -R - 16 + 110 + 12, x1 = x0 + 226, yHaut = WALL - 80 - 12, yBas = yHaut - 176;
   const vitre = points(cam, [[x0, yHaut, -R + 1], [x1, yHaut, -R + 1], [x1, yBas, -R + 1], [x0, yBas, -R + 1]]);
@@ -46,13 +46,14 @@ export function sourcesFixes(cam, { R, WALL, PAD, pitch }) {
   const lune = points(cam, [[x0 + 10, 1, -R + 20], [x1 - 10, 1, -R + 20], [x1 + 30, 1, -R + 250], [x0 + 50, 1, -R + 250]]);
   // Écran du Minitel du bureau (face avant à z = −292, vitre de 92 × 70).
   const minitel = points(cam, [[221, 267, -291], [313, 267, -291], [313, 197, -291], [221, 197, -291]]);
-  const trous = `<polygon points="${vitre}" fill="#000"/>`
-    + `<polygon points="${lune}" fill="#000" opacity=".85" filter="url(#esp-flou)"/>`
+  // Le hublot (hublot : son mur est dessiné) n'éclaire que s'il se voit.
+  const trous = (hublot ? `<polygon points="${vitre}" fill="#000"/>`
+    + `<polygon points="${lune}" fill="#000" opacity=".85" filter="url(#esp-flou)"/>` : "")
     + `<polygon points="${minitel}" fill="#000"/>`
     + rond(cam, [267, 232, -270], 110, "url(#esp-trou)", .75)
     + tache(cam, [PAD.x, 10, PAD.z], 120, pitch, "url(#esp-trou)", .9);
-  const lueurs = `<polygon points="${lune}" fill="${LUNE}" opacity=".3" filter="url(#esp-flou)"/>`
-    + `<polygon points="${vitre}" fill="${LUNE}" opacity=".12"/>`
+  const lueurs = (hublot ? `<polygon points="${lune}" fill="${LUNE}" opacity=".3" filter="url(#esp-flou)"/>`
+    + `<polygon points="${vitre}" fill="${LUNE}" opacity=".12"/>` : "")
     + rond(cam, [267, 232, -270], 100, "url(#esp-lueur-cyan)", .6)
     + tache(cam, [PAD.x, 10, PAD.z], 110, pitch, "url(#esp-lueur-cyan)", .9);
   return { trous, lueurs };
