@@ -154,6 +154,11 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   assert.equal(piecesLivre({ ouverture: 0 }).length, 1, "livre fermé : un pavé");
   assert.equal(piecesLivre({ ouverture: 1, double: 0, feuille: .5 }).length, 5, "livre ouvert : deux moitiés (couverture + pages) et la feuille qui tourne");
 }
+// Porter un objet (pièce v2) : le bouton, les quatre phases, l'objet exclu de sa place pendant le transport.
+{
+  const piece = await readFile(join(gallery, "espace", "piece.js"), "utf8");
+  for (const morceau of ["Lemegéton le porte", "\"prendre\"", "\"porter\"", "\"poser\"", "i === transport?.i", "function lancerPorte", "function annulerPorte"]) assert.ok(piece.includes(morceau), `piece.js : porter un objet (${morceau})`);
+}
 // Collisions : aucune emote ne fait traverser la tête par un bras, une fois dégagé (v3bis).
 {
   const { EMOTES, LECTURE, GENE } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
