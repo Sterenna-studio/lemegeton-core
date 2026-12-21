@@ -190,6 +190,17 @@ comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs port
 la consigne du « PONT ??? ». Le hublot et l’écoutille ont un cadre de métal en saillie (14 d’épaisseur), la vitre et la porte restent en retrait dans le plan du mur. La marche au clavier, le clic au sol, le regard et la nuit suivent
 la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
 
+## Porter un objet (pièce v2)
+
+Un objet posé d’une case (caisse, tabouret, Minitel, pouf…) se choisit d’un clic, puis « Lemegéton
+le porte » et un clic sur la place voulue (vérifiée comme pour « Déplacer »). Leme va le chercher
+(il s’arrête à `PORTER.approche` de son centre), se tourne vers lui, se baisse et le soulève
+(1 s), le porte devant lui bras tendus (l’objet tourne avec lui et se dessine devant ou derrière
+selon la vue), puis se tourne vers la place et le repose (1 s). Les objets plus grands sont « trop
+lourds pour lui ». Une touche, un clic au sol ou une autre commande l’interrompt : l’objet revient
+à sa place (ou est posé, s’il était en train de le poser). Pendant le transport, pas de lecture,
+pas d’apesanteur, pas de redécoration.
+
 ## Le livre en volume
 
 Le livre « +18 » n’est plus une image plate : `espace/livre-volume.js` en fait un vrai petit

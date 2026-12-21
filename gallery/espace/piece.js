@@ -23,6 +23,8 @@
 // Lot 11 : objets (catalogues/objets.js, dessinés et placés par objets.js) : un inventaire, la pose
 // sur la grille du sol (aperçu vert ou rouge), déplacer, tourner, ranger ; enregistrés avec la
 // pièce. Les objets de base sont libres ; les autres se gagnent (inventaire.js, lmg-gagner).
+// Porter un objet : un objet posé d'une case, choisi, « Lemegéton le porte » puis un clic sur la
+// place voulue ; il va le chercher, se baisse, le soulève, le porte devant lui et le repose.
 // Et quand il s'ennuie, Leme sort son livre « +18 » : un vrai livre en volume (livre-volume.js)
 // qu'il ouvre et feuillette (des réclames d'informatique d'époque) ; cliquer sur lui le rend gêné.
 // Hublot (hublot.js) : la pièce est dans un vaisseau inconnu ; la fenêtre donne sur l'espace
@@ -76,6 +78,9 @@ const GRAVITY = 8 * JUMP_HEIGHT / JUMP_TIME ** 2;
 const JUMP_SPEED = 4 * JUMP_HEIGHT / JUMP_TIME;
 // Élan : avant de décoller, Leme fléchit un instant les genoux (inertie), ELAN secondes.
 const ELAN = .16;
+// Porter un objet : temps pour le prendre et le poser (secondes), hauteur des mains (modèle),
+// distance de l'objet devant lui (modèle) et à laquelle il s'arrête de son centre (pièce).
+const PORTER = { prendre: 1, poser: 1, mains: 150, devant: 118, approche: BODY + 46 };
 const CAM = { yaw: 40, pitch: 30 };
 const VIEW = { cx: 600, cy: 770, scale: 1, width: 1200, height: 1080 };
 const PAD = { x: 270, z: 190 };
@@ -258,7 +263,7 @@ export async function attach({ svg, button, figure, reduced }) {
     const liste = [];
     etat.objets.forEach((place, i) => {
       const objet = OBJETS.find((o) => o.id === place.id);
-      if (!objet || i === pose.deplace) return;
+      if (!objet || i === pose.deplace || i === transport?.i) return;
       const rect = emprise(objet, place, R);
       if (!libre(rect, { R, occupes: pris }).ok) return;
       pris.push(rect);
@@ -269,6 +274,8 @@ export async function attach({ svg, button, figure, reduced }) {
   }
   // Pose en cours : l'objet à poser, son quart de tour, le rang de celui qu'on déplace, la place survolée.
   const pose = { objet: null, r: 0, deplace: null, survol: null };
+  // Objet que Leme porte (voir lancerPorte), ou null.
+  let transport = null;
 
   svg.setAttribute("viewBox", `0 0 ${VIEW.width} ${VIEW.height}`);
   svg.classList.add("esp");
@@ -374,6 +381,7 @@ ${styleHublot()}
     if (choisi !== null) choisirObjet(null);
     if (Math.abs(x) <= R && Math.abs(z) <= R) {
       annulerGarde();
+      annulerPorte();
       state.target = { x: Math.max(-R + BODY, Math.min(R - BODY + 30, x)), z: Math.max(-R + BODY, Math.min(R - BODY + 30, z)) };
       arreterEmote();
       wake();
@@ -669,7 +677,7 @@ ${styleHublot()}
   repousserDecorateur();
   setInterval(() => {
     if (!etat.decorateur || document.hidden || !state.visible) return;
-    if (state.keys.size || state.target || state.emote || state.garde || state.y > 0 || state.walk > .01) return;
+    if (state.keys.size || state.target || state.emote || state.garde || transport || state.y > 0 || state.walk > .01) return;
     if (performance.now() / 1000 < decorateur.prochain) return;
     const graine = nouvelleGraine();
     const tada = EMOTES.find((e) => e.id === "tada");
@@ -732,6 +740,13 @@ ${styleHublot()}
     if (pose.objet) bouton("Annuler (Échap)", () => { finirPose(); tell(restingText); });
     else {
       bouton("Déplacer", () => commencerPose(objetDe(choisi), choisi));
+      bouton("Lemegéton le porte", () => {
+        const objet = objetDe(choisi);
+        if (objet.taille[0] * objet.taille[1] > 1) { tell(`${objet.label} : trop lourd pour lui, il ne porte que les objets d’une case.`); return; }
+        commencerPose(objet, choisi);
+        pose.porteur = true;
+        tell(`Cliquez où Lemegéton doit porter « ${objet.label} » ; T pour le tourner, Échap pour annuler.`);
+      });
       bouton("Ranger", () => {
         const objet = objetDe(choisi);
         const i = choisi;
@@ -753,20 +768,50 @@ ${styleHublot()}
   function commencerPose(objet, deplace = null) {
     if (!objet) return;
     if (deplace === null && etat.objets.length >= MAX_OBJETS) { tell(`La pièce est pleine (${MAX_OBJETS} objets) : rangez-en un d’abord.`); return; }
-    Object.assign(pose, { objet, deplace, r: deplace === null ? 0 : etat.objets[deplace].r, survol: null });
+    Object.assign(pose, { objet, deplace, porteur: false, r: deplace === null ? 0 : etat.objets[deplace].r, survol: null });
     choisi = null;
     tell(`Cliquez sur le sol pour poser « ${pose.objet.label} » ; T pour le tourner, Échap pour annuler.`);
     redessinerObjets();
   }
   function finirPose() {
     if (!pose.objet) return;
-    Object.assign(pose, { objet: null, deplace: null, survol: null });
+    Object.assign(pose, { objet: null, deplace: null, porteur: false, survol: null });
     redessinerObjets();
+  }
+  // Porter : { i (rang), objet, depart, arrivee (places), phase : aller, prendre, porter, poser ; t0,
+  // cap0 (son cap quand il l'a soulevé), haut (0 à 1 : l'objet décollé du sol) }.
+  const centreDe = (objet, place) => {
+    const [x0, x1, z0, z1] = emprise(objet, place, R);
+    return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+  };
+  const approche = (c) => {
+    const dx = state.x - c.x, dz = state.z - c.z, d = Math.hypot(dx, dz) || 1;
+    return { x: c.x + dx / d * PORTER.approche, z: c.z + dz / d * PORTER.approche };
+  };
+  function lancerPorte(i, arrivee) {
+    const objet = pose.objet;
+    Object.assign(pose, { objet: null, deplace: null, porteur: false, survol: null });
+    annulerGarde();
+    arreterEmote();
+    transport = { i, objet, depart: etat.objets[i], arrivee, phase: "aller", t0: 0, cap0: 0, haut: 0 };
+    state.target = approche(centreDe(objet, etat.objets[i]));
+    redessinerObjets();
+    tell(`Lemegéton va chercher « ${objet.label} ».`);
+    wake();
+  }
+  function annulerPorte(texte = "Lemegéton repose l’objet là où il était.") {
+    if (!transport) return;
+    const { i, arrivee, phase } = transport;
+    transport = null;
+    if (phase === "poser") enregistrerObjets(etat.objets.map((o, n) => (n === i ? arrivee : o)));
+    else redessinerObjets();
+    tell(texte);
   }
   function poser(x, z) {
     const place = placeVers(pose.objet, x, z, pose.r, R);
     const verdict = placeLibre(pose.objet, place, pose.deplace);
     if (!verdict.ok) { tell(`Pas ici : ${RAISONS[verdict.raison]}.`); return; }
+    if (pose.porteur) { lancerPorte(pose.deplace, place); return; }
     const { label } = pose.objet;
     const objets = pose.deplace === null ? [...etat.objets, place] : etat.objets.map((o, n) => (n === pose.deplace ? place : o));
     Object.assign(pose, { objet: null, deplace: null, survol: null });
@@ -907,7 +952,7 @@ ${styleHublot()}
   // Secousse courte, ou longue suivie d'apesanteur (pas pendant un échange de tête).
   const secousse = (longue) => {
     if (reduced.matches || state.apesanteur) return;
-    if (!longue || state.garde) {
+    if (!longue || state.garde || transport) {
       trembler("esp-secousse", SECOUSSES.duree);
       humeur("surprise", 1600);
       tell("Secousse ! Le vaisseau tangue… Lemegéton se rattrape.");
@@ -941,7 +986,7 @@ ${styleHublot()}
   setTimeout(secouer, (SECOUSSES.min + Math.random() * (SECOUSSES.max - SECOUSSES.min)) * 1000);
   svg.addEventListener("lmg-secousse", (event) => secousse(Boolean(event.detail?.longue)));
   brancherClavier(button, state.keys, {
-    surAppui: () => { annulerGarde(); state.target = null; arreterEmote(); wake(); },
+    surAppui: () => { annulerGarde(); annulerPorte(); state.target = null; arreterEmote(); wake(); },
     surSaut: () => { annulerGarde(); arreterEmote(); jump(); },
     surAccroupi: () => { annulerGarde(); arreterEmote(); toggleCrouch(); },
     surChangement: () => { markCrouch(); wake(); },
@@ -1168,6 +1213,38 @@ ${styleHublot()}
         }
       }
     }
+    // Porter un objet : aller, se tourner vers lui et le prendre, le porter, se tourner et le poser.
+    const porte = transport;
+    const faceA = (c) => {
+      const cap = Math.atan2(c.x - state.x, c.z - state.z) * 180 / Math.PI;
+      const gap = ((cap - state.heading) % 360 + 540) % 360 - 180;
+      state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 240);
+      return Math.abs(gap) < 2;
+    };
+    if (porte && (porte.phase === "aller" || porte.phase === "porter") && !state.target) {
+      const c = centreDe(porte.objet, porte.phase === "aller" ? porte.depart : porte.arrivee);
+      if (Math.hypot(c.x - state.x, c.z - state.z) > PORTER.approche + 40) annulerPorte("Lemegéton n’arrive pas jusque-là.");
+      else if (faceA(c)) Object.assign(porte, { phase: porte.phase === "aller" ? "prendre" : "poser", t0: now });
+    }
+    if (porte?.phase === "prendre") {
+      const k = (now - porte.t0) / 1000 / PORTER.prendre;
+      if (k > .5 && !porte.cap0) porte.cap0 = state.heading || 1e-6;
+      porte.haut = Math.max(0, Math.min(1, (k - .5) * 2));
+      if (k >= 1) {
+        porte.phase = "porter";
+        state.target = approche(centreDe(porte.objet, porte.arrivee));
+        tell(`Lemegéton porte « ${porte.objet.label} »…`);
+      }
+    }
+    if (porte?.phase === "poser") {
+      const k = (now - porte.t0) / 1000 / PORTER.poser;
+      porte.haut = Math.max(0, 1 - k * 2);
+      if (k >= 1) {
+        transport = null;
+        enregistrerObjets(etat.objets.map((o, n) => (n === porte.i ? porte.arrivee : o)));
+        tell(`Posé : ${porte.objet.label}. Lemegéton est content de lui.`);
+      }
+    }
     let tGarde = null;
     if (garde?.phase === "echange") {
       tGarde = (now - garde.t0) / 1000;
@@ -1213,7 +1290,7 @@ ${styleHublot()}
     if (!settled || !state.stillSince) state.stillSince = now;
     state.suivi !== ETATS.actif && setSuivi(etatSuivi(state.suivi, { immobile: (now - state.stillSince) / 1000, pointeur: Boolean(state.pointer?.inside) }));
     // Ennui (lot 11) : après LECTURE.attente secondes sans rien faire, il sort son livre « +18 ».
-    const occupe = !settled || state.emote || state.garde || pose.objet || state.suivi === ETATS.actif;
+    const occupe = !settled || state.emote || state.garde || transport || pose.objet || state.suivi === ETATS.actif;
     if (occupe || !state.prochaineLecture) state.prochaineLecture = Math.max(state.prochaineLecture ?? 0, now + LECTURE.attente * 1000);
     else if (now >= state.prochaineLecture && state.visible && !document.hidden) {
       state.prochaineLecture = now + LECTURE.reprise * 1000;
@@ -1248,6 +1325,13 @@ ${styleHublot()}
       const t = (now - state.emote.t0) / 1000;
       if (t >= state.emote.e.duree) arreterEmote(true); else voulu = poseEmote(state.emote.e, t);
     } else if (tGarde !== null) voulu = { ...poseEmote(GARDE_ROBE.geste, tGarde), lift: leveeTete(GARDE_ROBE.geste, tGarde) };
+    else if (transport && transport.phase !== "aller") {
+      // Bras tendus devant lui ; baissé pour prendre ou poser (accroupi, bras plus bas).
+      const p = transport;
+      const k = p.phase === "prendre" || p.phase === "poser" ? Math.sin(Math.min(1, (now - p.t0) / 1000 / (p.phase === "prendre" ? PORTER.prendre : PORTER.poser)) * Math.PI) : 0;
+      const bras = { pitch: 78 - 20 * k, roll: -12, stretch: .1 + .25 * k };
+      voulu = { ...reposEmote(), armPoses: [{ ...bras }, { ...bras }], crouch: .85 * k, headPitch: -12 };
+    }
     const lisse = reduced.matches ? 1 : Math.min(1, dt * 14);
     const g = state.geste;
     g.armPoses.forEach((bras, i) => { for (const k of ["pitch", "roll", "stretch"]) bras[k] += (voulu.armPoses[i][k] - bras[k]) * lisse; });
@@ -1296,6 +1380,26 @@ ${styleHublot()}
       ? `<g transform="translate(0 ${(-state.lev * (20 + (i * 37) % 30 + Math.sin(now / 1000 * (.8 + (i % 3) * .2) + i * 1.7) * 8) * unite).toFixed(1)})">${o.svg}</g>`
       : o.svg);
     const rangs = new Map(objects.map((o, i) => [o, i]));
+    // L'objet porté : entre ses mains, il tourne avec lui ; posé, il se dessine à sa place.
+    let tenu = null;
+    if (transport && transport.phase !== "aller") {
+      const p = transport;
+      const place = p.phase === "poser" ? p.arrivee : p.depart;
+      const c = centreDe(p.objet, place);
+      const cap = state.heading * Math.PI / 180;
+      const tourne = p.cap0 ? (state.heading - p.cap0) * Math.PI / 180 : 0;
+      const bas = (state.y - robot.CROUCH * Math.max(state.crouch, g.crouch)) * SIZE;
+      const mains = [state.x + Math.sin(cap) * PORTER.devant * SIZE, bas + PORTER.mains * SIZE * (1 - .35 * (1 - p.haut)), state.z + Math.cos(cap) * PORTER.devant * SIZE];
+      const k = p.haut * p.haut * (3 - 2 * p.haut);
+      const placer = (q) => {
+        const dx = q[0] - c.x, dz = q[2] - c.z;
+        const rx = dx * Math.cos(tourne) + dz * Math.sin(tourne), rz = -dx * Math.sin(tourne) + dz * Math.cos(tourne);
+        // Du sol (sa place) aux mains, en douceur.
+        return [c.x + rx + (mains[0] - c.x) * k, q[1] + mains[1] * k, c.z + rz + (mains[2] - c.z) * k];
+      };
+      const parts = piecesObjet(p.objet, { ...place, r: p.phase === "poser" ? p.arrivee.r : p.depart.r }, R, outils).map((part) => transform(part, placer));
+      tenu = { svg: `<g class="esp-porte">${draw(parts)}</g>`, depth: groupDepth(parts, cam) };
+    }
     // Le livre en volume entre ses mains pendant la lecture : devant ou derrière Leme selon la vue.
     let livre = null;
     if (state.emote?.e.id === LECTURE.id) {
@@ -1314,9 +1418,11 @@ ${styleHublot()}
         livre = { svg: `<g class="esp-livre">${draw(ordre)}</g>`, depth: groupDepth(parts, cam) };
       }
     }
-    const devant = livre && livre.depth >= frameOut.depth;
-    back.innerHTML = marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("") + (livre && !devant ? livre.svg : "");
-    front.innerHTML = (devant ? livre.svg : "") + objects.filter((o) => o.depth >= frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("") + ghost;
+    const tenus = [livre, tenu].filter(Boolean);
+    const derriere = tenus.filter((o) => o.depth < frameOut.depth).map((o) => o.svg).join("");
+    const devant = tenus.filter((o) => o.depth >= frameOut.depth).map((o) => o.svg).join("");
+    back.innerHTML = marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("") + derriere;
+    front.innerHTML = devant + objects.filter((o) => o.depth >= frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("") + ghost;
     svg.querySelector(".lmg3-under").innerHTML = frameOut.under;
     svg.querySelector(".lmg3-over").innerHTML = frameOut.over;
     const screen = svg.querySelector(".lmg3-screen");
@@ -1361,7 +1467,7 @@ ${styleHublot()}
     } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();
 
     const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0 || state.apesanteur || state.lev > .005
-      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || state.garde || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
+      || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || state.garde || transport || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }
   function wake() {
