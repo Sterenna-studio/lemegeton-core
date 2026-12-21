@@ -209,7 +209,11 @@ Quand il s’ennuie, Leme le sort fermé (couverture « +18 » vers vous), l’o
 le feuillette : trois doubles pages de réclames d’informatique « 1987 », toutes inventées pour
 l’atelier (Orbix 512, disquettes Magna, modem Téléstar, manette Furia, moniteur Chroma ; aucune
 vraie publicité reprise), puis le referme. Les pièces sont triées en profondeur : de face on voit
-les couvertures, de profil ou de dos les pages. Gêné, ce sont deux de ces pages qui s’envolent.
+les couvertures, de profil ou de dos les pages. Un clic pendant sa lecture (sur lui ou n’importe où dans la pièce) fait jaillir la double page
+qu’il lisait vers vous, en grand au milieu de l’image sur un voile sombre : Lemegéton se tourne
+vers l’écran, lance ses bras grands ouverts et les rattrape (emote `PAGES_VOLEES`, quatrième
+mur ; `pagesEnGrand` dans livre-volume.js). L’évènement `lmg-emote` `{ id }` envoyé au SVG joue
+un geste par son nom (« lecture », puis « pages-volees »), pour la future page d’atelier.
 Un livre est `{ couverture, quatrieme, pages, tranche }` : d’autres viendront pour une
 bibliothèque. Le studio a aussi le geste « Lire ».
 

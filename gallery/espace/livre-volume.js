@@ -145,6 +145,26 @@ export function piecesLivre({ ouverture = 1, double = 0, feuille = null } = {}, 
 const cadre = (svg) => `<g transform="scale(${(66 / 70).toFixed(4)} ${(91 / 95).toFixed(4)})">${svg}</g>`;
 
 /**
+ * Pages volées : la double page `double` jaillit du livre (en lx, ly, pixels de l'écran) vers le
+ * milieu de l'image (cx, cy), en grand, s'y tient, puis repart vers les mains de Leme (mx, my)
+ * qui la rattrapent. te : secondes depuis le clic. Un voile assombrit la pièce derrière.
+ */
+export function pagesEnGrand(te, { double = 0, lx, ly, cx, cy, mx, my, largeur, hauteur }, livre = LIVRE_18) {
+  const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+  const sortie = lisse(te / .7), retour = lisse((te - 2.5) / .6);
+  if (te > 3.2) return "";
+  const grand = Math.min(3, hauteur * .44 / 95);
+  const echelle = .3 + (grand - .3) * sortie - (grand - .12) * retour;
+  const x = lx + (cx - lx) * sortie + (mx - cx) * retour, y = ly + (cy - ly) * sortie + (my - cy) * retour;
+  const tremble = Math.sin(te * 9) * 2.5 * sortie * (1 - retour);
+  const voile = (.45 * sortie * (1 - retour)).toFixed(3);
+  const page = (i, dx) => `<g transform="translate(${dx} -47.5)">${livre.pages[i]?.svg ?? ""}<rect width="70" height="95" fill="none" stroke="#2a190b" stroke-width="1.2"/></g>`;
+  return `<rect width="${largeur}" height="${hauteur}" fill="#000" opacity="${voile}"/>
+<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tremble.toFixed(2)}) scale(${Math.max(.05, echelle).toFixed(3)})" opacity="${(1 - retour * retour).toFixed(3)}">
+<rect x="-74" y="-51" width="148" height="102" rx="3" fill="#000" opacity=".35" transform="translate(4 5)"/>${page(2 * double, -71)}${page(2 * double + 1, 1)}<path d="M0 -47.5v95" stroke="#2a190b" stroke-width="1.5"/></g>`;
+}
+
+/**
  * Gêné : deux pages du catalogue arrachées qui s'envolent (en 2D, pixels de l'écran), centrées
  * en (x, y), et qui s'effacent (k de 0 à 1).
  */

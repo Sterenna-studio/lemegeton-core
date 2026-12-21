@@ -111,6 +111,24 @@ export const LECTURE = {
   ],
 };
 
+/**
+ * Pages volées (pièce v2) : cliquer pendant sa lecture fait jaillir la double page vers vous, en
+ * grand au milieu de l'image ; Leme se tourne, lance ses mains vers l'écran et les rattrape
+ * (quatrième mur). Remplace GENE dans la pièce (GENE reste au catalogue).
+ */
+export const PAGES_VOLEES = {
+  id: "pages-volees", label: "Pages volées", texte: "Hé ! Les pages du catalogue s’envolent vers vous… Lemegéton tend les bras pour les rattraper !", touche: null,
+  visage: "surprise", effet: null, duree: 4.2,
+  cles: [
+    { t: 0, droit: { pitch: 70, roll: -14 }, gauche: { pitch: 70, roll: -14 } },
+    { t: .5, droit: { pitch: 40, roll: 20, stretch: .1 }, gauche: { pitch: 40, roll: 20, stretch: .1 }, tete: { tangage: 10 } },
+    { t: 1.4, droit: { pitch: 115, roll: 34, stretch: .4 }, gauche: { pitch: 115, roll: 34, stretch: .4 }, tete: { tangage: 16 } },
+    { t: 2.5, droit: { pitch: 130, roll: 40, stretch: 1 }, gauche: { pitch: 130, roll: 40, stretch: 1 }, tete: { tangage: 20 } },
+    { t: 3.1, droit: { pitch: 80, roll: -14, stretch: .2 }, gauche: { pitch: 80, roll: -14, stretch: .2 } },
+    { t: 4.2 },
+  ],
+};
+
 export const GENE = {
   id: "gene", label: "Gêné", texte: "Pris sur le fait ! Lemegéton cache le livre derrière son dos… ce n’était qu’un vieux catalogue de réclames d’ordinateurs.", touche: null,
   visage: "surprise", effet: null, duree: 3.2,
