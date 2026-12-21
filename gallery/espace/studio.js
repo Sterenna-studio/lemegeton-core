@@ -8,7 +8,10 @@
 // garde les yeux qui suivent le pointeur, le clic qui change d'humeur, le true screen et la bouche.
 
 import * as robot from "../robots/v3bis.js?v=b1b743e4f2";
-import { EMOTES } from "../catalogues/emotes.js?v=09a86b45b6";
+import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=7941000347";
+import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
+import { transform } from "../moteur/geometrie.js?v=d755555dd4";
+import { EMOTES, LECTURE } from "../catalogues/emotes.js?v=58d66f2cdd";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
@@ -58,6 +61,11 @@ export async function attach({ svg, button, figure, reduced }) {
   halo.setAttribute("pointer-events", "none");
   svg.querySelector(".lmg3-under").before(halo);
   const effetsCouche = couche("studio-effets", svg.querySelector(".lmg3-over"));
+  // Le livre en volume (geste « Lire ») : derrière le robot ou devant lui, selon la vue.
+  const livreDerriere = document.createElementNS(SVG_NS, "g");
+  livreDerriere.setAttribute("pointer-events", "none");
+  svg.querySelector(".lmg3-under").before(livreDerriere);
+  const livreDevant = couche("studio-livre", svg.querySelector(".lmg3-over"));
   // Types d'écran : une feuille de style et des éléments ajoutés à la vitre (comme la pièce v2).
   const styleEcrans = document.createElementNS(SVG_NS, "style");
   styleEcrans.textContent = `${ecranStyle(ECRANS)}.studio-svg .lmg3-under,.studio-svg .lmg3-over{transition:filter .5s}`;
@@ -114,7 +122,7 @@ export async function attach({ svg, button, figure, reduced }) {
 
   // Gestes : les emotes du catalogue (touches 1 à 7).
   const zoneGestes = zone("gestes");
-  const tuilesGeste = EMOTES.map((e) => tuile(zoneGestes, { label: e.label, sous: e.touche ? `touche ${e.touche}` : "", data: { emote: e.id } }, () => jouerEmote(e)));
+  const tuilesGeste = [...EMOTES, LECTURE].map((e) => tuile(zoneGestes, { label: e.label, sous: e.touche ? `touche ${e.touche}` : e === LECTURE ? "le livre « +18 »" : "", data: { emote: e.id } }, () => jouerEmote(e)));
   function jouerEmote(e) {
     state.emote = { e, t0: performance.now() };
     humeur(e.visage, e.duree * 1000);
@@ -347,6 +355,24 @@ export async function attach({ svg, button, figure, reduced }) {
         + `<ellipse cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" rx="${(150 * lum.portee).toFixed(0)}" ry="${(130 * lum.portee).toFixed(0)}" fill="url(#studio-halo-ecran)" opacity="${o(lum.force * (.35 + .65 * face))}"/>`
         + (clav ? `<ellipse cx="${kx.toFixed(1)}" cy="${ky.toFixed(1)}" rx="110" ry="80" fill="url(#studio-halo-clavier)" opacity="${o(face)}"/>` : "");
     } else if (halo.firstChild) halo.replaceChildren();
+
+    // Livre : pendant « Lire », il l'ouvre et le feuillette entre ses mains.
+    let livre = "", devant = false;
+    if (state.emote?.e.id === LECTURE.id) {
+      const te = (now - state.emote.t0) / 1000;
+      const montre = Math.min(1, te / .5, (LECTURE.duree - te) / .4);
+      if (montre > 0) {
+        const cam = robot.camera(state.yaw, state.pitch, VIEW);
+        const haut = jump - robot.CROUCH * crouch;
+        const parts = piecesLivre(etatLecture(te, LECTURE.duree), LIVRE_18, robot.K)
+          .map((part) => transform(part, (p) => [p[0] * montre, p[1] * montre + 190 + haut, p[2] * montre + 122]));
+        // Du plus loin au plus proche : la couverture passe devant le bloc de pages, ou l'inverse.
+        livre = parts.map((part) => [groupDepth([part], cam), part]).sort((a, b) => a[0] - b[0]).map(([, part]) => robot.drawPart(part, cam)).join("");
+        devant = groupDepth(parts, cam) >= cam.rot([0, 250 + haut, 0])[2];
+      }
+    }
+    livreDevant.innerHTML = devant ? livre : "";
+    livreDerriere.innerHTML = devant ? "" : livre;
 
     // Effets du geste (cœurs, notes…) au-dessus de la tête.
     if (state.emote) {
