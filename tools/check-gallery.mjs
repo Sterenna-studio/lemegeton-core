@@ -162,6 +162,18 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const piece = await readFile(join(gallery, "espace", "piece.js"), "utf8");
   for (const morceau of ["Lemegéton le porte", "\"prendre\"", "\"porter\"", "\"poser\"", "i === transport?.i", "function lancerPorte", "function annulerPorte"]) assert.ok(piece.includes(morceau), `piece.js : porter un objet (${morceau})`);
 }
+// Énergie (pièce v2) : elle baisse, plus vite en courant, remonte sur le socle ; l'absence ne la vide pas.
+{
+  const { ENERGIE, niveauApres, vitesse, lire, jauge } = await import(pathToFileURL(join(gallery, "espace", "energie.js")).href);
+  assert.ok(niveauApres(50, 10) < 50 && niveauApres(50, 10, { marche: 1, course: 1 }) < niveauApres(50, 10, { marche: 1 }), "énergie : elle baisse, plus vite en courant");
+  assert.equal(niveauApres(95, 10, { socle: true }), 100, "énergie : recharge plafonnée à 100");
+  assert.ok(vitesse(100) === 1 && vitesse(0) < 1, "énergie : vide, il ralentit");
+  const memoire = new Map();
+  const stockage = { getItem: (k) => memoire.get(k) ?? null, setItem: (k, v) => memoire.set(k, v) };
+  stockage.setItem(ENERGIE.cle, JSON.stringify({ niveau: 80, quand: 0 }));
+  assert.equal(lire(stockage, 1000 * 3600 * 1000), ENERGIE.bas, "énergie : une longue absence la laisse au seuil bas");
+  assert.ok(jauge(10).includes("esp-energie-basse") && !jauge(60).includes("esp-energie-basse"), "énergie : la jauge basse clignote");
+}
 // Collisions : aucune emote ne fait traverser la tête par un bras, une fois dégagé (v3bis).
 {
   const { EMOTES, LECTURE, GENE, PAGES_VOLEES } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
@@ -220,7 +232,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js", "espace/energie.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
