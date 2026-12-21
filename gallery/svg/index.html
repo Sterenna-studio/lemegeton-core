@@ -8,11 +8,12 @@
   <link rel="canonical" href="https://sterenna.fr/lemegeton/svg/">
   <link rel="icon" type="image/webp" href="../assets/icon.webp?v=9be2aa3">
   <title>Lemegéton — versions SVG | Sterenna</title>
-  <link rel="stylesheet" href="../styles.css?v=a462b99481">
+  <link rel="stylesheet" href="../styles.css?v=2142303aaa">
   <script src="../truescreen.js?v=14795c4e9d" defer></script>
   <script src="../bouche-styles.js?v=ea5f76890f" defer></script>
   <script src="../bouche.js?v=ad76b8c376" defer></script>
   <script src="../robot.js?v=3a98e6e70f" defer></script>
+  <script src="./galerie.js?v=2e830b1784" defer></script>
 </head>
 <body id="top">
   <header class="topbar">
@@ -31,10 +32,17 @@
     <section class="page-head" aria-labelledby="page-title">
       <p class="eyebrow"><span class="signal-dot"></span> DESSINS ANIMÉS · ÉVOLUTION</p>
       <h1 id="page-title">Du salut<br><em>au relief.</em></h1>
-      <p>Cinq versions vectorielles de Lemegéton, gardées côte à côte pour voir l’évolution. Les yeux suivent le pointeur et un clic change d’humeur, parmi les dix émotions du personnage. « True screen » remplace les yeux dessinés par son vrai visage, le même moteur que sur le Minitel.</p>
+      <p>Cinq versions vectorielles de Lemegéton, gardées toutes pour voir l’évolution : choisissez-en une, elle s’affiche en grand en dessous. Les yeux suivent le pointeur et un clic change d’humeur, parmi les dix émotions du personnage. « True screen » remplace les yeux dessinés par son vrai visage, le même moteur que sur le Minitel.</p>
     </section>
-    <section class="page-grid" aria-label="Versions SVG">
-      <figure class="page-card" data-robot data-robot-label="Changer l’humeur de Le premier salut">
+    <nav class="vignettes" aria-label="Choisir une version" data-vignettes hidden>
+      <button class="vignette" type="button" data-cible="v1" aria-controls="v1" aria-pressed="false"><img src="../lemegeton.svg?v=585350b56a" alt="" width="400" height="500" loading="lazy"><span class="page-card__tag">v1</span><strong>Le premier salut</strong></button>
+      <button class="vignette" type="button" data-cible="v2" aria-controls="v2" aria-pressed="false"><img src="../lemegeton-v2.svg?v=95b74aff2d" alt="" width="400" height="500" loading="lazy"><span class="page-card__tag is-cyan">v2</span><strong>Les quatre axes</strong></button>
+      <button class="vignette" type="button" data-cible="v3" aria-controls="v3" aria-pressed="false"><img src="../lemegeton-v3.svg?v=fc8cc12c8b" alt="" width="400" height="520" loading="lazy"><span class="page-card__tag is-magenta">v3</span><strong>Le volume</strong></button>
+      <button class="vignette" type="button" data-cible="v4" aria-controls="v4" aria-pressed="false"><img src="../lemegeton-v4.svg?v=653279bea0" alt="" width="400" height="520" loading="lazy"><span class="page-card__tag is-magenta">v4</span><strong>L’écran bombé</strong></button>
+      <button class="vignette" type="button" data-cible="v5" aria-controls="v5" aria-pressed="false"><img src="../lemegeton-v5.svg?v=f3e1973c83" alt="" width="400" height="520" loading="lazy"><span class="page-card__tag is-magenta">v5</span><strong>Le relief</strong></button>
+    </nav>
+    <section class="page-grid" aria-label="Versions SVG" data-galerie>
+      <figure class="page-card" id="v1" data-robot data-robot-label="Changer l’humeur de Le premier salut">
         <div class="page-card__stage">
           <img class="robot-img" data-robot-img src="../lemegeton.svg?v=585350b56a" alt="Le premier salut, Lemegéton animé en SVG" width="400" height="500">
         </div>
@@ -48,7 +56,7 @@
           <p class="page-card__meta"><a class="text-link" href="../lemegeton.svg?v=585350b56a">Ouvrir le SVG seul ↗</a></p>
         </figcaption>
       </figure>
-      <figure class="page-card" data-robot data-robot-label="Changer l’humeur de Les quatre axes">
+      <figure class="page-card" id="v2" data-robot data-robot-label="Changer l’humeur de Les quatre axes">
         <div class="page-card__stage">
           <img class="robot-img" data-robot-img src="../lemegeton-v2.svg?v=95b74aff2d" alt="Les quatre axes, Lemegéton animé en SVG" width="400" height="500">
         </div>
@@ -62,7 +70,7 @@
           <p class="page-card__meta"><a class="text-link" href="../lemegeton-v2.svg?v=95b74aff2d">Ouvrir le SVG seul ↗</a></p>
         </figcaption>
       </figure>
-      <figure class="page-card" data-robot data-robot-volume="../lemegeton-v3.js?v=b1f2418f68" data-robot-label="Changer l’humeur de Le volume">
+      <figure class="page-card" id="v3" data-robot data-robot-volume="../lemegeton-v3.js?v=b1f2418f68" data-robot-label="Changer l’humeur de Le volume">
         <div class="page-card__stage">
           <img class="robot-img" data-robot-img src="../lemegeton-v3.svg?v=fc8cc12c8b" alt="Le volume, Lemegéton animé en SVG" width="400" height="520">
         </div>
@@ -76,7 +84,7 @@
           <p class="page-card__meta"><a class="text-link" href="../lemegeton-v3.svg?v=fc8cc12c8b">Ouvrir le SVG seul ↗</a></p>
         </figcaption>
       </figure>
-      <figure class="page-card" data-robot data-robot-volume="../lemegeton-v4.js?v=8dc31aadfb" data-robot-label="Changer l’humeur de L’écran bombé">
+      <figure class="page-card" id="v4" data-robot data-robot-volume="../lemegeton-v4.js?v=8dc31aadfb" data-robot-label="Changer l’humeur de L’écran bombé">
         <div class="page-card__stage">
           <img class="robot-img" data-robot-img src="../lemegeton-v4.svg?v=653279bea0" alt="L’écran bombé, Lemegéton animé en SVG" width="400" height="520">
         </div>
@@ -90,7 +98,7 @@
           <p class="page-card__meta"><a class="text-link" href="../lemegeton-v4.svg?v=653279bea0">Ouvrir le SVG seul ↗</a></p>
         </figcaption>
       </figure>
-      <figure class="page-card" data-robot data-robot-volume="../lemegeton-v5.js?v=86a0760914" data-robot-label="Changer l’humeur de Le relief">
+      <figure class="page-card" id="v5" data-robot data-robot-volume="../lemegeton-v5.js?v=86a0760914" data-robot-label="Changer l’humeur de Le relief">
         <div class="page-card__stage">
           <img class="robot-img" data-robot-img src="../lemegeton-v5.svg?v=f3e1973c83" alt="Le relief, Lemegéton animé en SVG" width="400" height="520">
         </div>

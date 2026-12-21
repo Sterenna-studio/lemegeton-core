@@ -96,6 +96,14 @@ assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes(
     assert.equal((image.under.match(/data-attache=/g) || []).length, eclate ? 6 : 0, `v5 (${yaw}°) : attaches`);
   }
 }
+// svg/ en galerie : une vignette par version (cible = id de sa carte), script versionné.
+{
+  const page = await readFile(join(gallery, "svg", "index.html"), "utf8");
+  const cibles = [...page.matchAll(/data-cible="(v\d)"/g)].map((m) => m[1]);
+  assert.deepEqual(cibles, ["v1", "v2", "v3", "v4", "v5"], "svg/index.html : vignettes v1 à v5 attendues");
+  for (const id of cibles) assert.ok(page.includes(`<figure class="page-card" id="${id}" data-robot`), `svg/index.html : carte ${id} manquante`);
+  assert.ok(/<nav class="vignettes"[^>]*data-vignettes hidden>/.test(page) && page.includes("data-galerie") && /src="\.\/galerie\.js\?v=[0-9a-f]{10}"/.test(page), "svg/index.html : galerie incomplète");
+}
 // Accueil : le cycle v1 → v2 → v3.
 const accueil = await readFile(join(gallery, "index.html"), "utf8");
 assert.ok(/data-robot-then="\.\/lemegeton-v3\.svg\?v=[0-9a-f]{10}"/.test(accueil) && /data-robot-then-volume="\.\/lemegeton-v3\.js\?v=[0-9a-f]{10}"/.test(accueil), "index.html : cycle v2 → v3 manquant");

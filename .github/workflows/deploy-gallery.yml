@@ -70,6 +70,8 @@ jobs:
           curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v4.svg?deploy=${{ github.sha }}" | grep -q 'lmg4-texture'
           curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v5.svg?deploy=${{ github.sha }}" | grep -q 'data-partie="tete"'
           curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v5.js?deploy=${{ github.sha }}" | grep -q 'export const PARTIES'
+          curl -fsS "https://sterenna.fr/lemegeton/svg/?deploy=${{ github.sha }}" | grep -q 'data-vignettes'
+          curl -fsS "https://sterenna.fr/lemegeton/svg/galerie.js?deploy=${{ github.sha }}" | grep -q 'data-galerie'
           curl -fsS "https://sterenna.fr/lemegeton/?deploy=${{ github.sha }}" | grep -q 'data-robot-then='
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.js | grep -q 'export function attach'
           curl -fsS https://sterenna.fr/lemegeton/espace/ | grep -q 'data-robot-model'

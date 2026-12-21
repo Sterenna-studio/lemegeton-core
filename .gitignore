@@ -45,6 +45,7 @@
 !/gallery/rotation/
 !/gallery/rotation/*.webp
 !/gallery/svg/
+!/gallery/svg/*.js
 !/gallery/espace/
 !/gallery/espace/*.html
 !/gallery/espace/*.js

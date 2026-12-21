@@ -231,6 +231,31 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 @media (max-width: 600px) { .page-head { padding: 48px 22px 18px; } .page-grid { padding: 8px 14px 64px; grid-template-columns: 1fr; } }
 .model-load { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(16,17,16,.82); color: var(--ink); border-color: var(--acid); }
 .page-card__stage model-viewer::part(default-progress-bar) { background: var(--acid); }
+/* Versions SVG en galerie (svg/galerie.js) : vignettes, puis la version choisie en grand. */
+.vignettes { max-width: 1600px; margin: auto; padding: 0 clamp(24px, 8vw, 128px) 22px; display: grid; grid-template-columns: repeat(5, minmax(0, 170px)); gap: 12px; }
+.vignette { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 10px 12px; border: 1px solid var(--line); background: #151715; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, transform .2s; }
+.vignette img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: contain; background: radial-gradient(ellipse at 50% 40%, #1f231f, #0d0e0d 72%); }
+.vignette strong { font-size: clamp(12px, 1.1vw, 14px); font-weight: 500; line-height: 1.25; }
+.vignette:hover { border-color: #4b5048; transform: translateY(-2px); }
+.vignette[aria-pressed="true"] { border-color: var(--acid); box-shadow: inset 0 0 0 1px var(--acid); }
+.vignette:focus-visible { outline: 2px solid var(--acid); outline-offset: 3px; }
+.page-grid.is-galerie { display: block; }
+.page-grid.is-galerie > .page-card { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); scroll-margin-top: 16px; }
+.page-grid.is-galerie > .page-card[hidden] { display: none; }
+.page-grid.is-galerie .page-card__stage { aspect-ratio: auto; min-height: min(80vh, 780px); }
+.page-grid.is-galerie .page-card figcaption { border-top: 0; border-left: 1px solid var(--line); padding: 30px 28px; }
+.page-grid.is-galerie .page-card h2 { font-size: clamp(30px, 3vw, 42px); }
+.page-grid.is-galerie .page-card p { font-size: 13px; }
+@media (max-width: 860px) {
+  .page-grid.is-galerie > .page-card { grid-template-columns: 1fr; }
+  .page-grid.is-galerie .page-card__stage { min-height: 0; aspect-ratio: 4 / 5; }
+  .page-grid.is-galerie .page-card figcaption { border-left: 0; border-top: 1px solid var(--line); padding: 18px 18px 20px; }
+}
+@media (max-width: 600px) {
+  .vignettes { grid-template-columns: repeat(5, 124px); overflow-x: auto; padding: 0 14px 18px; scroll-snap-type: x mandatory; }
+  .vignette { scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { .vignette { transition: none; } .vignette:hover { transform: none; } }
 .topbar nav a[aria-current="page"] { color: var(--acid); }
 .hero-views { position: absolute; z-index: 2; left: 0; bottom: -34px; display: flex; flex-wrap: wrap; gap: 6px; }
 .hero-views .robot-chip { min-height: 24px; padding: 0 9px; font-size: 9px; }
