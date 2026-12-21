@@ -70,6 +70,8 @@ const JUMP_HEIGHT = 110;
 const JUMP_TIME = .62; // durée en l'air, en secondes
 const GRAVITY = 8 * JUMP_HEIGHT / JUMP_TIME ** 2;
 const JUMP_SPEED = 4 * JUMP_HEIGHT / JUMP_TIME;
+// Élan : avant de décoller, Leme fléchit un instant les genoux (inertie), ELAN secondes.
+const ELAN = .16;
 const CAM = { yaw: 40, pitch: 30 };
 const VIEW = { cx: 600, cy: 770, scale: 1, width: 1200, height: 1080 };
 const PAD = { x: 270, z: 190 };
@@ -327,7 +329,7 @@ ${styleHublot()}
     etat = { ...etat, robot: { ...etat.robot, x, z, cap } };
   }
   const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false,
-    run: 0, crouch: 0, crouchToggle: false, squash: 0, y: 0, vy: 0,
+    run: 0, crouch: 0, crouchToggle: false, squash: 0, elan: 0, y: 0, vy: 0,
     regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null,
     nuit: etat.lumiere ? 0 : 1, emote: null, geste: reposEmote() };
   const mood = figure.querySelector("[data-robot-mood]");
@@ -378,8 +380,10 @@ ${styleHublot()}
   const markCrouch = () => crouchChip?.setAttribute("aria-pressed", String(crouching()));
   // Saut : seulement depuis le sol ; la hauteur et la gravité donnent JUMP_TIME en l'air.
   const jump = () => {
-    if (state.y > 0 || state.vy > 0) return;
-    state.vy = JUMP_SPEED;
+    if (state.y > 0 || state.vy > 0 || state.elan > 0) return;
+    // Élan : il fléchit d'abord (tick décolle à la fin) ; aussitôt avec le mouvement réduit.
+    if (reduced.matches) state.vy = JUMP_SPEED;
+    else state.elan = ELAN;
     wake();
   };
   const toggleCrouch = () => {
@@ -1151,6 +1155,12 @@ ${styleHublot()}
     state.crouch = ease(state.crouch, crouching() ? 1 : 0, 12);
     state.phase += dt * 11 * state.walk * (1 + .4 * state.run) * (1 - .25 * state.crouch);
     // Saut : vitesse verticale, gravité, et un tassement à l'atterrissage.
+    if (state.elan > 0) {
+      // Accroupi d'élan, de plus en plus marqué, puis le décollage.
+      state.elan = Math.max(0, state.elan - dt);
+      state.squash = Math.max(state.squash, .75 * Math.sin(Math.PI / 2 * (1 - state.elan / ELAN)));
+      if (state.elan === 0) state.vy = JUMP_SPEED;
+    }
     if (state.y > 0 || state.vy > 0) {
       state.vy -= GRAVITY * dt;
       state.y += state.vy * dt;
@@ -1158,7 +1168,7 @@ ${styleHublot()}
     }
     state.squash = Math.max(0, state.squash - dt * 7);
     // Regard : l'état du suivi, puis la cascade yeux → tête → corps (regard.js).
-    const settled = !dir && !moving && !state.garde && state.y === 0 && state.vy === 0 && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
+    const settled = !dir && !moving && !state.garde && state.y === 0 && state.vy === 0 && !state.elan && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
     if (!settled || !state.stillSince) state.stillSince = now;
     state.suivi !== ETATS.actif && setSuivi(etatSuivi(state.suivi, { immobile: (now - state.stillSince) / 1000, pointeur: Boolean(state.pointer?.inside) }));
     // Ennui (lot 11) : après LECTURE.attente secondes sans rien faire, il sort son livre « +18 ».
@@ -1288,7 +1298,7 @@ ${styleHublot()}
       effetsLayer.innerHTML = effetsEmote(state.emote.e, te, sommet, 4.5) + livre;
     } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();
 
-    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.squash > 0
+    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0
       || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || state.garde || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }

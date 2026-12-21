@@ -176,6 +176,11 @@ surpris) et le dit. Avec le mouvement réduit, le ciel est figé et rien ne trem
 sont maintenant dans leur propre couche (`esp-fond`), réécrite seulement quand le décor change,
 pour que ces animations ne repartent pas de zéro à chaque image.
 
+## Élan du saut (pièce v2)
+
+Avant de décoller, Leme fléchit les genoux pendant `ELAN` (0,16 s) : l’accroupi monte en quart de
+sinus, puis il part (inertie). Avec le mouvement réduit, il saute aussitôt.
+
 ## Rotation de la pièce v2
 
 Les boutons « ⟲ Tourner » et « Tourner ⟳ » (ou les touches [ et ]) font tourner la caméra d’un
