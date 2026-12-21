@@ -143,6 +143,17 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const page = await readFile(join(gallery, "espace", "v2", "index.html"), "utf8");
   assert.ok(page.includes('data-espace-tourner="-1"') && page.includes('data-espace-tourner="1"'), "pièce v2 : boutons Tourner");
 }
+// Livre en volume : six pages, il s'ouvre, tourne ses pages et se referme pendant la lecture.
+{
+  const { LIVRE_18, etatLecture, piecesLivre } = await import(pathToFileURL(join(gallery, "espace", "livre-volume.js")).href);
+  const { LECTURE } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
+  assert.equal(LIVRE_18.pages.length, 6, "livre : six pages de réclames");
+  const etats = Array.from({ length: Math.round(LECTURE.duree * 20) + 1 }, (_, i) => etatLecture(i / 20, LECTURE.duree));
+  assert.ok(etats[0].ouverture === 0 && etats.at(-1).ouverture === 0 && etats.some((e) => e.ouverture === 1), "livre : fermé, ouvert, refermé");
+  assert.ok(etats.some((e) => e.feuille !== null) && Math.max(...etats.map((e) => e.double)) === 2, "livre : il tourne les pages jusqu'à la dernière double page");
+  assert.equal(piecesLivre({ ouverture: 0 }).length, 1, "livre fermé : un pavé");
+  assert.equal(piecesLivre({ ouverture: 1, double: 0, feuille: .5 }).length, 5, "livre ouvert : deux moitiés (couverture + pages) et la feuille qui tourne");
+}
 // Collisions : aucune emote ne fait traverser la tête par un bras, une fois dégagé (v3bis).
 {
   const { EMOTES, LECTURE, GENE } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
@@ -201,7 +212,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {

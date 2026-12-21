@@ -112,7 +112,7 @@ export const LECTURE = {
 };
 
 export const GENE = {
-  id: "gene", label: "Gêné", texte: "Pris sur le fait ! Lemegéton cache le livre derrière son dos… ce n’était qu’un catalogue de cartes graphiques et de cartes mères.", touche: null,
+  id: "gene", label: "Gêné", texte: "Pris sur le fait ! Lemegéton cache le livre derrière son dos… ce n’était qu’un vieux catalogue de réclames d’ordinateurs.", touche: null,
   visage: "surprise", effet: null, duree: 3.2,
   cles: [
     { t: 0, droit: { pitch: 70, roll: -14 }, gauche: { pitch: 70, roll: -14 } },

@@ -23,7 +23,8 @@
 // Lot 11 : objets (catalogues/objets.js, dessinés et placés par objets.js) : un inventaire, la pose
 // sur la grille du sol (aperçu vert ou rouge), déplacer, tourner, ranger ; enregistrés avec la
 // pièce. Les objets de base sont libres ; les autres se gagnent (inventaire.js, lmg-gagner).
-// Et quand il s'ennuie, Leme sort son livre « +18 » (livre.js) ; cliquer sur lui le rend gêné.
+// Et quand il s'ennuie, Leme sort son livre « +18 » : un vrai livre en volume (livre-volume.js)
+// qu'il ouvre et feuillette (des réclames d'informatique d'époque) ; cliquer sur lui le rend gêné.
 // Hublot (hublot.js) : la pièce est dans un vaisseau inconnu ; la fenêtre donne sur l'espace
 // (étoiles qui défilent, nébuleuse, planètes de passage) et, de temps en temps, le vaisseau est
 // secoué : toute la pièce tremble et Leme sursaute (pas avec le mouvement réduit). Parfois la
@@ -38,6 +39,7 @@
 
 import * as robot from "../robots/v3bis.js?v=b1b743e4f2";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
+import { transform } from "../moteur/geometrie.js?v=d755555dd4";
 import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=48fa027c24";
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
 import { AUTO, CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
@@ -52,8 +54,8 @@ import { levee as leveeTete, meuble as dessinerMeuble } from "./tetes.js?v=c7f34
 import { OBJETS } from "../catalogues/objets.js?v=b9e9aab0da";
 import { emprise, libre, pieces as piecesObjet, placeVers } from "./objets.js?v=1997f7978b";
 import { gagner, gagnes, possede } from "./inventaire.js?v=5dffa25880";
-import { couverture as livreFerme, pages as livreOuvert } from "./livre.js?v=7f5f39e557";
-import { EMOTES, GENE, LECTURE } from "../catalogues/emotes.js?v=09a86b45b6";
+import { LIVRE_18, etatLecture, pagesEnvol, piecesLivre } from "./livre-volume.js?v=7941000347";
+import { EMOTES, GENE, LECTURE } from "../catalogues/emotes.js?v=58d66f2cdd";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
@@ -1294,8 +1296,27 @@ ${styleHublot()}
       ? `<g transform="translate(0 ${(-state.lev * (20 + (i * 37) % 30 + Math.sin(now / 1000 * (.8 + (i % 3) * .2) + i * 1.7) * 8) * unite).toFixed(1)})">${o.svg}</g>`
       : o.svg);
     const rangs = new Map(objects.map((o, i) => [o, i]));
-    back.innerHTML = marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("");
-    front.innerHTML = objects.filter((o) => o.depth >= frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("") + ghost;
+    // Le livre en volume entre ses mains pendant la lecture : devant ou derrière Leme selon la vue.
+    let livre = null;
+    if (state.emote?.e.id === LECTURE.id) {
+      const te = (now - state.emote.t0) / 1000;
+      const montre = Math.min(te / .5, (LECTURE.duree - te) / .4);
+      if (montre > 0) {
+        const cap = state.heading * Math.PI / 180;
+        const bas = (state.y - robot.CROUCH * Math.max(state.crouch, g.crouch)) * SIZE;
+        const k = SIZE * Math.min(1, montre);
+        const placer = (p) => {
+          const x = p[0] * k, y = p[1] * k + 190 * SIZE, z = p[2] * k + 122 * SIZE;
+          return [state.x + x * Math.cos(cap) + z * Math.sin(cap), bas + y, state.z - x * Math.sin(cap) + z * Math.cos(cap)];
+        };
+        const parts = piecesLivre(etatLecture(te, LECTURE.duree), LIVRE_18, robot.K).map((part) => transform(part, placer));
+        const ordre = parts.map((part) => [groupDepth([part], cam), part]).sort((a, b) => a[0] - b[0]).map(([, part]) => part);
+        livre = { svg: `<g class="esp-livre">${draw(ordre)}</g>`, depth: groupDepth(parts, cam) };
+      }
+    }
+    const devant = livre && livre.depth >= frameOut.depth;
+    back.innerHTML = marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("") + (livre && !devant ? livre.svg : "");
+    front.innerHTML = (devant ? livre.svg : "") + objects.filter((o) => o.depth >= frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("") + ghost;
     svg.querySelector(".lmg3-under").innerHTML = frameOut.under;
     svg.querySelector(".lmg3-over").innerHTML = frameOut.over;
     const screen = svg.querySelector(".lmg3-screen");
@@ -1331,14 +1352,10 @@ ${styleHublot()}
       const te = (now - state.emote.t0) / 1000;
       let livre = "";
       if (state.emote.e.id === LECTURE.id || state.emote.e.id === GENE.id) {
-        // Le livre entre ses mains, devant lui : vu de face seulement (de dos, il le cache).
+        // Gêné : les pages s'envolent (le livre lui-même est dessiné avec la pièce, en volume).
         const cap = state.heading * Math.PI / 180;
         const [lx, ly] = cam.proj([state.x + Math.sin(cap) * 90 * SIZE, (215 + state.y - robot.CROUCH * crouchNow) * SIZE, state.z + Math.cos(cap) * 90 * SIZE]);
-        const face = Math.cos((state.heading - CAM.yaw) * Math.PI / 180);
-        if (state.emote.e.id === LECTURE.id) {
-          const montre = Math.min(1, te / .8, (LECTURE.duree - te) / .8);
-          if (face > .15 && montre > 0) livre = livreFerme(lx, ly, 1.45 * montre, Math.sin(te * 1.7) * 5);
-        } else livre = livreOuvert(lx + 90, ly - 80, te / GENE.duree);
+        if (state.emote.e.id === GENE.id) livre = pagesEnvol(lx + 90, ly - 80, te / GENE.duree);
       }
       effetsLayer.innerHTML = effetsEmote(state.emote.e, te, sommet, 4.5) + livre;
     } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();

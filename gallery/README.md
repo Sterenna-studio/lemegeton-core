@@ -190,6 +190,18 @@ comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs port
 la consigne du « PONT ??? ». Le hublot et l’écoutille ont un cadre de métal en saillie (14 d’épaisseur), la vitre et la porte restent en retrait dans le plan du mur. La marche au clavier, le clic au sol, le regard et la nuit suivent
 la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
 
+## Le livre en volume
+
+Le livre « +18 » n’est plus une image plate : `espace/livre-volume.js` en fait un vrai petit
+modèle (deux moitiés avec couverture et bloc de pages, et une feuille qui tourne autour du dos).
+Quand il s’ennuie, Leme le sort fermé (couverture « +18 » vers vous), l’ouvre en V devant lui et
+le feuillette : trois doubles pages de réclames d’informatique « 1987 », toutes inventées pour
+l’atelier (Orbix 512, disquettes Magna, modem Téléstar, manette Furia, moniteur Chroma ; aucune
+vraie publicité reprise), puis le referme. Les pièces sont triées en profondeur : de face on voit
+les couvertures, de profil ou de dos les pages. Gêné, ce sont deux de ces pages qui s’envolent.
+Un livre est `{ couverture, quatrieme, pages, tranche }` : d’autres viendront pour une
+bibliothèque. Le studio a aussi le geste « Lire ».
+
 ## Apesanteur (pièce v2)
 
 Une secousse sur trois environ (`APESANTEUR.chance`) est longue : le vaisseau vibre 2,2 s (Leme a
