@@ -23,6 +23,8 @@
 // Lot 11 : objets (catalogues/objets.js, dessinés et placés par objets.js) : un inventaire, la pose
 // sur la grille du sol (aperçu vert ou rouge), déplacer, tourner, ranger ; enregistrés avec la
 // pièce. Les objets de base sont libres ; les autres se gagnent (inventaire.js, lmg-gagner).
+// Énergie (energie.js) : une jauge en haut à gauche ; elle baisse avec l'activité, remonte sur le
+// socle RECHARGE ; basse, Leme ralentit ; vide, il ne court ni ne saute plus.
 // Porter un objet : un objet posé d'une case, choisi, « Lemegéton le porte » puis un clic sur la
 // place voulue ; il va le chercher, se baisse, le soulève, le porte devant lui et le repose.
 // Et quand il s'ennuie, Leme sort son livre « +18 » : un vrai livre en volume (livre-volume.js)
@@ -60,6 +62,7 @@ import { LIVRE_18, etatLecture, pagesEnGrand, pagesEnvol, piecesLivre } from "./
 import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=7d3c5c5dbc";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
+import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=4906f38458";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
 import { ancre, codePiece, lireCode } from "./partage.js?v=5f780f5fd2";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=324d982c2c";
@@ -301,6 +304,9 @@ export async function attach({ svg, button, figure, reduced }) {
   // Effets des emotes (cœurs, étincelles…), par-dessus la nuit : ils brillent dans le noir.
   const effetsLayer = layer("esp-effets");
   effetsLayer.setAttribute("pointer-events", "none");
+  // Jauge d'énergie, tout en haut (redessinée quand le pourcentage ou la recharge changent).
+  const jaugeLayer = layer("esp-energie");
+  jaugeLayer.setAttribute("pointer-events", "none");
   nuit.after(effetsLayer);
   const poserSourcesFixes = () => {
     const fixes = sourcesFixes(cam, { R, WALL, PAD, pitch: CAM.pitch, hublot: mursVisibles(CAM.yaw).fond });
@@ -316,6 +322,7 @@ export async function attach({ svg, button, figure, reduced }) {
 .esp .esp-cursor{animation:esp-blink 1s steps(1,end) infinite}@keyframes esp-blink{50%{opacity:0}}
 .esp .esp-target{animation:esp-target 1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes esp-target{from{transform:scale(.5);opacity:1}to{transform:scale(1.2);opacity:0}}
 ${styleHublot()}
+${styleEnergie()}
 @media (prefers-reduced-motion:reduce){.esp,.esp *{animation:none!important}}`;
   svg.prepend(style);
   // Types d'écran (lot 6) : une feuille de style et des éléments ajoutés à la vitre.
@@ -339,7 +346,7 @@ ${styleHublot()}
     const { x, z, cap } = etatParDefaut().robot;
     etat = { ...etat, robot: { ...etat.robot, x, z, cap } };
   }
-  const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false,
+  const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false, energie: lireEnergie(),
     run: 0, crouch: 0, crouchToggle: false, squash: 0, elan: 0, y: 0, vy: 0, apesanteur: 0, lev: 0,
     regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null,
     nuit: etat.lumiere ? 0 : 1, emote: null, geste: reposEmote() };
@@ -359,6 +366,7 @@ ${styleHublot()}
     sauver(etat);
   };
   addEventListener("pagehide", enregistrer);
+  addEventListener("pagehide", () => ecrireEnergie(state.energie));
   document.addEventListener("visibilitychange", () => { if (document.hidden) enregistrer(); });
 
   button.addEventListener("click", (event) => {
@@ -394,6 +402,7 @@ ${styleHublot()}
   const markCrouch = () => crouchChip?.setAttribute("aria-pressed", String(crouching()));
   // Saut : seulement depuis le sol ; la hauteur et la gravité donnent JUMP_TIME en l'air.
   const jump = () => {
+    if (state.energie <= ENERGIE.vide) { tell("Plus assez d’énergie pour sauter… direction le socle RECHARGE."); return; }
     if (state.y > 0 || state.vy > 0 || state.elan > 0 || state.apesanteur) return;
     // Élan : il fléchit d'abord (tick décolle à la fin) ; aussitôt avec le mouvement réduit.
     if (reduced.matches) state.vy = JUMP_SPEED;
@@ -1193,7 +1202,7 @@ ${styleHublot()}
       lead = Math.max(-40, Math.min(40, gap * .6));
       state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 420);
       if (Math.abs(gap) < 70) {
-        const pace = crouching() ? SNEAK : 1 + (RUN - 1) * state.run;
+        const pace = (crouching() ? SNEAK : 1 + (RUN - 1) * state.run) * vitesseEnergie(state.energie);
         const stepLength = Math.min(dir.dist, SPEED * pace * dt * (1 - Math.abs(gap) / 140));
         const nx = state.x + dir.dx * stepLength, nz = state.z + dir.dz * stepLength;
         if (!blocked(nx, nz)) { state.x = nx; state.z = nz; moving = true; }
@@ -1275,6 +1284,13 @@ ${styleHublot()}
       }
       if (tGarde >= GARDE_ROBE.geste.duree) garde.phase = "retour";
     }
+    // Énergie : un saut coûte au décollage (voir jump) ; le reste au fil du temps.
+    if (state.elan > 0 && state.elan - dt <= 0) state.energie = Math.max(0, state.energie - ENERGIE.saut);
+    const avantEnergie = state.energie;
+    state.energie = niveauApres(state.energie, dt, { marche: state.walk, course: state.run, emote: state.emote ? 1 : 0, socle: state.onPad });
+    if (avantEnergie > ENERGIE.bas && state.energie <= ENERGIE.bas) tell("Batterie faible : Lemegéton ralentit. Le socle RECHARGE l’attend.");
+    if (avantEnergie < 100 && state.energie >= 100 && state.onPad) tell("Batterie pleine ! Lemegéton est prêt.");
+    if (now - (state.energieEcrite ?? 0) > 5000) { ecrireEnergie(state.energie); state.energieEcrite = now; }
     // Il vient de s'arrêter : on enregistre sa place (sauf juste après un oubli).
     if (moving) state.oubli = false;
     if (wasMoving && !moving && !dir && !state.oubli) enregistrer();
@@ -1282,7 +1298,7 @@ ${styleHublot()}
     state.walk += ((moving ? 1 : 0) - state.walk) * Math.min(1, dt * 8);
     // Course (Maj, pas accroupi) et accroupi s'installent en douceur.
     const ease = (value, goal, rate) => value + (goal - value) * Math.min(1, dt * rate);
-    state.run = ease(state.run, state.keys.has("run") && !crouching() ? 1 : 0, 8);
+    state.run = ease(state.run, state.keys.has("run") && !crouching() && state.energie > ENERGIE.vide ? 1 : 0, 8);
     state.crouch = ease(state.crouch, crouching() ? 1 : 0, 12);
     state.phase += dt * 11 * state.walk * (1 + .4 * state.run) * (1 - .25 * state.crouch);
     // Saut : vitesse verticale, gravité, et un tassement à l'atterrissage.
@@ -1492,6 +1508,12 @@ ${styleHublot()}
       }
       effetsLayer.innerHTML = effetsEmote(state.emote.e, te, sommet, 4.5) + livre;
     } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();
+    const cleJauge = `${Math.round(state.energie)}:${state.onPad}`;
+    if (cleJauge !== state.cleJauge) {
+      if (!jaugeLayer.isConnected) svg.append(jaugeLayer);
+      jaugeLayer.innerHTML = jauge(state.energie, 24, 22, state.onPad);
+      state.cleJauge = cleJauge;
+    }
 
     const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0 || state.apesanteur || state.lev > .005
       || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || state.garde || transport || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);

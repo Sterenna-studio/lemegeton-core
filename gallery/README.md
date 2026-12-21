@@ -190,6 +190,15 @@ comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs port
 la consigne du « PONT ??? ». Le hublot et l’écoutille ont un cadre de métal en saillie (14 d’épaisseur), la vitre et la porte restent en retrait dans le plan du mur. La marche au clavier, le clic au sol, le regard et la nuit suivent
 la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
 
+## Énergie (pièce v2)
+
+Une jauge de batterie en haut à gauche (`espace/energie.js`) : elle baisse doucement au repos,
+plus vite quand Leme marche, court ou fait une emote, et d’un coup à chaque saut ; elle remonte
+sur le socle « RECHARGE » (un éclair s’y allume ; « Aller se recharger » l’y emmène). Sous 20 %,
+elle passe au rouge et clignote, Leme le dit et ralentit ; vide, il ne court ni ne saute plus.
+Elle est gardée dans le navigateur avec l’heure (clé à part, l’état de la pièce ne change pas) :
+en revenant plus tard, elle a un peu baissé, sans descendre sous 20 % par la seule absence.
+
 ## Porter un objet (pièce v2)
 
 Un objet posé d’une case (caisse, tabouret, Minitel, pouf…) se choisit d’un clic, puis « Lemegéton
