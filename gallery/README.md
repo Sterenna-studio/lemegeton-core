@@ -165,6 +165,20 @@ sont pas publiés : leur provenance et
 leur licence restent à confirmer. La visionneuse `modeles/vendor/model-viewer.min.js`
 (Google, Apache-2.0) est copiée depuis npm par le même script.
 
+## Studio (espace/studio/)
+
+Lemegéton seul, en gros plan (v3bis sur `lemegeton-v3.svg`, cadre de 400 × 560), pour une
+démonstration simple : `espace/studio.js` (chargé par robot.js). On le tourne en glissant, aux
+flèches ou par les vues (Face, Trois-quarts, Profil, Dos, « Tourner seul ») ; un panneau à cinq
+onglets joue ses effets en tuiles : Humeur (les dix visages du canon, et la bouche en test),
+Gestes (les emotes du catalogue, touches 1 à 7, avec leurs effets), Écran (les types d’écran,
+true screen), Clavier (les modes du clavier du torse, dont « Votre clavier ») et Ambiance
+(lumière ou pénombre, où seul l’écran et le clavier éclairent ; sauter, Espace ; s’accroupir, C).
+Mêmes catalogues et modules que la pièce v2 ; rien n’est enregistré.
+
+Les trois espaces (pièce v1, pièce v2, studio) se rejoignent par un sélecteur en tête de chaque
+page (`.espaces`).
+
 ## L’atelier (espace/)
 
 `espace/espace.js` construit une petite pièce avec les mêmes outils que la v3 (prismes, décors

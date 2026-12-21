@@ -50,7 +50,7 @@ const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
-for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html"]) {
+for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
   const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume|data-robot-model)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
@@ -104,6 +104,21 @@ assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes(
   for (const id of cibles) assert.ok(page.includes(`<figure class="page-card" id="${id}" data-robot`), `svg/index.html : carte ${id} manquante`);
   assert.ok(/<nav class="vignettes"[^>]*data-vignettes hidden>/.test(page) && page.includes("data-galerie") && /src="\.\/galerie\.js\?v=[0-9a-f]{10}"/.test(page), "svg/index.html : galerie incomplète");
 }
+// Espaces : chaque page d'espace mène aux deux autres ; le studio a ses onglets et ses zones.
+for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.html", "../v2/"], ["espace/studio/index.html", "../studio/"]]) {
+  const html = await readFile(join(gallery, page), "utf8");
+  const liens = [...html.matchAll(/<a class="espaces__lien" href="([^"]+)"( aria-current="page")?/g)];
+  assert.equal(liens.length, 3, `${page} : 3 espaces attendus`);
+  assert.equal(liens.filter((l) => l[2]).map((l) => l[1]).join(), courant, `${page} : espace courant`);
+}
+{
+  const studio = await readFile(join(gallery, "espace", "studio", "index.html"), "utf8");
+  for (const zone of ["vues", "humeurs", "gestes", "ecrans", "clavier", "ambiance", "actions"]) assert.ok(studio.includes(`data-studio="${zone}"`), `studio : zone ${zone} manquante`);
+  assert.ok(/data-robot-volume="\.\.\/studio\.js\?v=[0-9a-f]{10}"/.test(studio), "studio : module non chargé");
+  assert.equal((studio.match(/role="tab"/g) || []).length, 5, "studio : 5 onglets attendus");
+  const m = await readFile(join(gallery, "espace", "studio.js"), "utf8");
+  for (const name of ["export async function attach", "jouerEmote", "choisirEcran", "lumiere", "../robots/v3bis.js?v="]) assert.ok(m.includes(name), `studio.js : ${name} manquant`);
+}
 // Accueil : le cycle v1 → v2 → v3.
 const accueil = await readFile(join(gallery, "index.html"), "utf8");
 assert.ok(/data-robot-then="\.\/lemegeton-v3\.svg\?v=[0-9a-f]{10}"/.test(accueil) && /data-robot-then-volume="\.\/lemegeton-v3\.js\?v=[0-9a-f]{10}"/.test(accueil), "index.html : cycle v2 → v3 manquant");
@@ -149,7 +164,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
@@ -242,7 +257,7 @@ assert.ok((await readFile(join(gallery, "robots", "v3bis.js"), "utf8")).includes
 // Bouche en mode test : copie de Sigil (source dite en tête), branchée par bouche.js sur svg/ et espace/.
 assert.match(await readFile(join(gallery, "bouche-styles.js"), "utf8"), /^\/\/ Copie de Sigil [^]*?commit [0-9a-f]{7}/, "bouche-styles.js : source de Sigil non dite en tête");
 assert.ok((await readFile(join(gallery, "bouche.js"), "utf8")).includes("window.LemegetonBouche"), "bouche.js : LemegetonBouche manquant");
-for (const page of ["svg/index.html", "espace/index.html", "espace/v2/index.html"]) {
+for (const page of ["svg/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html"]) {
   const html = await readFile(join(gallery, page), "utf8");
   assert.ok(/bouche-styles\.js\?v=[0-9a-f]+".*bouche\.js\?v=[0-9a-f]+".*robot\.js\?v=/s.test(html), `${page} : bouche-styles.js et bouche.js doivent se charger, versionnés, avant robot.js`);
   assert.ok(html.includes("data-robot-bouche"), `${page} : emplacement de la bouche manquant`);
