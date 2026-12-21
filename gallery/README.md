@@ -190,6 +190,26 @@ comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs port
 la consigne du « PONT ??? ». Le hublot et l’écoutille ont un cadre de métal en saillie (14 d’épaisseur), la vitre et la porte restent en retrait dans le plan du mur. La marche au clavier, le clic au sol, le regard et la nuit suivent
 la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
 
+## L’atelier des animations (espace/atelier/)
+
+Une page pour tester, comparer et montrer les animations de la version en volume.
+- **Banc d’essai** : deux postes, A et B, côte à côte, chacun avec son animation (liste par
+  famille). Une commande commune : lecture/pause, curseur de temps (en secondes : la plus
+  courte attend au repos), vitesse ×0,25, ×0,5, ×1, vues face, trois-quarts, profil, dos, et
+  « Échanger A et B ». Sous le curseur, des repères marquent les clés de A (vert) et de B (bleu).
+  Chaque poste donne sa durée, sa touche, ses clés (un clic sur une clé y amène les deux
+  postes), sa source dans le dépôt et le nombre d’instants où un bras entrerait dans la tête,
+  que le rendu corrige (`degager`). L’adresse garde le choix (`?a=bouton&b=salut`).
+- **Bibliothèque** : une vignette animée par animation, rangées par famille (gestes, livre,
+  garde-robe, mouvements) ; « Voir en A » ou « Voir en B » la met sur le banc. Seules les
+  vignettes à l’écran bougent ; avec le mouvement réduit, elles restent à mi-geste.
+
+Les données sont dans `espace/animations.js` (sans DOM : `BIBLIOTHEQUE`, `poseA`,
+`collisions`), la page dans `espace/atelier.js`, qui peint la v3bis dans des copies de
+`lemegeton-v3.svg` (son écran et ses visages). Les mouvements (marche, course, accroupi, saut
+avec élan) reprennent les réglages de la pièce v2. Une nouvelle emote du catalogue y apparaît
+seule.
+
 ## Appuyer sur son bouton (geste 8)
 
 Le bras de la v3bis a maintenant un coude (`coude`, en degrés, 0 par défaut : toutes les poses

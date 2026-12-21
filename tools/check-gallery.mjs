@@ -50,7 +50,7 @@ const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
-for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html"]) {
+for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
   const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume|data-robot-model)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
@@ -105,10 +105,10 @@ assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes(
   assert.ok(/<nav class="vignettes"[^>]*data-vignettes hidden>/.test(page) && page.includes("data-galerie") && /src="\.\/galerie\.js\?v=[0-9a-f]{10}"/.test(page), "svg/index.html : galerie incomplète");
 }
 // Espaces : chaque page d'espace mène aux deux autres ; le studio a ses onglets et ses zones.
-for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.html", "../v2/"], ["espace/studio/index.html", "../studio/"]]) {
+for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.html", "../v2/"], ["espace/studio/index.html", "../studio/"], ["espace/atelier/index.html", "../atelier/"]]) {
   const html = await readFile(join(gallery, page), "utf8");
   const liens = [...html.matchAll(/<a class="espaces__lien" href="([^"]+)"( aria-current="page")?/g)];
-  assert.equal(liens.length, 3, `${page} : 3 espaces attendus`);
+  assert.equal(liens.length, 4, `${page} : 4 espaces attendus`);
   assert.equal(liens.filter((l) => l[2]).map((l) => l[1]).join(), courant, `${page} : espace courant`);
 }
 {
@@ -171,6 +171,23 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const droit = JSON.stringify(buildModel(0, true, { armPoses: [{ pitch: 40, roll: 10, stretch: .3 }, { pitch: 40, roll: 10, stretch: .3 }] }).arms);
   const zero = JSON.stringify(buildModel(0, true, { armPoses: [{ pitch: 40, roll: 10, stretch: .3, coude: 0 }, { pitch: 40, roll: 10, stretch: .3, coude: 0 }] }).arms);
   assert.equal(zero, droit, "coude à 0 : le bras d'avant, à l'identique");
+}
+// Atelier des animations : la bibliothèque couvre tous les gestes, chaque animation donne une pose.
+{
+  const A = await import(pathToFileURL(join(gallery, "espace", "animations.js")).href);
+  const { EMOTES } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
+  for (const e of EMOTES) assert.ok(A.BIBLIOTHEQUE.some((a) => a.id === e.id), `atelier : geste ${e.id} absent de la bibliothèque`);
+  for (const id of ["lecture", "pages-volees", "gene", "garde-robe", "marche", "course", "accroupi", "saut"]) assert.ok(A.animation(id).id === id, `atelier : ${id} manquant`);
+  for (const a of A.BIBLIOTHEQUE) {
+    assert.ok(A.FAMILLES.some((f) => f.id === a.famille) && a.duree > 0, `atelier : ${a.id} sans famille ou durée`);
+    for (const t of [0, a.duree / 3, a.duree]) assert.equal(typeof A.poseA(a, t), "object", `atelier : ${a.id} sans pose`);
+  }
+  assert.equal(A.collisions(A.animation("bouton")), 0, "atelier : le geste bouton ne doit rien traverser");
+  assert.ok(A.collisions(A.animation("salut")) > 0, "atelier : le compte des collisions corrigées ne marche plus");
+  const page = await readFile(join(gallery, "espace", "atelier", "index.html"), "utf8");
+  for (const attr of ["data-atelier-banc", "data-atelier-biblio", 'data-poste="a"', 'data-poste="b"', "data-atelier-temps", "data-atelier-lecture", "data-atelier-vues", "data-atelier-vitesses"]) assert.ok(page.includes(attr), `atelier : ${attr} manquant`);
+  assert.ok(/<script type="module" src="\.\.\/atelier\.js\?v=[0-9a-f]{10}"><\/script>/.test(page) && /data-atelier-modele href="\.\.\/\.\.\/lemegeton-v3\.svg\?v=[0-9a-f]{10}"/.test(page), "atelier : module ou modèle non versionné");
+  (await import("node:child_process")).execFileSync(process.execPath, ["--check", join(gallery, "espace", "atelier.js")]);
 }
 // Énergie (pièce v2) : elle baisse, plus vite en courant, remonte sur le socle ; l'absence ne la vide pas.
 {
@@ -242,7 +259,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js", "espace/energie.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js", "espace/energie.js", "espace/animations.js", "espace/atelier.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {
