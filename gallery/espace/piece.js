@@ -54,7 +54,7 @@ import { couverture as livreFerme, pages as livreOuvert } from "./livre.js?v=7f5
 import { EMOTES, GENE, LECTURE } from "../catalogues/emotes.js?v=09a86b45b6";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
-import { SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=a3e4891f3e";
+import { HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=a3e4891f3e";
 import { ancre, codePiece, lireCode } from "./partage.js?v=5f780f5fd2";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=324d982c2c";
 
@@ -144,7 +144,26 @@ export function scene(robot, decor = DECOR_DEFAUT, porte = null, yaw = CAM.yaw) 
   const frontWall = box(-R - 16, R + 16, 0, WALL, R, R + 16, C.wall, {
     e2: frame([R + 16, WALL, R], [-1, 0, 0], [0, -1, 0], `${wainscot(2 * R + 32)}${consigne}`),
   });
-  const walls = [[vus.fond, backWall], [vus.gauche, leftWall], [vus.droite, rightWall], [vus.devant, frontWall]].filter(([vu]) => vu).map(([, mur]) => mur);
+  // Relief : un cadre de métal en saillie (14 d'épaisseur) autour du hublot et de l'écoutille,
+  // la vitre et la porte restent dans le plan du mur, en retrait derrière lui.
+  const METAL = "#4a5157", SAILLIE = 14, CADRE = 14;
+  const hx0 = -R - 16 + HUBLOT.x, hx1 = hx0 + HUBLOT.w, hy1 = WALL - HUBLOT.y, hy0 = hy1 - HUBLOT.h;
+  const zH = [-R, -R + SAILLIE];
+  const cadreHublot = [
+    box(hx0, hx1, hy1 - CADRE, hy1, ...zH, METAL),
+    box(hx0, hx1, hy0, hy0 + CADRE, ...zH, METAL),
+    box(hx0, hx0 + CADRE, hy0 + CADRE, hy1 - CADRE, ...zH, METAL),
+    box(hx1 - CADRE, hx1, hy0 + CADRE, hy1 - CADRE, ...zH, METAL),
+  ];
+  const dz0 = -R + 300, dz1 = dz0 + 200, dyHaut = 330, dyBas = 30;
+  const xE = [R - SAILLIE, R];
+  const cadreEcoutille = [
+    box(...xE, dyHaut, dyHaut + CADRE, dz0 - CADRE, dz1 + CADRE, METAL),
+    box(...xE, dyBas - CADRE, dyBas, dz0 - CADRE, dz1 + CADRE, METAL),
+    box(...xE, dyBas, dyHaut, dz0 - CADRE, dz0, METAL),
+    box(...xE, dyBas, dyHaut, dz1, dz1 + CADRE, METAL),
+  ];
+  const walls = [[vus.fond, [backWall, ...cadreHublot]], [vus.gauche, [leftWall]], [vus.droite, [rightWall, ...cadreEcoutille]], [vus.devant, [frontWall]]].filter(([vu]) => vu).flatMap(([, murs]) => murs);
 
   // Tapis aux couleurs du personnage et socle de recharge : on marche dessus.
   const rug = tapisChoisi.motif && box(-230, 150, 0, 3, -150, 210, C.rug, {

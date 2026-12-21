@@ -182,7 +182,7 @@ Les boutons « ⟲ Tourner » et « Tourner ⟳ » (ou les touches [ et ]) font 
 quart de tour autour de la pièce, en 0,7 s. Les quatre murs existent (`scene(robot, decor,
 porte, yaw)`) mais seuls les deux du fond, vus de l’intérieur, sont dessinés (`mursVisibles`),
 comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs portent une écoutille et
-la consigne du « PONT ??? ». La marche au clavier, le clic au sol, le regard et la nuit suivent
+la consigne du « PONT ??? ». Le hublot et l’écoutille ont un cadre de métal en saillie (14 d’épaisseur), la vitre et la porte restent en retrait dans le plan du mur. La marche au clavier, le clic au sol, le regard et la nuit suivent
 la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
 
 ## Collisions des bras
