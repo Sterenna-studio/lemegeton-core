@@ -125,6 +125,8 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const dessin = hublot({ line: "#000" });
   for (const nom of ["esp-etoiles-loin", "esp-etoiles-pres", "esp-planete-a", "esp-planete-b", "esp-filante"]) assert.ok(dessin.includes(nom), `hublot : ${nom} manquant`);
   assert.ok(style().includes("esp-secousse") && SECOUSSES.min > 10, "hublot : secousses");
+  const { APESANTEUR } = await import(pathToFileURL(join(gallery, "espace", "hublot.js")).href);
+  assert.ok(APESANTEUR.chance > 0 && APESANTEUR.chance < 1 && APESANTEUR.duree > 3 && style().includes("esp-secousse-longue"), "hublot : apesanteur");
   const piece = await readFile(join(gallery, "espace", "piece.js"), "utf8");
   assert.ok(piece.includes('fond.innerHTML = base') && !piece.includes("back.innerHTML = base"), "piece.js : le sol et les murs doivent rester dans leur couche (esp-fond)");
 }

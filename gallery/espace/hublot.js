@@ -10,6 +10,12 @@
 export const HUBLOT = { x: 110, y: 80, w: 250, h: 200, vue: { x: 12, y: 12, w: 226, h: 176 } };
 /** Secousses du vaisseau : une toutes les min à max secondes, qui dure duree secondes. */
 export const SECOUSSES = { min: 35, max: 80, duree: .9 };
+/**
+ * Longue secousse (une fois sur trois environ) : le vaisseau tremble longuement, puis la gravité
+ * disparaît pendant duree secondes : Leme monte jusqu'à hauteur et flotte, les objets lévitent
+ * (de 20 à 50) ; puis tout retombe. longue : durée du tremblement, en secondes.
+ */
+export const APESANTEUR = { chance: .35, longue: 2.2, duree: 11, hauteur: 90, monte: 2.5 };
 
 // Étoiles tirées d'une suite fixe (la même à chaque visite) : x, y, rayon, éclat.
 function etoiles(n, graine, rayon) {
@@ -66,5 +72,6 @@ export function style() {
 .esp .esp-filante{animation:esp-filante 13s linear -4s infinite}
 @keyframes esp-filante{0%{transform:translate(200px,10px);opacity:0}1%{opacity:.9}4%{transform:translate(110px,48px);opacity:0}100%{transform:translate(110px,48px);opacity:0}}
 .esp.esp-secousse{animation:esp-secousse ${SECOUSSES.duree}s linear}
+.esp.esp-secousse-longue{animation:esp-secousse ${(APESANTEUR.longue / 3).toFixed(3)}s linear 3}
 @keyframes esp-secousse{0%,100%{transform:none}10%{transform:translate(-7px,3px) rotate(-.5deg)}22%{transform:translate(6px,-4px) rotate(.45deg)}34%{transform:translate(-5px,-2px) rotate(-.3deg)}48%{transform:translate(4px,3px) rotate(.25deg)}64%{transform:translate(-2px,1px)}80%{transform:translate(1px,-1px)}}`;
 }
