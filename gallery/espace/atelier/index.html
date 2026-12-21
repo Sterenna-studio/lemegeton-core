@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="L’atelier des animations de Lemegéton : comparer deux animations côte à côte, au ralenti, image par image, et la bibliothèque de tous ses gestes et mouvements.">
+  <link rel="canonical" href="https://sterenna.fr/lemegeton/espace/atelier/">
+  <link rel="icon" type="image/webp" href="../../assets/icon.webp?v=9be2aa3">
+  <title>Lemegéton — l’atelier des animations | Sterenna</title>
+  <link rel="stylesheet" href="../../styles.css?v=58273bcaf6">
+  <script type="module" src="../atelier.js?v=5d182bccb4"></script>
+</head>
+<body id="top">
+  <header class="topbar">
+    <a class="wordmark" href="../../" aria-label="Lemegéton, carnet de création"><span class="wordmark-mark">S</span><span>STERENNA <i>·</i> LEMEGÉTON</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="../../#galerie">Galerie</a>
+      <a href="../../#rotation">Rotation</a>
+      <a href="../../modeles/">Modèles 3D</a>
+      <a href="../../svg/">Versions SVG</a>
+      <a href="../../espace/" aria-current="page">Espace</a>
+      <a href="../../eyes/">Les yeux</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-head" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="signal-dot"></span> PSEUDO-3D · ANIMATIONS</p>
+      <h1 id="page-title">L’atelier<br><em>des animations.</em></h1>
+      <p>Pour tester, comparer et montrer ce que Lemegéton sait faire en volume : deux postes côte à côte, au ralenti ou image par image, avec les clés de chaque geste et les collisions de ses bras que le rendu corrige. Plus bas, la bibliothèque de toutes ses animations. Un lien vers cette page garde les deux animations choisies.</p>
+    </section>
+    <nav class="espaces" aria-label="Les espaces de Lemegéton">
+      <a class="espaces__lien" href="../"><span class="espaces__tag">Pièce v1</span><strong>L’atelier d’origine</strong><span class="espaces__texte">La première pièce, gardée telle quelle.</span></a>
+      <a class="espaces__lien" href="../v2/"><span class="espaces__tag">Pièce v2</span><strong>L’atelier complet</strong><span class="espaces__texte">Mouvements, lumière, écrans, objets, décor et partage.</span></a>
+      <a class="espaces__lien" href="../studio/"><span class="espaces__tag">Studio</span><strong>Lemegéton en gros plan</strong><span class="espaces__texte">Ses humeurs, gestes, écrans et effets, en quelques clics.</span></a>
+      <a class="espaces__lien" href="../atelier/" aria-current="page"><span class="espaces__tag">Animations</span><strong>L’atelier des animations</strong><span class="espaces__texte">Comparer, ralentir, la bibliothèque des gestes.</span></a>
+    </nav>
+    <section class="anim-banc" data-atelier-banc aria-labelledby="banc-titre">
+      <h2 id="banc-titre" class="anim-titre">Banc d’essai</h2>
+      <div class="anim-postes">
+        <div class="anim-poste" data-poste="a">
+          <label class="anim-poste__choix"><span>A</span><select aria-label="Animation du poste A"></select></label>
+          <div class="anim-poste__scene" data-poste-scene></div>
+          <p class="anim-poste__texte" data-poste-texte></p>
+          <dl class="anim-poste__info" data-poste-info></dl>
+          <ol class="anim-poste__cles" data-poste-cles aria-label="Clés du poste A"></ol>
+        </div>
+        <div class="anim-poste" data-poste="b">
+          <label class="anim-poste__choix"><span>B</span><select aria-label="Animation du poste B"></select></label>
+          <div class="anim-poste__scene" data-poste-scene></div>
+          <p class="anim-poste__texte" data-poste-texte></p>
+          <dl class="anim-poste__info" data-poste-info></dl>
+          <ol class="anim-poste__cles" data-poste-cles aria-label="Clés du poste B"></ol>
+        </div>
+      </div>
+      <div class="anim-commandes">
+        <button class="robot-chip anim-lecture" type="button" data-atelier-lecture aria-pressed="true">Pause</button>
+        <div class="anim-temps">
+          <input type="range" min="0" max="1000" step="10" value="0" data-atelier-temps aria-label="Temps (millisecondes)">
+          <div class="anim-reperes" data-atelier-reperes aria-hidden="true"></div>
+        </div>
+        <output class="anim-chrono" data-atelier-chrono>0,00 s</output>
+        <div class="anim-chips" data-atelier-vitesses aria-label="Vitesse"></div>
+        <div class="anim-chips" data-atelier-vues aria-label="Vue"></div>
+        <button class="robot-chip" type="button" data-atelier-echanger>Échanger A et B</button>
+      </div>
+      <p class="anim-note">Repères sous le curseur : les clés de A (vert) et de B (bleu). Un clic sur une clé dans la liste y amène les deux postes. Le robot de base : <a data-atelier-modele href="../../lemegeton-v3.svg?v=fc8cc12c8b">lemegeton-v3.svg</a>, animé par la v3bis.</p>
+    </section>
+    <section class="anim-biblio" data-atelier-biblio aria-labelledby="biblio-titre">
+      <h2 id="biblio-titre" class="anim-titre">Bibliothèque</h2>
+    </section>
+  </main>
+  <footer class="footer">
+    <a class="footer-brand" href="https://sterenna.fr/">STERENNA</a>
+    <span>Un carnet de création · Limoges, France</span>
+    <a href="../../">Retour au carnet ↑</a>
+  </footer>
+</body>
+</html>

@@ -53,6 +53,8 @@
 !/gallery/espace/v2/*.html
 !/gallery/espace/studio/
 !/gallery/espace/studio/*.html
+!/gallery/espace/atelier/
+!/gallery/espace/atelier/*.html
 !/gallery/moteur/
 !/gallery/moteur/*.js
 !/gallery/robots/
