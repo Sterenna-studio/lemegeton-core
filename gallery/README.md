@@ -165,6 +165,16 @@ sont pas publiés : leur provenance et
 leur licence restent à confirmer. La visionneuse `modeles/vendor/model-viewer.min.js`
 (Google, Apache-2.0) est copiée depuis npm par le même script.
 
+## Collisions des bras
+
+`robots/v3bis.js` empêche un bras posé de traverser la tête : `brasDansTete` suit l’axe du bras
+de l’épaule à la main dans le repère de la tête (qui tourne et s’incline), élargie de l’épaisseur
+du bras ; `degager` cherche alors l’écart le plus proche de celui demandé qui passe à côté (par
+pas de 2°), sinon avance le bras. « S’étirer » lève ainsi les bras en V, « Saluer » et « Danser »
+passent à côté de la tête. Sans pose de bras, l’image reste celle de la v3 ; quand Leme porte sa
+tête à la main (garde-robe), rien n’est corrigé. Vérifié pour toutes les emotes par
+`check-gallery.mjs`.
+
 ## Studio (espace/studio/)
 
 Lemegéton seul, en gros plan (v3bis sur `lemegeton-v3.svg`, cadre de 400 × 560), pour une

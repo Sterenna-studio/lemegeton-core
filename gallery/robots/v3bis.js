@@ -147,6 +147,50 @@ function arm(stretch = 0) {
   ];
 }
 
+/**
+ * Collisions des bras (pas de bras qui traverse la tête) : le bras posé (roll, pitch, stretch)
+ * est-il dans la tête, élargie de l'épaisseur du bras ? On suit l'axe du bras de l'épaule à la
+ * main, dans le repère de la tête (qui peut tourner et s'incliner sur son cou).
+ */
+const TETE = [-100, 100, 206, 392, -100, 70];
+const EPAISSEUR = 14;
+export function brasDansTete(pose, side, headYaw = 0, headPitch = 0) {
+  const L = 118 + (pose.stretch ?? 0) * STRETCH;
+  const pivot = [0, 206, 0];
+  for (let k = .3; k <= 1.001; k += .1) {
+    let p = [0, -L * k, 0];
+    if (pose.roll) p = rotZ([0, 0, 0], side * pose.roll * DEG)(p);
+    if (pose.pitch) p = rotX([0, 0, 0], -pose.pitch * DEG)(p);
+    p = rotZ([0, 0, 0], side * 9 * DEG)(p);
+    p = [p[0] + side * 93, p[1] + 176, p[2]];
+    if (headYaw) p = rotY(pivot, -headYaw * DEG)(p);
+    if (headPitch) p = rotX(pivot, headPitch * DEG)(p);
+    const [x0, x1, y0, y1, z0, z1] = TETE;
+    if (p[0] > x0 - EPAISSEUR && p[0] < x1 + EPAISSEUR && p[1] > y0 - EPAISSEUR && p[1] < y1 + EPAISSEUR && p[2] > z0 - EPAISSEUR && p[2] < z1 + EPAISSEUR) return true;
+  }
+  return false;
+}
+/**
+ * Pose dégagée : si le bras entre dans la tête, on cherche l'écart (roll) le plus proche de celui
+ * demandé qui passe à côté, par pas de 2° ; à défaut, on l'avance (pitch). Sans collision, la
+ * pose est rendue telle quelle (même objet).
+ */
+export function degager(pose, side, headYaw = 0, headPitch = 0) {
+  if (!pose || !brasDansTete(pose, side, headYaw, headPitch)) return pose;
+  for (let d = 2; d <= 120; d += 2) {
+    for (const roll of [pose.roll - d, pose.roll + d]) {
+      if (roll < -30 || roll > 180) continue;
+      const essai = { ...pose, roll };
+      if (!brasDansTete(essai, side, headYaw, headPitch)) return essai;
+    }
+  }
+  for (let d = 5; d <= 90; d += 5) {
+    const essai = { ...pose, pitch: (pose.pitch ?? 0) + d };
+    if (!brasDansTete(essai, side, headYaw, headPitch)) return essai;
+  }
+  return pose;
+}
+
 /** Coin haut gauche de la vitre (14, 26 dans la face avant), u et v unitaires. */
 function screenFrame(fn) {
   const o = [-100 + 14, 376 - 26, 70];
@@ -168,6 +212,8 @@ function screenFrame(fn) {
  * Clavier actif (lot 7) : keys, voir keyboard() ; absent, le clavier de la v3.
  * Garde-robe (lot 12) : headLift = [dx, dy, dz], la tête (avec l'écran et l'antenne) déplacée
  * dans le repère du robot (+y vers le haut, +z devant) ; absent, la tête reste sur le cou.
+ * Collisions : un bras posé qui entrerait dans la tête est dégagé (degager) ; pas quand la tête
+ * est portée à la main (headLift), où les bras la tiennent.
  */
 export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null } = {}) {
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
@@ -215,7 +261,7 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
     ball([0, 426, -2], 9, "antenna"),
   ].map((part) => apply(part, up, nod, look, neck, lean, lift, carry));
   const arms = [-1, 1].map((side, index) => {
-    const pose = armPoses?.[index];
+    const pose = headLift ? armPoses?.[index] : degager(armPoses?.[index], side, headYaw, headPitch);
     return arm(pose?.stretch ?? 0).map((part) => {
       let p = transform(part, rotX([0, 0, 0], side * swing));
       // Les deux bras ensemble vers l'avant (accroupi) ou vers le haut (en l'air).

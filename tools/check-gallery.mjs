@@ -119,6 +119,19 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const m = await readFile(join(gallery, "espace", "studio.js"), "utf8");
   for (const name of ["export async function attach", "jouerEmote", "choisirEcran", "lumiere", "../robots/v3bis.js?v="]) assert.ok(m.includes(name), `studio.js : ${name} manquant`);
 }
+// Collisions : aucune emote ne fait traverser la tête par un bras, une fois dégagé (v3bis).
+{
+  const { EMOTES, LECTURE, GENE } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
+  const { pose } = await import(pathToFileURL(join(gallery, "espace", "emotes.js")).href);
+  const { brasDansTete, degager } = await import(pathToFileURL(join(gallery, "robots", "v3bis.js")).href);
+  for (const e of [...EMOTES, LECTURE, GENE]) for (let t = 0; t <= e.duree; t += .05) {
+    const p = pose(e, t);
+    p.armPoses.forEach((bras, i) => {
+      const side = i ? 1 : -1;
+      assert.ok(!brasDansTete(degager(bras, side, p.headYaw, p.headPitch), side, p.headYaw, p.headPitch), `emote ${e.id} à ${t.toFixed(2)} s : un bras traverse la tête`);
+    });
+  }
+}
 // Accueil : le cycle v1 → v2 → v3.
 const accueil = await readFile(join(gallery, "index.html"), "utf8");
 assert.ok(/data-robot-then="\.\/lemegeton-v3\.svg\?v=[0-9a-f]{10}"/.test(accueil) && /data-robot-then-volume="\.\/lemegeton-v3\.js\?v=[0-9a-f]{10}"/.test(accueil), "index.html : cycle v2 → v3 manquant");
