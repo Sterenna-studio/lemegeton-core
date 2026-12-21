@@ -190,6 +190,15 @@ comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs port
 la consigne du « PONT ??? ». Le hublot et l’écoutille ont un cadre de métal en saillie (14 d’épaisseur), la vitre et la porte restent en retrait dans le plan du mur. La marche au clavier, le clic au sol, le regard et la nuit suivent
 la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
 
+## Apesanteur (pièce v2)
+
+Une secousse sur trois environ (`APESANTEUR.chance`) est longue : le vaisseau vibre 2,2 s (Leme a
+peur), puis la gravité disparaît 11 s. Leme monte doucement jusqu’à 90 et flotte en se balançant
+(il peut encore se déplacer, pas sauter), chaque objet de la pièce lévite à sa hauteur et à son
+rythme ; puis la gravité revient, une petite secousse, et tout retombe (Leme se tasse en
+atterrissant). L’évènement `lmg-secousse` `{ longue }` envoyé au SVG en déclenche une tout de
+suite (pour la future page d’atelier). Rien avec le mouvement réduit.
+
 ## Collisions des bras
 
 `robots/v3bis.js` empêche un bras posé de traverser la tête : `brasDansTete` suit l’axe du bras

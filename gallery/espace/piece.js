@@ -26,7 +26,9 @@
 // Et quand il s'ennuie, Leme sort son livre « +18 » (livre.js) ; cliquer sur lui le rend gêné.
 // Hublot (hublot.js) : la pièce est dans un vaisseau inconnu ; la fenêtre donne sur l'espace
 // (étoiles qui défilent, nébuleuse, planètes de passage) et, de temps en temps, le vaisseau est
-// secoué : toute la pièce tremble et Leme sursaute (pas avec le mouvement réduit).
+// secoué : toute la pièce tremble et Leme sursaute (pas avec le mouvement réduit). Parfois la
+// secousse dure et la gravité disparaît (APESANTEUR) : Leme flotte, les objets lévitent, puis
+// tout retombe. L'évènement lmg-secousse { longue } sur le SVG en déclenche une tout de suite.
 // Rotation de la pièce : boutons « ⟲ » et « ⟳ » (ou [ et ]) ; la caméra tourne d'un quart de tour
 // autour de la pièce. Les quatre murs existent, seuls les deux du fond (vus de l'intérieur) sont
 // dessinés, comme une maison de poupée. La direction choisie n'est pas enregistrée.
@@ -54,7 +56,7 @@ import { couverture as livreFerme, pages as livreOuvert } from "./livre.js?v=7f5
 import { EMOTES, GENE, LECTURE } from "../catalogues/emotes.js?v=09a86b45b6";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
-import { HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=a3e4891f3e";
+import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
 import { ancre, codePiece, lireCode } from "./partage.js?v=5f780f5fd2";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=324d982c2c";
 
@@ -329,7 +331,7 @@ ${styleHublot()}
     etat = { ...etat, robot: { ...etat.robot, x, z, cap } };
   }
   const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false,
-    run: 0, crouch: 0, crouchToggle: false, squash: 0, elan: 0, y: 0, vy: 0,
+    run: 0, crouch: 0, crouchToggle: false, squash: 0, elan: 0, y: 0, vy: 0, apesanteur: 0, lev: 0,
     regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null,
     nuit: etat.lumiere ? 0 : 1, emote: null, geste: reposEmote() };
   const mood = figure.querySelector("[data-robot-mood]");
@@ -380,7 +382,7 @@ ${styleHublot()}
   const markCrouch = () => crouchChip?.setAttribute("aria-pressed", String(crouching()));
   // Saut : seulement depuis le sol ; la hauteur et la gravité donnent JUMP_TIME en l'air.
   const jump = () => {
-    if (state.y > 0 || state.vy > 0 || state.elan > 0) return;
+    if (state.y > 0 || state.vy > 0 || state.elan > 0 || state.apesanteur) return;
     // Élan : il fléchit d'abord (tick décolle à la fin) ; aussitôt avec le mouvement réduit.
     if (reduced.matches) state.vy = JUMP_SPEED;
     else state.elan = ELAN;
@@ -893,19 +895,49 @@ ${styleHublot()}
     }
   });
   // Secousses du vaisseau (hublot.js) : de temps en temps, la pièce tremble et Leme sursaute.
-  const secouer = () => {
-    if (!reduced.matches && state.visible && !document.hidden && svg.isConnected) {
-      svg.classList.remove("esp-secousse");
-      void svg.getBoundingClientRect();
-      svg.classList.add("esp-secousse");
-      setTimeout(() => svg.classList.remove("esp-secousse"), SECOUSSES.duree * 1000 + 50);
-      if (!state.emote) svg.dispatchEvent(new CustomEvent("lmg-humeur", { detail: { emotion: "surprise", duree: 1600 } }));
+  const trembler = (classe, duree) => {
+    svg.classList.remove("esp-secousse", "esp-secousse-longue");
+    void svg.getBoundingClientRect();
+    svg.classList.add(classe);
+    setTimeout(() => svg.classList.remove(classe), duree * 1000 + 50);
+  };
+  const humeur = (emotion, duree) => { if (!state.emote) svg.dispatchEvent(new CustomEvent("lmg-humeur", { detail: { emotion, duree } })); };
+  // Secousse courte, ou longue suivie d'apesanteur (pas pendant un échange de tête).
+  const secousse = (longue) => {
+    if (reduced.matches || state.apesanteur) return;
+    if (!longue || state.garde) {
+      trembler("esp-secousse", SECOUSSES.duree);
+      humeur("surprise", 1600);
       tell("Secousse ! Le vaisseau tangue… Lemegéton se rattrape.");
       setTimeout(() => tell(restingText), 2600);
+      return;
     }
+    trembler("esp-secousse-longue", APESANTEUR.longue);
+    humeur("fear", 2000);
+    tell("Grosse secousse ! Le vaisseau vibre de partout…");
+    setTimeout(() => {
+      state.apesanteur = performance.now() / 1000;
+      state.elan = 0;
+      humeur("joy", APESANTEUR.duree * 1000);
+      tell("Plus de gravité ! Lemegéton flotte, et les objets avec lui.");
+      wake();
+      setTimeout(() => {
+        state.apesanteur = 0;
+        state.vy = Math.min(state.vy, 0);
+        trembler("esp-secousse", SECOUSSES.duree);
+        humeur("surprise", 1400);
+        tell("La gravité revient : tout retombe !");
+        setTimeout(() => tell(restingText), 2600);
+        wake();
+      }, APESANTEUR.duree * 1000);
+    }, APESANTEUR.longue * 600);
+  };
+  const secouer = () => {
+    if (state.visible && !document.hidden && svg.isConnected) secousse(Math.random() < APESANTEUR.chance);
     if (svg.isConnected) setTimeout(secouer, (SECOUSSES.min + Math.random() * (SECOUSSES.max - SECOUSSES.min)) * 1000);
   };
   setTimeout(secouer, (SECOUSSES.min + Math.random() * (SECOUSSES.max - SECOUSSES.min)) * 1000);
+  svg.addEventListener("lmg-secousse", (event) => secousse(Boolean(event.detail?.longue)));
   brancherClavier(button, state.keys, {
     surAppui: () => { annulerGarde(); state.target = null; arreterEmote(); wake(); },
     surSaut: () => { annulerGarde(); arreterEmote(); jump(); },
@@ -1161,7 +1193,14 @@ ${styleHublot()}
       state.squash = Math.max(state.squash, .75 * Math.sin(Math.PI / 2 * (1 - state.elan / ELAN)));
       if (state.elan === 0) state.vy = JUMP_SPEED;
     }
-    if (state.y > 0 || state.vy > 0) {
+    // Apesanteur : il monte doucement et flotte (la gravité reprend à la fin) ; les objets suivent (lev).
+    state.lev = ease(state.lev, state.apesanteur ? 1 : 0, state.apesanteur ? 1.2 : 3);
+    if (state.apesanteur) {
+      const depuis = now / 1000 - state.apesanteur;
+      const voulu = APESANTEUR.hauteur * Math.min(1, depuis / APESANTEUR.monte) + Math.sin(depuis * 1.4) * 10;
+      state.y = Math.max(0, state.y + (voulu - state.y) * Math.min(1, dt * 2));
+      state.vy = 0;
+    } else if (state.y > 0 || state.vy > 0) {
       state.vy -= GRAVITY * dt;
       state.y += state.vy * dt;
       if (state.y <= 0) { state.y = 0; state.vy = 0; state.squash = 1; }
@@ -1249,8 +1288,14 @@ ${styleHublot()}
       marker += `<polygon points="${pts}" fill="${teinte}" fill-opacity=".25" stroke="${teinte}" stroke-width="3"/>`;
       ghost = `<g opacity=".55" pointer-events="none">${draw(fantome)}</g>`;
     }
-    back.innerHTML = marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => o.svg).join("");
-    front.innerHTML = objects.filter((o) => o.depth >= frameOut.depth).map((o) => o.svg).join("") + ghost;
+    // Apesanteur : chaque objet lévite à sa hauteur et à son rythme (unités de la pièce → écran).
+    const unite = cam.proj([0, 0, 0])[1] - cam.proj([0, 1, 0])[1];
+    const flotte = (o, i) => (state.lev > .005
+      ? `<g transform="translate(0 ${(-state.lev * (20 + (i * 37) % 30 + Math.sin(now / 1000 * (.8 + (i % 3) * .2) + i * 1.7) * 8) * unite).toFixed(1)})">${o.svg}</g>`
+      : o.svg);
+    const rangs = new Map(objects.map((o, i) => [o, i]));
+    back.innerHTML = marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("");
+    front.innerHTML = objects.filter((o) => o.depth >= frameOut.depth).map((o) => flotte(o, rangs.get(o))).join("") + ghost;
     svg.querySelector(".lmg3-under").innerHTML = frameOut.under;
     svg.querySelector(".lmg3-over").innerHTML = frameOut.over;
     const screen = svg.querySelector(".lmg3-screen");
@@ -1298,7 +1343,7 @@ ${styleHublot()}
       effetsLayer.innerHTML = effetsEmote(state.emote.e, te, sommet, 4.5) + livre;
     } else if (effetsLayer.firstChild) effetsLayer.replaceChildren();
 
-    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0
+    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0 || state.apesanteur || state.lev > .005
       || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || state.garde || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }
