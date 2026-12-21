@@ -119,6 +119,15 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const m = await readFile(join(gallery, "espace", "studio.js"), "utf8");
   for (const name of ["export async function attach", "jouerEmote", "choisirEcran", "lumiere", "../robots/v3bis.js?v="]) assert.ok(m.includes(name), `studio.js : ${name} manquant`);
 }
+// Hublot (pièce v2) : la vue sur l'espace est dans une couche qui n'est pas réécrite à chaque image.
+{
+  const { hublot, style, SECOUSSES } = await import(pathToFileURL(join(gallery, "espace", "hublot.js")).href);
+  const dessin = hublot({ line: "#000" });
+  for (const nom of ["esp-etoiles-loin", "esp-etoiles-pres", "esp-planete-a", "esp-planete-b", "esp-filante"]) assert.ok(dessin.includes(nom), `hublot : ${nom} manquant`);
+  assert.ok(style().includes("esp-secousse") && SECOUSSES.min > 10, "hublot : secousses");
+  const piece = await readFile(join(gallery, "espace", "piece.js"), "utf8");
+  assert.ok(piece.includes('fond.innerHTML = base') && !piece.includes("back.innerHTML = base"), "piece.js : le sol et les murs doivent rester dans leur couche (esp-fond)");
+}
 // Collisions : aucune emote ne fait traverser la tête par un bras, une fois dégagé (v3bis).
 {
   const { EMOTES, LECTURE, GENE } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
@@ -177,7 +186,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {

@@ -24,6 +24,9 @@
 // sur la grille du sol (aperçu vert ou rouge), déplacer, tourner, ranger ; enregistrés avec la
 // pièce. Les objets de base sont libres ; les autres se gagnent (inventaire.js, lmg-gagner).
 // Et quand il s'ennuie, Leme sort son livre « +18 » (livre.js) ; cliquer sur lui le rend gêné.
+// Hublot (hublot.js) : la pièce est dans un vaisseau inconnu ; la fenêtre donne sur l'espace
+// (étoiles qui défilent, nébuleuse, planètes de passage) et, de temps en temps, le vaisseau est
+// secoué : toute la pièce tremble et Leme sursaute (pas avec le mouvement réduit).
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
@@ -48,6 +51,7 @@ import { couverture as livreFerme, pages as livreOuvert } from "./livre.js?v=7f5
 import { EMOTES, GENE, LECTURE } from "../catalogues/emotes.js?v=09a86b45b6";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4fd2325998";
+import { SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=a3e4891f3e";
 import { ancre, codePiece, lireCode } from "./partage.js?v=5f780f5fd2";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=324d982c2c";
 
@@ -89,17 +93,15 @@ export function scene(robot, decor = DECOR_DEFAUT, porte = null) {
 
   // Murs du fond (la caméra est du côté +x, +z) : papier peint au-dessus d'un lambris en bois.
   const wainscot = (w) => decorMur(murChoisi, w, WALL, K);
-  // Affiche Vidéotex et fenêtre de nuit sur le mur du fond.
+  // Affiche Vidéotex et hublot sur le mur du fond.
   const poster = `<g transform="translate(520 96)"><rect width="230" height="160" rx="6" fill="#0a0d0d" stroke="${K.line}" stroke-width="4"/>
 <rect x="12" y="12" width="206" height="136" fill="#020606"/>
 <text x="115" y="54" font-family="Courier New, monospace" font-size="30" font-weight="700" fill="${C.cyan}" text-anchor="middle" letter-spacing="2">3615</text>
 <text x="115" y="88" font-family="Courier New, monospace" font-size="22" font-weight="700" fill="#ffd400" text-anchor="middle" letter-spacing="2">LEMEGETON</text>
 <g fill="${C.magenta}">${Array.from({ length: 12 }, (_, i) => `<rect x="${30 + i * 14}" y="${106 + (i % 2) * 6}" width="10" height="10"/>`).join("")}</g>
 <text x="115" y="140" font-family="Courier New, monospace" font-size="11" fill="#7dfc9a" text-anchor="middle">CONNEXION ...</text></g>`;
-  const windowArt = `<g transform="translate(110 80)"><rect width="250" height="200" rx="4" fill="#3d2a17" stroke="${K.line}" stroke-width="4"/>
-<rect x="12" y="12" width="226" height="176" fill="#101a2e"/><circle cx="180" cy="60" r="20" fill="#f3efd2"/><circle cx="188" cy="54" r="18" fill="#101a2e"/>
-<g fill="#fff">${[[40, 40], [90, 70], [140, 30], [60, 120], [200, 130], [120, 150], [30, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join("")}</g>
-<path d="M125 12v176M12 100h226" stroke="#3d2a17" stroke-width="10"/></g>`;
+  // Hublot sur l'espace (hublot.js), à la place de l'ancienne fenêtre de nuit.
+  const windowArt = hublot(K);
   const backWall = box(-R - 16, R, 0, WALL, -R - 16, -R, C.wall, {
     e0: frame([-R - 16, WALL, -R], [1, 0, 0], [0, -1, 0], `${wainscot(2 * R + 16)}${windowArt}${poster}`),
   });
@@ -224,6 +226,10 @@ export async function attach({ svg, button, figure, reduced }) {
   const back = layer("esp-back");
   const front = layer("esp-front");
   svg.querySelector(".lmg3-under").before(back);
+  // Sol et murs à part, réécrits seulement quand le décor change : les animations du hublot
+  // (hublot.js) y tournent sans repartir de zéro à chaque image.
+  const fond = layer("esp-fond");
+  back.before(fond);
   svg.querySelector(".lmg3-over").after(front);
   // Nuit (lot 5) : par-dessus tout ; rien n'y est dessiné tant que la lumière est allumée.
   const nuit = layer("esp-nuit");
@@ -245,7 +251,8 @@ export async function attach({ svg, button, figure, reduced }) {
   style.textContent = `.esp .esp-pad-ring{animation:esp-pad 2.4s ease-in-out infinite}@keyframes esp-pad{50%{opacity:.45}}
 .esp .esp-cursor{animation:esp-blink 1s steps(1,end) infinite}@keyframes esp-blink{50%{opacity:0}}
 .esp .esp-target{animation:esp-target 1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes esp-target{from{transform:scale(.5);opacity:1}to{transform:scale(1.2);opacity:0}}
-@media (prefers-reduced-motion:reduce){.esp *{animation:none!important}}`;
+${styleHublot()}
+@media (prefers-reduced-motion:reduce){.esp,.esp *{animation:none!important}}`;
   svg.prepend(style);
   // Types d'écran (lot 6) : une feuille de style et des éléments ajoutés à la vitre.
   const styleEcrans = document.createElementNS(SVG_NS, "style");
@@ -516,6 +523,7 @@ export async function attach({ svg, button, figure, reduced }) {
   const appliquerDecor = (reveiller = true) => {
     const piece = scene(robot, etat.decor, ecran.id);
     base = dessinerBase(piece);
+    fond.innerHTML = base;
     const meubles = dessinerObjets(piece);
     meublesFixes = meubles.map((o) => o.solid);
     objects = [...meubles, ...dessinerPoses()];
@@ -791,11 +799,25 @@ export async function attach({ svg, button, figure, reduced }) {
   const toggleLumiere = () => {
     state.lumiere = !state.lumiere;
     markLumiere();
-    tell(state.lumiere ? "Lumière ! L’atelier se rallume." : "Lumière éteinte : seuls l’écran de Lemegéton, son antenne, le socle, la fenêtre et le Minitel éclairent.");
+    tell(state.lumiere ? "Lumière ! L’atelier se rallume." : "Lumière éteinte : seuls l’écran de Lemegéton, son antenne, le socle, le hublot et le Minitel éclairent.");
     state.oubli = false;
     enregistrer();
     wake();
   };
+  // Secousses du vaisseau (hublot.js) : de temps en temps, la pièce tremble et Leme sursaute.
+  const secouer = () => {
+    if (!reduced.matches && state.visible && !document.hidden && svg.isConnected) {
+      svg.classList.remove("esp-secousse");
+      void svg.getBoundingClientRect();
+      svg.classList.add("esp-secousse");
+      setTimeout(() => svg.classList.remove("esp-secousse"), SECOUSSES.duree * 1000 + 50);
+      if (!state.emote) svg.dispatchEvent(new CustomEvent("lmg-humeur", { detail: { emotion: "surprise", duree: 1600 } }));
+      tell("Secousse ! Le vaisseau tangue… Lemegéton se rattrape.");
+      setTimeout(() => tell(restingText), 2600);
+    }
+    if (svg.isConnected) setTimeout(secouer, (SECOUSSES.min + Math.random() * (SECOUSSES.max - SECOUSSES.min)) * 1000);
+  };
+  setTimeout(secouer, (SECOUSSES.min + Math.random() * (SECOUSSES.max - SECOUSSES.min)) * 1000);
   brancherClavier(button, state.keys, {
     surAppui: () => { annulerGarde(); state.target = null; arreterEmote(); wake(); },
     surSaut: () => { annulerGarde(); arreterEmote(); jump(); },
@@ -1133,7 +1155,7 @@ export async function attach({ svg, button, figure, reduced }) {
       marker += `<polygon points="${pts}" fill="${teinte}" fill-opacity=".25" stroke="${teinte}" stroke-width="3"/>`;
       ghost = `<g opacity=".55" pointer-events="none">${draw(fantome)}</g>`;
     }
-    back.innerHTML = base + marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => o.svg).join("");
+    back.innerHTML = marker + objects.filter((o) => o.depth < frameOut.depth).map((o) => o.svg).join("");
     front.innerHTML = objects.filter((o) => o.depth >= frameOut.depth).map((o) => o.svg).join("") + ghost;
     svg.querySelector(".lmg3-under").innerHTML = frameOut.under;
     svg.querySelector(".lmg3-over").innerHTML = frameOut.over;

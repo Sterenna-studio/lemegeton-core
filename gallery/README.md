@@ -165,6 +165,17 @@ sont pas publiés : leur provenance et
 leur licence restent à confirmer. La visionneuse `modeles/vendor/model-viewer.min.js`
 (Google, Apache-2.0) est copiée depuis npm par le même script.
 
+## Hublot et secousses (pièce v2)
+
+Lemegéton vit dans un vaisseau inconnu : la fenêtre du mur du fond est devenue un hublot riveté
+(`espace/hublot.js`, même cadre de 250 × 200) qui donne sur l’espace : deux couches d’étoiles qui
+défilent (la plus proche plus vite), une nébuleuse, une planète à anneau et une petite planète
+bleue qui passent de temps en temps, une étoile filante. De temps en temps aussi (toutes les 35 à
+80 s, `SECOUSSES`), le vaisseau est secoué : toute la pièce tremble, Leme sursaute (visage
+surpris) et le dit. Avec le mouvement réduit, le ciel est figé et rien ne tremble. Sol et murs
+sont maintenant dans leur propre couche (`esp-fond`), réécrite seulement quand le décor change,
+pour que ces animations ne repartent pas de zéro à chaque image.
+
 ## Collisions des bras
 
 `robots/v3bis.js` empêche un bras posé de traverser la tête : `brasDansTete` suit l’axe du bras
