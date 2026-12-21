@@ -3,7 +3,7 @@
 // chaînes SVG. piece.js le joue dans la pièce v2.
 
 const doux = (k) => k * k * (3 - 2 * k);
-const BRAS = ["pitch", "roll", "stretch"];
+const BRAS = ["pitch", "roll", "stretch", "coude"];
 
 /** Valeurs d'une clé, à plat, absentes = 0. */
 function aplatir(cle) {
@@ -23,8 +23,8 @@ export function pose(emote, t) {
   const k = b.t > a.t ? doux(Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)))) : 1;
   const va = aplatir(a), vb = aplatir(b);
   const v = va.map((x, n) => x + (vb[n] - x) * k);
-  const bras = (o) => ({ pitch: v[o], roll: v[o + 1], stretch: v[o + 2] });
-  return { armPoses: [bras(0), bras(3)], headYaw: v[6], headPitch: v[7], crouch: v[8], jump: v[9] };
+  const bras = (o) => ({ pitch: v[o], roll: v[o + 1], stretch: v[o + 2], coude: v[o + 3] });
+  return { armPoses: [bras(0), bras(4)], headYaw: v[8], headPitch: v[9], crouch: v[10], jump: v[11] };
 }
 
 /** Pose au repos (tout à 0). */

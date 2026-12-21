@@ -7,12 +7,12 @@
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg ; robot.js
 // garde les yeux qui suivent le pointeur, le clic qui change d'humeur, le true screen et la bouche.
 
-import * as robot from "../robots/v3bis.js?v=b1b743e4f2";
+import * as robot from "../robots/v3bis.js?v=fc18a4d1cf";
 import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
-import { EMOTES, LECTURE } from "../catalogues/emotes.js?v=7d3c5c5dbc";
-import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
+import { EMOTES, LECTURE } from "../catalogues/emotes.js?v=09103b2be0";
+import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=7f59ede212";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
 import { CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
@@ -68,7 +68,7 @@ export async function attach({ svg, button, figure, reduced }) {
   const livreDevant = couche("studio-livre", svg.querySelector(".lmg3-over"));
   // Types d'écran : une feuille de style et des éléments ajoutés à la vitre (comme la pièce v2).
   const styleEcrans = document.createElementNS(SVG_NS, "style");
-  styleEcrans.textContent = `${ecranStyle(ECRANS)}.studio-svg .lmg3-under,.studio-svg .lmg3-over{transition:filter .5s}`;
+  styleEcrans.textContent = `${ecranStyle(ECRANS)}.studio-svg .lmg3-under,.studio-svg .lmg3-over{transition:filter .5s}.lmg3-appui .lmg3-bouton{fill:#ffcfc9;transform-box:fill-box;transform-origin:center;transform:scale(.8)}.lmg3-appui .lmg3-led{fill:#fff;filter:url(#lmg3-glow)}`;
   svg.prepend(styleEcrans);
   svg.querySelector(".lmg3-screen > g")?.insertAdjacentHTML("beforeend", ecranExtras(ECRANS));
 
@@ -309,10 +309,13 @@ export async function attach({ svg, button, figure, reduced }) {
       const te = (now - state.emote.t0) / 1000;
       if (te >= state.emote.e.duree) arreterEmote(); else voulu = poseEmote(state.emote.e, te);
     }
+    const appui = state.emote?.e.appui;
+    const tAppui = state.emote ? (now - state.emote.t0) / 1000 : 0;
+    svg.classList.toggle("lmg3-appui", Boolean(appui && tAppui >= appui[0] && tAppui < appui[1]));
     const g = state.geste;
-    g.armPoses.forEach((bras, i) => { for (const k of ["pitch", "roll", "stretch"]) bras[k] += (voulu.armPoses[i][k] - bras[k]) * doux; });
+    g.armPoses.forEach((bras, i) => { for (const k of ["pitch", "roll", "stretch", "coude"]) bras[k] = (bras[k] ?? 0) + ((voulu.armPoses[i][k] ?? 0) - (bras[k] ?? 0)) * doux; });
     for (const k of ["headYaw", "headPitch", "crouch", "jump"]) g[k] += (voulu[k] - g[k]) * doux;
-    const geste = g.armPoses.some((b) => Math.abs(b.pitch) + Math.abs(b.roll) + Math.abs(b.stretch) > .01)
+    const geste = g.armPoses.some((b) => Math.abs(b.pitch) + Math.abs(b.roll) + Math.abs(b.stretch) + Math.abs(b.coude) > .01)
       || Math.abs(g.headYaw) + Math.abs(g.headPitch) + g.crouch + g.jump > .01;
     state.accroupi += ((state.veutAccroupi ? 1 : 0) - state.accroupi) * doux;
     let saut = 0;
