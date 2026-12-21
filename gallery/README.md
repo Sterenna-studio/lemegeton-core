@@ -62,8 +62,12 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
   Le cycle se règle sur la figure : `data-robot-next` (v2) puis `data-robot-then`,
   `data-robot-then-volume` (le module de la v3), `-delay` et `-text` ; il attend si l'on est en
   train de manipuler le robot, et ne joue pas avec le mouvement réduit.
-- `svg/` : les cinq versions SVG côte à côte (v1 de face, v2 en quatre vues, v3 en volume, v4 à
-  l’écran bombé, v5 en relief aux pièces séparables), avec « True screen ».
+- `svg/` : les cinq versions SVG (v1 de face, v2 en quatre vues, v3 en volume, v4 à l’écran
+  bombé, v5 en relief aux pièces séparables), avec « True screen ». La page est une galerie
+  (`svg/galerie.js`) : une rangée de vignettes, et la version choisie s’affiche en grand en
+  dessous (vivante, avec ses boutons) ; le choix se garde dans l’adresse (`#v1` à `#v5`, la v5
+  par défaut). Sur téléphone, la rangée défile ; sans JavaScript, les cinq cartes restent en
+  grille.
 - `espace/` : l’atelier, une petite pièce en pseudo-3D où la v3 marche.
 - `modeles/` : les modèles 3D dans une visionneuse (model-viewer), chargés à la demande.
 - `eyes/` : l’aperçu des moteurs d’yeux.
