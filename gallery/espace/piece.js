@@ -27,6 +27,9 @@
 // Hublot (hublot.js) : la pièce est dans un vaisseau inconnu ; la fenêtre donne sur l'espace
 // (étoiles qui défilent, nébuleuse, planètes de passage) et, de temps en temps, le vaisseau est
 // secoué : toute la pièce tremble et Leme sursaute (pas avec le mouvement réduit).
+// Rotation de la pièce : boutons « ⟲ » et « ⟳ » (ou [ et ]) ; la caméra tourne d'un quart de tour
+// autour de la pièce. Les quatre murs existent, seuls les deux du fond (vus de l'intérieur) sont
+// dessinés, comme une maison de poupée. La direction choisie n'est pas enregistrée.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg.
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
@@ -50,7 +53,7 @@ import { gagner, gagnes, possede } from "./inventaire.js?v=5dffa25880";
 import { couverture as livreFerme, pages as livreOuvert } from "./livre.js?v=7f5f39e557";
 import { EMOTES, GENE, LECTURE } from "../catalogues/emotes.js?v=09a86b45b6";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=3c45d63252";
-import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4fd2325998";
+import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
 import { SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=a3e4891f3e";
 import { ancre, codePiece, lireCode } from "./partage.js?v=5f780f5fd2";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=324d982c2c";
@@ -75,7 +78,14 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // decor (lot 9) : { sol, murs, tapis }, les choix du catalogue catalogues/decors.js.
 // porte (lot 12) : l'id de l'écran que porte Lemegéton ; sans lui, pas de garde-robe (la pièce
 // d'origine), avec lui, la garde-robe et la case vide de la tête qu'il porte.
-export function scene(robot, decor = DECOR_DEFAUT, porte = null) {
+/** Murs vus de l'intérieur depuis une caméra de cap yaw (degrés) : ceux du fond, à dessiner. */
+export function mursVisibles(yaw = CAM.yaw) {
+  const a = yaw * Math.PI / 180, dx = Math.sin(a), dz = Math.cos(a);
+  return { fond: dz > 1e-6, gauche: dx > 1e-6, droite: dx < -1e-6, devant: dz < -1e-6 };
+}
+
+export function scene(robot, decor = DECOR_DEFAUT, porte = null, yaw = CAM.yaw) {
+  const vus = mursVisibles(yaw);
   const { K, box, prism, frame } = robot;
   const choix = (liste, id) => liste.find((c) => c.id === id) ?? liste[0];
   const solChoisi = choix(SOLS, decor.sol);
@@ -87,8 +97,11 @@ export function scene(robot, decor = DECOR_DEFAUT, porte = null) {
   };
 
   // Sol : un plateau épais pour l'effet maquette (en lames de bois dans la pièce d'origine).
-  const floor = box(-R - 16, R, -16, 0, -R - 16, R, C.floor, {
-    e1: frame([-R - 16, 0, -R - 16], [1, 0, 0], [0, 0, 1], decorSol(solChoisi, R)),
+  // Il s'étend sous les murs dessinés (de 16) ; vu de la caméra d'origine : comme avant.
+  const fx0 = vus.gauche ? -R - 16 : -R, fx1 = vus.droite ? R + 16 : R;
+  const fz0 = vus.fond ? -R - 16 : -R, fz1 = vus.devant ? R + 16 : R;
+  const floor = box(fx0, fx1, -16, 0, fz0, fz1, C.floor, {
+    e1: frame([fx0, 0, fz0], [1, 0, 0], [0, 0, 1], decorSol(solChoisi, R)),
   }, { grain: solChoisi.grain });
 
   // Murs du fond (la caméra est du côté +x, +z) : papier peint au-dessus d'un lambris en bois.
@@ -116,6 +129,22 @@ export function scene(robot, decor = DECOR_DEFAUT, porte = null) {
     // Vu de la pièce, la droite de ce mur va vers le fond (-z).
     x1: frame([-R, WALL, R], [0, 0, -1], [0, -1, 0], `${wainscot(2 * R)}${sheet}`),
   });
+
+  // Murs de devant et de droite (vus quand la pièce a tourné) : une écoutille et une consigne.
+  const ecoutille = `<g transform="translate(300 ${WALL - 330})"><rect width="200" height="300" rx="40" fill="#40464b" stroke="${K.line}" stroke-width="4"/>
+<rect x="16" y="16" width="168" height="268" rx="30" fill="#2b3034" stroke="#6b737a" stroke-width="2"/><circle cx="100" cy="150" r="34" fill="none" stroke="#ffd400" stroke-width="8"/>
+<path d="M100 116v68M66 150h68" stroke="#ffd400" stroke-width="6"/><rect x="40" y="250" width="120" height="16" fill="#ffd400"/><path d="M48 250l-8 16M72 250l-8 16M96 250l-8 16M120 250l-8 16M144 250l-8 16M168 250l-8 16" stroke="#111" stroke-width="6"/></g>`;
+  const consigne = `<g transform="translate(330 110)"><rect width="200" height="120" rx="6" fill="#0a0d0d" stroke="${K.line}" stroke-width="4"/>
+<text x="100" y="40" font-family="Courier New, monospace" font-size="18" font-weight="700" fill="${C.cyan}" text-anchor="middle">PONT ???</text>
+<text x="100" y="68" font-family="Courier New, monospace" font-size="12" fill="#ffd400" text-anchor="middle">VAISSEAU INCONNU</text>
+<text x="100" y="96" font-family="Courier New, monospace" font-size="11" fill="#7dfc9a" text-anchor="middle">GRAVITE : OK</text></g>`;
+  const rightWall = box(R, R + 16, 0, WALL, -R, R, C.wall, {
+    x0: frame([R, WALL, -R], [0, 0, 1], [0, -1, 0], `${wainscot(2 * R)}${ecoutille}`),
+  });
+  const frontWall = box(-R - 16, R + 16, 0, WALL, R, R + 16, C.wall, {
+    e2: frame([R + 16, WALL, R], [-1, 0, 0], [0, -1, 0], `${wainscot(2 * R + 32)}${consigne}`),
+  });
+  const walls = [[vus.fond, backWall], [vus.gauche, leftWall], [vus.droite, rightWall], [vus.devant, frontWall]].filter(([vu]) => vu).map(([, mur]) => mur);
 
   // Tapis aux couleurs du personnage et socle de recharge : on marche dessus.
   const rug = tapisChoisi.motif && box(-230, 150, 0, 3, -150, 210, C.rug, {
@@ -174,7 +203,7 @@ export function scene(robot, decor = DECOR_DEFAUT, porte = null) {
 
   return {
     floor: [floor, ...(rug ? [rug] : []), pad],
-    walls: [backWall, leftWall],
+    walls,
     objects: [
       { parts: [...desk, ...minitel], solid: [150, 390, -R, -255] },
       { parts: crates, solid: [-R, -270, -R, -270] },
@@ -185,7 +214,7 @@ export function scene(robot, decor = DECOR_DEFAUT, porte = null) {
 }
 
 export async function attach({ svg, button, figure, reduced }) {
-  const cam = robot.camera(CAM.yaw, CAM.pitch, VIEW);
+  let cam = robot.camera(CAM.yaw, CAM.pitch, VIEW);
   const draw = (parts) => parts.map((part) => robot.drawPart(part, cam)).join("");
   // La caméra ne bouge pas : sol, murs et meubles se dessinent une fois pour toutes.
   // Plateau d'abord, murs ensuite (ils couvrent le bord du plateau), puis tapis et socle.
@@ -193,7 +222,7 @@ export async function attach({ svg, button, figure, reduced }) {
   const dessinerObjets = (piece) => piece.objects.map((object) => ({ ...object, svg: draw(object.parts), depth: groupDepth(object.parts, cam) }));
   // Redessinés quand le décor ou la tête portée changent (appliquerDecor) ; les meubles, eux, ne bougent pas.
   let base = "";
-  let objects = dessinerObjets(scene(robot, DECOR_DEFAUT, ECRAN_DEFAUT));
+  let objects = dessinerObjets(scene(robot, DECOR_DEFAUT, ECRAN_DEFAUT, CAM.yaw));
   // Meubles fixes de la pièce (leurs rectangles au sol) : les objets posés ne peuvent pas y aller.
   let meublesFixes = objects.map((o) => o.solid);
   const outils = { box: robot.box, frame: robot.frame, K: robot.K };
@@ -241,9 +270,12 @@ export async function attach({ svg, button, figure, reduced }) {
   const effetsLayer = layer("esp-effets");
   effetsLayer.setAttribute("pointer-events", "none");
   nuit.after(effetsLayer);
-  const fixes = sourcesFixes(cam, { R, WALL, PAD, pitch: CAM.pitch });
-  nuit.querySelector(".esp-trous-fixes").innerHTML = fixes.trous;
-  nuit.querySelector(".esp-lueurs-fixes").innerHTML = fixes.lueurs;
+  const poserSourcesFixes = () => {
+    const fixes = sourcesFixes(cam, { R, WALL, PAD, pitch: CAM.pitch, hublot: mursVisibles(CAM.yaw).fond });
+    nuit.querySelector(".esp-trous-fixes").innerHTML = fixes.trous;
+    nuit.querySelector(".esp-lueurs-fixes").innerHTML = fixes.lueurs;
+  };
+  poserSourcesFixes();
   const trousRobot = nuit.querySelector(".esp-trous-robot");
   const lueursRobot = nuit.querySelector(".esp-lueurs-robot");
   const voile = nuit.querySelector(".esp-voile");
@@ -521,7 +553,7 @@ ${styleHublot()}
     decorateur.prochain = performance.now() / 1000 + DECORATEUR.duree[0] + Math.random() * (DECORATEUR.duree[1] - DECORATEUR.duree[0]);
   };
   const appliquerDecor = (reveiller = true) => {
-    const piece = scene(robot, etat.decor, ecran.id);
+    const piece = scene(robot, etat.decor, ecran.id, CAM.yaw);
     base = dessinerBase(piece);
     fond.innerHTML = base;
     const meubles = dessinerObjets(piece);
@@ -804,6 +836,39 @@ ${styleHublot()}
     enregistrer();
     wake();
   };
+  // Rotation de la pièce : la caméra tourne d'un quart de tour, en 0,7 s (aussitôt avec le
+  // mouvement réduit) ; pendant le tour, sol, murs et meubles sont redessinés à chaque image.
+  const tour = { depart: CAM.yaw, cible: CAM.yaw, debut: 0, raf: 0 };
+  const poserCamera = (yaw) => {
+    CAM.yaw = yaw;
+    cam = robot.camera(CAM.yaw, CAM.pitch, VIEW);
+    appliquerDecor(false);
+    poserSourcesFixes();
+  };
+  const tournerPiece = (sens) => {
+    tour.depart = CAM.yaw;
+    tour.cible += sens * 90;
+    tour.debut = performance.now();
+    cancelAnimationFrame(tour.raf);
+    const pas = (now) => {
+      const k = reduced.matches ? 1 : Math.min(1, (now - tour.debut) / 700);
+      const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      poserCamera(tour.depart + (tour.cible - tour.depart) * e);
+      if (k < 1) tour.raf = requestAnimationFrame(pas);
+      else { tour.cible = ((tour.cible % 360) + 360) % 360; poserCamera(tour.cible); }
+      wake();
+    };
+    tour.raf = requestAnimationFrame(pas);
+    const vus = mursVisibles(tour.cible);
+    tell(`La pièce tourne : on regarde maintenant ${vus.fond && vus.gauche ? "vers le hublot, comme au début" : vus.fond ? "vers le hublot et l’écoutille" : vus.gauche ? "vers la fiche technique et la consigne" : "vers l’écoutille et la consigne du pont"}.`);
+  };
+  figure.querySelectorAll("[data-espace-tourner]").forEach((chip) => chip.addEventListener("click", () => tournerPiece(Number(chip.dataset.espaceTourner))));
+  button.addEventListener("keydown", (event) => {
+    if ((event.key === "[" || event.key === "]") && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault();
+      if (!event.repeat) tournerPiece(event.key === "]" ? 1 : -1);
+    }
+  });
   // Secousses du vaisseau (hublot.js) : de temps en temps, la pièce tremble et Leme sursaute.
   const secouer = () => {
     if (!reduced.matches && state.visible && !document.hidden && svg.isConnected) {
