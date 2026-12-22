@@ -220,6 +220,19 @@ l’appui (`appui: [début, fin]` dans le catalogue), le bouton s’enfonce et s
 (classe `lmg3-appui`). Le contrôle des collisions suit le bras plié ; seul le bout des doigts
 peut toucher la tête. Le geste est dans la pièce v2 (touche 8) et le studio.
 
+## Roulettes (pièce v2, issue #48)
+
+**P** ou « Roulettes » : les roulettes sortent sous les semelles, puis les jambes se rétractent
+(et retour). Le choix est gardé avec la pièce (`robot.pieds`, état version 8). Sur roulettes,
+Lemegéton ne marche plus : il prend de l’élan, tourne en roulant, freine à temps pour s’arrêter
+sur le point visé et glisse un peu quand on lâche les touches ; le buste accompagne. Il va 1,6 fois
+plus vite qu’à pied et dépense moitié moins. Devant la garde-robe, il se remet sur ses jambes le
+temps de changer de tête. Studio : tuile « Roulettes » (P) ; atelier des animations : « Passer sur
+roulettes » et « Rouler ».
+
+Réglages dans `catalogues/pieds.js` ; rendu par `roues`, `roule` et `penche` de la v3bis (à 0, le
+robot d’avant, à l’identique). À venir (#48) : rétroréacteurs, patins.
+
 ## Ombres portées (pièce v2)
 
 `espace/ombres.js` projette les vrais volumes (meubles, objets, Lemegéton, ce qu’il porte ou lit)

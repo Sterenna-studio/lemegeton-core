@@ -113,6 +113,20 @@ function leg(cx) {
     box(cx - 21, cx + 21, 74, 94, -18, 18, K.dark),
   ];
 }
+/** Roulettes : rayon, hauteur dont elles soulèvent le pied, course des jambes qui se rétractent. */
+const ROUE = { rayon: 15, sortie: 21, course: 53 };
+// Deux temps : les roulettes sortent sous la semelle, puis les jambes se rétractent.
+const tempsRoues = (roues) => ({ sorties: Math.min(1, roues / .35), rentrees: Math.max(0, (roues - .35) / .65) });
+/** Deux roulettes sous un pied (avant et arrière) ; le moyeu à trois branches, sur les côtés, tourne. */
+function roulettes(cx, sorties, angle) {
+  const y = ROUE.rayon + 8 * (1 - sorties);
+  const moyeu = `<g transform="rotate(${f1(-angle / DEG)})"><circle r="8.5" fill="${K.orange}"/><path d="M0 0V-8M0 0L7 4M0 0L-7 4" stroke="${K.dark}" stroke-width="3"/><circle r="2.5" fill="${K.dark}"/></g>`;
+  return [-14, 34].map((z) => {
+    const profil = Array.from({ length: 12 }, (_, i) => [z + ROUE.rayon * Math.sin(i * Math.PI / 6), y + ROUE.rayon * Math.cos(i * Math.PI / 6)]);
+    const cote = (x) => frame([x, y, z], [0, 0, -1], [0, -1, 0], moyeu);
+    return prism(profil, cx - 27, cx + 27, K.dark, { x0: cote(cx - 27), x1: cote(cx + 27) });
+  });
+}
 /** Allongement maximal du bras extensible (unités du modèle). */
 export const STRETCH = 110;
 
@@ -225,25 +239,31 @@ function screenFrame(fn) {
  * Clavier actif (lot 7) : keys, voir keyboard() ; absent, le clavier de la v3.
  * Garde-robe (lot 12) : headLift = [dx, dy, dz], la tête (avec l'écran et l'antenne) déplacée
  * dans le repère du robot (+y vers le haut, +z devant) ; absent, la tête reste sur le cou.
+ * Roulettes (issue #48) : roues (0 à 1) sort les roulettes puis rétracte les jambes, roule est
+ * l'angle des roues (radians), penche l'inclinaison du buste (degrés, positif vers l'avant).
  * Collisions : un bras posé qui entrerait dans la tête est dégagé (degager) ; pas quand la tête
  * est portée à la main (headLift), où les bras la tiennent.
  */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null } = {}) {
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null, roues = 0, roule = 0, penche = 0 } = {}) {
+  const { sorties } = tempsRoues(roues);
+  if (roues) walk *= 1 - sorties; // sur roulettes, plus de pas
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
   const step = Math.sin(phase) * walk * (1 + run * .5);
   const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk + Math.abs(Math.sin(phase)) * 4 * walk * run;
   const tilt = still ? 0 : Math.sin(t * 2 * Math.PI / 6.8) * 1.4 * DEG;
   const swing = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 5 * DEG * (1 - walk)) - step * 20 * DEG;
-  const drop = crouch * CROUCH;
+  const drop = descente(crouch, roues);
   const up = shift([0, bob - drop, 0]);
   // Transformations des mouvements : absentes (null) au repos, pour garder l'image de la v3
   // au caractère près (une transformation neutre arrondit quand même les nombres).
-  const lean = run * walk ? rotX([0, 90 - drop, 0], run * walk * 7 * DEG) : null;
+  const lean = run * walk || penche ? rotX([0, 90 - drop, 0], (run * walk * 7 + penche) * DEG) : null;
   const lift = jump ? shift([0, jump, 0]) : null;
   const carry = headLift ? shift(headLift) : null;
   const reach = (crouch * 30 + air * 55) * DEG;
   // Accroupi : les jambes se tassent au-dessus de la semelle (hanche à 90, semelle à 8).
-  const squat = crouch ? (p) => [p[0], p[1] <= 8 ? p[1] : 8 + (p[1] - 8) * (1 - drop / 82), p[2]] : null;
+  // Sur roulettes, le pied entier monte (sortie) et la jambe se tasse au-dessus de lui.
+  const dessus = 8 + 24 * sorties, monte = ROUE.sortie * sorties;
+  const squat = roues ? (p) => [p[0], p[1] <= dessus ? p[1] + monte : dessus + monte + (p[1] - dessus) * (90 - drop - dessus - monte) / (90 - dessus), p[2]] : crouch ? (p) => [p[0], p[1] <= 8 ? p[1] : 8 + (p[1] - 8) * (1 - drop / 82), p[2]] : null;
   const apply = (part, ...fns) => fns.reduce((acc, fn) => (fn ? transform(acc, fn) : acc), part);
   const slope = [0, -92, 36];
   const body = [
@@ -289,7 +309,10 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
   });
   return {
     // Jambes : chacune pivote à la hanche, en opposition avec le bras du même côté.
-    legs: [-1, 1].map((side) => leg(side * 40).map((part) => apply(part, rotX([0, 90, 0], side * step * 22 * DEG), squat, lift))),
+    legs: [-1, 1].map((side) => [
+      ...(roues ? roulettes(side * 40, sorties, roule).map((part) => apply(part, lift)) : []),
+      ...leg(side * 40).map((part) => apply(part, rotX([0, 90, 0], side * step * 22 * DEG), squat, lift)),
+    ]),
     arms,
     body,
     head,
@@ -300,6 +323,14 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
 }
 /** Hauteur dont le robot descend, accroupi (unités du modèle ; les hanches sont à 90). */
 export const CROUCH = 30;
+/** Rayon d'une roulette (unités du modèle). */
+export const RAYON_ROUE = ROUE.rayon;
+/** Hauteur dont le haut du robot descend, accroupi et/ou sur roulettes (jambes rétractées). */
+export function descente(crouch = 0, roues = 0) {
+  if (!roues) return crouch * CROUCH;
+  const { sorties, rentrees } = tempsRoues(roues);
+  return crouch * CROUCH * (1 - .8 * rentrees) - ROUE.sortie * sorties + ROUE.course * rentrees;
+}
 
 /**
  * Une image du robot. Ordre de dessin : jambes (la plus lointaine d'abord), bras derrière le
