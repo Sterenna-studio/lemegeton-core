@@ -64,8 +64,8 @@ import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from ".
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
 import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=4906f38458";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
-import { ancre, codePiece, lireCode } from "./partage.js?v=5f780f5fd2";
-import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=324d982c2c";
+import { ancre, codePiece, lireCode } from "./partage.js?v=f60cc84e1a";
+import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=d3c309796d";
 
 const R = 420; // demi-côté de la pièce
 const WALL = 520;
