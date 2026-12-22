@@ -4,8 +4,8 @@
 // Les données viennent de ./animations.js ; le robot est la v3bis (robots/v3bis.js), peint dans
 // des copies de lemegeton-v3.svg (son écran et ses visages). Rien n'est enregistré.
 
-import * as robot from "../robots/v3bis.js?v=08283bf97f";
-import { BIBLIOTHEQUE, FAMILLES, animation, collisions, decrireCle, poseA } from "./animations.js?v=51cc575650";
+import * as robot from "../robots/v3bis.js?v=28b4c35ea0";
+import { BIBLIOTHEQUE, FAMILLES, animation, collisions, decrireCle, poseA } from "./animations.js?v=73934205a3";
 import { effets as effetsEmote } from "./emotes.js?v=7f59ede212";
 import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
@@ -56,7 +56,7 @@ function peindre(s, a, t, yaw, souffle) {
     const montre = Math.min(1, t / .5, (a.duree - t) / .4);
     if (montre > 0) {
       const cam = robot.camera(yaw, 10, VIEW);
-      const haut = (motion.jump ?? 0) - robot.CROUCH * (motion.crouch ?? 0);
+      const haut = (motion.jump ?? 0) - robot.descente(motion.crouch, motion.roues);
       const parts = piecesLivre(etatLecture(t, a.duree), LIVRE_18, robot.K)
         .map((part) => transform(part, (p) => [p[0] * montre, p[1] * montre + 190 + haut, p[2] * montre + 122]));
       livre = parts.map((part) => [groupDepth([part], cam), part]).sort((x, y) => x[0] - y[0]).map(([, part]) => robot.drawPart(part, cam)).join("");
@@ -67,7 +67,7 @@ function peindre(s, a, t, yaw, souffle) {
   s.livreDerriere.innerHTML = devant ? "" : livre;
   if (a.emote?.effet && t > 0 && t < a.duree) {
     const cam = robot.camera(yaw, 10, VIEW);
-    const sommet = cam.proj([0, 430 + (motion.jump ?? 0) - robot.CROUCH * (motion.crouch ?? 0), 0]);
+    const sommet = cam.proj([0, 430 + (motion.jump ?? 0) - robot.descente(motion.crouch, motion.roues), 0]);
     s.effets.innerHTML = effetsEmote(a.emote, t, sommet, 4.2);
   } else if (s.effets.firstChild) s.effets.replaceChildren();
 }

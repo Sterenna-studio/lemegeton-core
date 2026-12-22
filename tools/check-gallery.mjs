@@ -172,12 +172,28 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const zero = JSON.stringify(buildModel(0, true, { armPoses: [{ pitch: 40, roll: 10, stretch: .3, coude: 0 }, { pitch: 40, roll: 10, stretch: .3, coude: 0 }] }).arms);
   assert.equal(zero, droit, "coude à 0 : le bras d'avant, à l'identique");
 }
+// Roulettes : sans elles rien ne change ; sorties, elles touchent le sol et les jambes se rentrent.
+{
+  const { buildModel, descente } = await import(pathToFileURL(join(gallery, "robots", "v3bis.js")).href);
+  const { PIEDS } = await import(pathToFileURL(join(gallery, "catalogues", "pieds.js")).href);
+  assert.ok(PIEDS[0].id === "jambes" && PIEDS.every((p) => p.roues === Boolean(p.glisse)), "catalogues/pieds.js : jambes d'abord, une conduite pour ce qui roule");
+  const m = { walk: 1, phase: 1, crouch: .5 };
+  assert.equal(JSON.stringify(buildModel(0, true, { ...m, roues: 0, roule: 2, penche: 0 })), JSON.stringify(buildModel(0, true, m)), "roues à 0 : le robot d'avant, à l'identique");
+  for (const roues of [.1, .35, .6, 1]) for (const crouch of [0, 1]) {
+    const { legs } = buildModel(0, true, { roues, crouch, roule: .4 });
+    const ys = legs.flat().map((part) => part.faces.flatMap((f) => f.pts.map((p) => p[1])));
+    assert.ok(Math.min(...ys.flat()) > -.5 && Math.min(...ys.flat()) < 9, `roues ${roues} : roulettes au sol`);
+    assert.ok(ys.every((y) => Math.max(...y) - Math.min(...y) > .1), `roues ${roues} : une pièce de jambe est écrasée`);
+  }
+  assert.equal(descente(1, 0), 30);
+  assert.equal(descente(0, 1), 32);
+}
 // Atelier des animations : la bibliothèque couvre tous les gestes, chaque animation donne une pose.
 {
   const A = await import(pathToFileURL(join(gallery, "espace", "animations.js")).href);
   const { EMOTES } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
   for (const e of EMOTES) assert.ok(A.BIBLIOTHEQUE.some((a) => a.id === e.id), `atelier : geste ${e.id} absent de la bibliothèque`);
-  for (const id of ["lecture", "pages-volees", "gene", "garde-robe", "marche", "course", "accroupi", "saut"]) assert.ok(A.animation(id).id === id, `atelier : ${id} manquant`);
+  for (const id of ["lecture", "pages-volees", "gene", "garde-robe", "marche", "course", "accroupi", "saut", "roulettes", "rouler"]) assert.ok(A.animation(id).id === id, `atelier : ${id} manquant`);
   for (const a of A.BIBLIOTHEQUE) {
     assert.ok(A.FAMILLES.some((f) => f.id === a.famille) && a.duree > 0, `atelier : ${a.id} sans famille ou durée`);
     for (const t of [0, a.duree / 3, a.duree]) assert.equal(typeof A.poseA(a, t), "object", `atelier : ${a.id} sans pose`);
@@ -259,7 +275,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js", "espace/energie.js", "espace/animations.js", "espace/atelier.js", "espace/ombres.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js", "espace/energie.js", "espace/animations.js", "espace/atelier.js", "espace/ombres.js", "catalogues/pieds.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {

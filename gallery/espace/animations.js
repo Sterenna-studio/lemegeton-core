@@ -8,14 +8,14 @@ import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=0
 import { GARDE_ROBE } from "../catalogues/tetes.js?v=c4d3468dbf";
 import { pose as poseEmote } from "./emotes.js?v=7f59ede212";
 import { levee } from "./tetes.js?v=c7f34c1ba1";
-import { brasDansTete } from "../robots/v3bis.js?v=08283bf97f";
+import { brasDansTete } from "../robots/v3bis.js?v=28b4c35ea0";
 
 /** Familles, dans l'ordre de la page. */
 export const FAMILLES = [
   { id: "gestes", label: "Gestes", texte: "Les emotes, jouées par les chiffres dans la pièce v2." },
   { id: "livre", label: "Le livre « +18 »", texte: "La lecture, et ce qui arrive quand on le surprend." },
   { id: "garde-robe", label: "Garde-robe", texte: "Changer de tête : il la soulève de son cou." },
-  { id: "mouvements", label: "Mouvements", texte: "Se déplacer : marcher, courir, s’accroupir, sauter." },
+  { id: "mouvements", label: "Mouvements", texte: "Se déplacer : marcher, courir, s’accroupir, sauter, rouler." },
 ];
 
 // Réglages des mouvements, comme dans la pièce v2.
@@ -54,6 +54,10 @@ export const BIBLIOTHEQUE = [
       const r = (t - SAUT.elan - SAUT.duree) / .25;
       return { crouch: r < 1 ? .6 * Math.sin(Math.PI * r) : 0 };
     }),
+  mouvement("roulettes", "Passer sur roulettes", 3.2, "P : les roulettes sortent sous les semelles, puis les jambes se rétractent ; et retour.",
+    (t, d) => ({ roues: Math.max(0, Math.min(1, t < d / 2 ? (t - .3) / .6 : (d - .3 - t) / .6)) })),
+  mouvement("rouler", "Rouler", 2.4, "Sur roulettes : buste en arrière au départ, en avant au freinage.",
+    (t, d) => ({ roues: 1, roule: 6 * Math.PI * doux(t / d), penche: -5 * Math.sin(2 * Math.PI * t / d) })),
 ];
 
 export const animation = (id) => BIBLIOTHEQUE.find((a) => a.id === id) ?? BIBLIOTHEQUE[0];
