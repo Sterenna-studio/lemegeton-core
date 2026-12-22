@@ -189,8 +189,6 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   assert.ok(/<script type="module" src="\.\.\/atelier\.js\?v=[0-9a-f]{10}"><\/script>/.test(page) && /data-atelier-modele href="\.\.\/\.\.\/lemegeton-v3\.svg\?v=[0-9a-f]{10}"/.test(page), "atelier : module ou modèle non versionné");
   (await import("node:child_process")).execFileSync(process.execPath, ["--check", join(gallery, "espace", "atelier.js")]);
 }
-// Ombres portées : leur calque passe sous les objets, le robot fournit ses pièces.
-assert.ok(piece.includes("back.before(ombres)") && piece.includes("frameOut.model") && piece.includes("./ombres.js?v="), "espace : ombres portées manquantes");
 // Énergie (pièce v2) : elle baisse, plus vite en courant, remonte sur le socle ; l'absence ne la vide pas.
 {
   const { ENERGIE, niveauApres, vitesse, lire, jauge } = await import(pathToFileURL(join(gallery, "espace", "energie.js")).href);
@@ -346,6 +344,8 @@ assert.ok(etatJs.includes('4: (etat) => ({ ...etat, decor: { graine: null, sol: 
 assert.ok(piece.includes("../catalogues/decors.js?v=") && piece.includes("./decors.js?v=") && piece.includes("./graine.js?v=") && espaceV2.includes("data-espace-decor"), "espace : décor et graine manquants");
 // Lot 10 : partage (code pièce, graine, lien), pièce mise de côté.
 assert.ok(piece.includes("./partage.js?v=") && piece.includes("mettreDeCote") && piece.includes("hashchange") && espaceV2.includes("data-espace-partage"), "espace : partage manquant");
+// Ombres portées : leur calque passe sous les objets, le robot fournit ses pièces.
+assert.ok(piece.includes("back.before(ombres)") && piece.includes("frameOut.model") && piece.includes("./ombres.js?v="), "espace : ombres portées manquantes");
 // Lot 12 : garde-robe de têtes (le meuble, la levée de la tête dans la v3bis).
 assert.ok(piece.includes("../catalogues/tetes.js?v=") && piece.includes("./tetes.js?v=") && piece.includes("annulerGarde") && piece.includes("headLift"), "espace : garde-robe manquante");
 // Lot 11 : objets (inventaire, pose, collisions), livre « +18 ».
