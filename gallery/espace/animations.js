@@ -8,7 +8,7 @@ import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=0
 import { GARDE_ROBE } from "../catalogues/tetes.js?v=c4d3468dbf";
 import { pose as poseEmote } from "./emotes.js?v=7f59ede212";
 import { levee } from "./tetes.js?v=c7f34c1ba1";
-import { brasDansTete } from "../robots/v3bis.js?v=fc18a4d1cf";
+import { brasDansTete } from "../robots/v3bis.js?v=08283bf97f";
 
 /** Familles, dans l'ordre de la page. */
 export const FAMILLES = [

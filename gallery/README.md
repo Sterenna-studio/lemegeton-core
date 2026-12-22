@@ -220,6 +220,19 @@ l’appui (`appui: [début, fin]` dans le catalogue), le bouton s’enfonce et s
 (classe `lmg3-appui`). Le contrôle des collisions suit le bras plié ; seul le bout des doigts
 peut toucher la tête. Le geste est dans la pièce v2 (touche 8) et le studio.
 
+## Ombres portées (pièce v2)
+
+`espace/ombres.js` projette les vrais volumes (meubles, objets, Lemegéton, ce qu’il porte ou lit)
+sur le sol et sur les murs visibles, depuis la lumière du moment :
+- **allumée** : un plafonnier fixe (`PLAFONNIER`) ; les ombres tournent avec la pièce, celle de
+  Lemegéton suit ses gestes et se détache quand il saute ou flotte ;
+- **éteinte** : l’écran de Lemegéton éclaire devant lui, les objets y font une ombre à l’opposé
+  (plus loin avec la tête « Lampe ») ; près du hublot, le clair de lune prend le relais.
+
+Dans une même lumière, les ombres d’une surface forment un seul tracé : elles ne s’additionnent
+pas. Celles des meubles au plafonnier sont gardées tant que rien ne bouge. Limites : une ombre ne
+tombe pas sur un autre objet, et le Minitel du bureau, le socle et le lampadaire n’en font pas.
+
 ## Énergie (pièce v2)
 
 Une jauge de batterie en haut à gauche (`espace/energie.js`) : elle baisse doucement au repos,

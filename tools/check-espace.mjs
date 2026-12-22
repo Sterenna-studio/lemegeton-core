@@ -193,4 +193,24 @@ cas("livre « +18 » : lecture et gêne bien formées", () => {
   assert.ok(LECTURE.attente > 0 && LECTURE.reprise > LECTURE.attente);
 });
 
+const OMBRES = await charger("espace/ombres.js");
+const GEO = await charger("moteur/geometrie.js");
+cas("ombres : à l'opposé de la lumière, plus loin en l'air, coupées à la source", () => {
+  const sol = { id: "sol", axe: 1, v: 0 };
+  const bornes = (pts, n) => [Math.min(...pts.map((p) => p[n])), Math.max(...pts.map((p) => p[n]))];
+  const pave = (y) => GEO.box(-10, 10, y, y + 20, -10, 10, "#000");
+  const pose = OMBRES.projeter(pave(0), [-100, 100, 0], sol);
+  assert.ok(pose.every((p) => Math.abs(p[1]) < 1e-9), "les points tombent sur le sol");
+  assert.ok(bornes(pose, 0)[1] > 10 && Math.abs(bornes(pose, 0)[0] + 10) < 1e-9, "elle part du pied, à l'opposé de la lumière");
+  assert.ok(bornes(OMBRES.projeter(pave(40), [-100, 100, 0], sol), 0)[0] > bornes(pose, 0)[0], "en l'air, elle se détache");
+  // Plus haut que la lumière : rien d'infini ; entièrement au-dessus : pas d'ombre au sol.
+  assert.ok(OMBRES.projeter(GEO.box(-10, 10, 0, 300, -10, 10, "#000"), [-100, 100, 0], sol).flat().every(Number.isFinite));
+  assert.equal(OMBRES.projeter(pave(150), [-100, 100, 0], sol).length, 0);
+  assert.ok(OMBRES.projeter(GEO.ball([0, 50, 0], 10), [0, 100, 0], sol).length >= 10, "boule");
+  assert.equal(OMBRES.enveloppe([[0, 0], [2, 0], [2, 2], [0, 2], [1, 1]]).length, 4);
+  assert.deepEqual(OMBRES.surfaces({ fond: true, gauche: true }, { R: 420, WALL: 520 }).map((p) => p.id), ["sol", "fond", "gauche"]);
+  const source = { x: 0, z: 0, lacet: 0 };
+  assert.ok(OMBRES.eclaireParEcran(source, [0, 100]) > .9 && OMBRES.eclaireParEcran(source, [0, -100]) === 0 && OMBRES.eclaireParEcran(source, [0, 900]) === 0, "l'écran éclaire devant lui, pas derrière ni au loin");
+});
+
 console.log(`État de l'atelier : ${n} cas OK`);
