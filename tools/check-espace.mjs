@@ -121,8 +121,12 @@ cas("objets : nettoyage de l'état (lot 11)", () => {
   const { etat } = ETAT.migrer({ ...exemple, objets: [{ id: "caisse", x: 1, z: 2, r: 1 }, { id: "<b>", x: 1, z: 1, r: 0 }, { id: "pouf", x: 1.5, z: 1, r: 0 }, { id: "pouf", x: 1, z: 1, r: 4 }, "rien", { id: "futur", x: 3, z: 3, r: 2, extra: 1 }] });
   assert.deepEqual(etat.objets, [{ id: "caisse", x: 1, z: 2, r: 1 }, { id: "futur", x: 3, z: 3, r: 2 }]);
   assert.equal(ETAT.migrer({ ...exemple, objets: Array.from({ length: 99 }, () => ({ id: "caisse", x: 0, z: 0, r: 0 })) }).etat.objets.length, ETAT.MAX_OBJETS);
+  // Une pièce sans objets (version 5, ou 6 encore vide) reçoit l'objet de base ; une pièce meublée garde les siens.
   const { etat: v5 } = ETAT.migrer({ ...exemple, v: 5, objets: undefined });
-  assert.deepEqual(v5.objets, []);
+  assert.deepEqual(v5.objets, ETAT.OBJETS_DEPART);
+  assert.deepEqual(ETAT.migrer({ ...exemple, v: 6, objets: [] }).etat.objets, ETAT.OBJETS_DEPART);
+  assert.deepEqual(ETAT.migrer({ ...exemple, v: 6 }).etat.objets, exemple.objets);
+  assert.ok(ETAT.etatParDefaut().objets.length >= 1 && ETAT.etatParDefaut().objets[0] !== ETAT.OBJETS_DEPART[0], "pièce de départ : au moins un objet, copié");
 });
 
 cas("objets : chaque entrée du catalogue se dessine dans les quatre sens", () => {

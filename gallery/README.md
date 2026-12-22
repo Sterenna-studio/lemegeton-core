@@ -229,6 +229,13 @@ elle passe au rouge et clignote, Leme le dit et ralentit ; vide, il ne court ni 
 Elle est gardée dans le navigateur avec l’heure (clé à part, l’état de la pièce ne change pas) :
 en revenant plus tard, elle a un peu baissé, sans descendre sous 20 % par la seule absence.
 
+## Objet de base (pièce v2)
+
+La pièce de départ n’est plus vide : un pouf est posé à gauche devant Lemegéton
+(`OBJETS_DEPART` dans `espace/etat.js`, version 7 de l’état). Une pièce déjà enregistrée encore
+vide le reçoit aussi (migration 6 → 7) ; une pièce qui a des objets garde les siens. On peut le
+déplacer, le ranger ou le faire porter à Lemegéton comme les autres.
+
 ## Porter un objet (pièce v2)
 
 Un objet posé d’une case (caisse, tabouret, Minitel, pouf…) se choisit d’un clic, puis « Lemegéton
