@@ -7,7 +7,7 @@
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg ; robot.js
 // garde les yeux qui suivent le pointeur, le clic qui change d'humeur, le true screen et la bouche.
 
-import * as robot from "../robots/v3bis.js?v=fc18a4d1cf";
+import * as robot from "../robots/v3bis.js?v=08283bf97f";
 import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";

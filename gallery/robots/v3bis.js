@@ -342,6 +342,7 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
     over,
     screen: facing > 0.05 ? cam.matrix(s.o, s.u, s.v) : null, // u et v portent la taille du robot
     depth: cam.rot([pose?.x ?? 0, 200 * size, pose?.z ?? 0])[2],
+    model, // les pièces posées dans la scène (ombres portées de la pièce v2)
   };
 }
 

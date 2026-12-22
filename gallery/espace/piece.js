@@ -41,7 +41,7 @@
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=fc18a4d1cf";
+import * as robot from "../robots/v3bis.js?v=08283bf97f";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
 import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=48fa027c24";
@@ -64,6 +64,7 @@ import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from ".
 import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
 import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=4906f38458";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
+import { FORCE, LUNE, PLAFONNIER, decoupes, dessiner as dessinerOmbre, eclaireParEcran, eclaireParLune, surfaces, trace as traceOmbre } from "./ombres.js?v=a224e38e95";
 import { ancre, codePiece, lireCode } from "./partage.js?v=f60cc84e1a";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=d3c309796d";
 
@@ -294,6 +295,12 @@ export async function attach({ svg, button, figure, reduced }) {
   // (hublot.js) y tournent sans repartir de zéro à chaque image.
   const fond = layer("esp-fond");
   back.before(fond);
+  // Ombres portées (ombres.js) : sur le sol et les murs, sous les objets et le robot.
+  const ombres = layer("esp-ombres");
+  ombres.setAttribute("pointer-events", "none");
+  back.before(ombres);
+  ombres.innerHTML = `<defs></defs><g></g>`;
+  let ombresFixes = null; // tracés des meubles au plafonnier, gardés tant que rien ne bouge
   svg.querySelector(".lmg3-over").after(front);
   // Nuit (lot 5) : par-dessus tout ; rien n'y est dessiné tant que la lumière est allumée.
   const nuit = layer("esp-nuit");
@@ -323,6 +330,7 @@ export async function attach({ svg, button, figure, reduced }) {
 .esp .esp-target{animation:esp-target 1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes esp-target{from{transform:scale(.5);opacity:1}to{transform:scale(1.2);opacity:0}}
 ${styleHublot()}
 ${styleEnergie()}
+.esp .lmg3-shadow{opacity:.14}
 .lmg3-appui .lmg3-bouton{fill:#ffcfc9;transform-box:fill-box;transform-origin:center;transform:scale(.8)}.lmg3-appui .lmg3-led{fill:#fff;filter:url(#lmg3-glow)}
 @media (prefers-reduced-motion:reduce){.esp,.esp *{animation:none!important}}`;
   svg.prepend(style);
@@ -1417,9 +1425,8 @@ ${styleEnergie()}
     }
     // Apesanteur : chaque objet lévite à sa hauteur et à son rythme (unités de la pièce → écran).
     const unite = cam.proj([0, 0, 0])[1] - cam.proj([0, 1, 0])[1];
-    const flotte = (o, i) => (state.lev > .005
-      ? `<g transform="translate(0 ${(-state.lev * (20 + (i * 37) % 30 + Math.sin(now / 1000 * (.8 + (i % 3) * .2) + i * 1.7) * 8) * unite).toFixed(1)})">${o.svg}</g>`
-      : o.svg);
+    const levee = (i) => state.lev * (20 + (i * 37) % 30 + Math.sin(now / 1000 * (.8 + (i % 3) * .2) + i * 1.7) * 8);
+    const flotte = (o, i) => (state.lev > .005 ? `<g transform="translate(0 ${(-levee(i) * unite).toFixed(1)})">${o.svg}</g>` : o.svg);
     const rangs = new Map(objects.map((o, i) => [o, i]));
     // L'objet porté : entre ses mains, il tourne avec lui ; posé, il se dessine à sa place.
     let tenu = null;
@@ -1439,7 +1446,7 @@ ${styleEnergie()}
         return [c.x + rx + (mains[0] - c.x) * k, q[1] + mains[1] * k, c.z + rz + (mains[2] - c.z) * k];
       };
       const parts = piecesObjet(p.objet, { ...place, r: p.phase === "poser" ? p.arrivee.r : p.depart.r }, R, outils).map((part) => transform(part, placer));
-      tenu = { svg: `<g class="esp-porte">${draw(parts)}</g>`, depth: groupDepth(parts, cam) };
+      tenu = { parts, svg: `<g class="esp-porte">${draw(parts)}</g>`, depth: groupDepth(parts, cam) };
     }
     // Le livre en volume entre ses mains pendant la lecture : devant ou derrière Leme selon la vue.
     let livre = null;
@@ -1456,7 +1463,7 @@ ${styleEnergie()}
         };
         const parts = piecesLivre(etatLecture(te, LECTURE.duree), LIVRE_18, robot.K).map((part) => transform(part, placer));
         const ordre = parts.map((part) => [groupDepth([part], cam), part]).sort((a, b) => a[0] - b[0]).map(([, part]) => part);
-        livre = { svg: `<g class="esp-livre">${draw(ordre)}</g>`, depth: groupDepth(parts, cam) };
+        livre = { parts, svg: `<g class="esp-livre">${draw(ordre)}</g>`, depth: groupDepth(parts, cam) };
       }
     }
     const tenus = [livre, tenu].filter(Boolean);
@@ -1468,6 +1475,44 @@ ${styleEnergie()}
     svg.querySelector(".lmg3-over").innerHTML = frameOut.over;
     const screen = svg.querySelector(".lmg3-screen");
     if (frameOut.screen) { screen.setAttribute("transform", frameOut.screen); screen.removeAttribute("display"); } else screen.setAttribute("display", "none");
+    // Ombres : au plafonnier le jour, à l'écran de Leme et au clair de lune la nuit.
+    if (ombresFixes?.cam !== cam || ombresFixes.objects !== objects) {
+      const vus = mursVisibles(CAM.yaw);
+      const plans = surfaces(vus, { R, WALL });
+      ombres.firstChild.innerHTML = decoupes(plans, cam);
+      ombresFixes = { cam, objects, vus, plans, jour: plans.map((plan) => traceOmbre(objects.flatMap((o) => o.parts), PLAFONNIER, plan, cam)) };
+    }
+    const m = frameOut.model;
+    const corps = [...m.legs.flat(), ...m.arms.flat(), ...m.body, ...m.head, ...m.antenna, ...tenus.flatMap((o) => o.parts)];
+    const enAir = state.lev > .005;
+    const poses = enAir ? objects.map((o, i) => ({ ...o, parts: o.parts.map((part) => transform(part, ([x, y, z]) => [x, y + levee(i), z])) })) : objects;
+    let ombre = "";
+    if (state.nuit < 1) {
+      ombresFixes.plans.forEach((plan, i) => {
+        const meubles = enAir ? traceOmbre(poses.flatMap((o) => o.parts), PLAFONNIER, plan, cam) : ombresFixes.jour[i];
+        ombre += dessinerOmbre(plan, meubles + traceOmbre(corps, PLAFONNIER, plan, cam), FORCE.plafonnier * (1 - state.nuit));
+      });
+    }
+    if (state.nuit > 0) {
+      const lum = lumiereDe(ecran);
+      const lacet = state.heading + state.regard.tete.lacet;
+      const a = lacet * Math.PI / 180;
+      const source = { x: state.x, z: state.z, lacet, portee: lum.portee };
+      const vitreY = (290 + state.y - robot.CROUCH * Math.max(state.crouch, state.squash * .6)) * SIZE;
+      const lampe = [state.x + Math.sin(a) * 60 * SIZE, vitreY, state.z + Math.cos(a) * 60 * SIZE];
+      for (const o of poses) {
+        const centre = [(o.solid[0] + o.solid[1]) / 2, (o.solid[2] + o.solid[3]) / 2];
+        const parEcran = eclaireParEcran(source, centre) * FORCE.ecran * Math.min(1, lum.force) * state.nuit;
+        const parLune = ombresFixes.vus.fond ? eclaireParLune(centre) * FORCE.lune * state.nuit : 0;
+        for (const plan of ombresFixes.plans) {
+          if (parEcran > .005) ombre += dessinerOmbre(plan, traceOmbre(o.parts, lampe, plan, cam), parEcran);
+          if (parLune > .005 && plan.id === "sol") ombre += dessinerOmbre(plan, traceOmbre(o.parts, LUNE, plan, cam), parLune);
+        }
+      }
+      const lune = ombresFixes.vus.fond ? eclaireParLune([state.x, state.z]) * FORCE.lune * state.nuit : 0;
+      if (lune > .005) ombre += dessinerOmbre(ombresFixes.plans[0], traceOmbre(corps, LUNE, ombresFixes.plans[0], cam), lune);
+    }
+    ombres.lastChild.innerHTML = ombre;
     // Nuit : le voile s'installe ou s'en va en douceur ; les sources du robot le suivent.
     const nuitAvant = state.nuit;
     state.nuit = reduced.matches ? (state.lumiere ? 0 : 1) : Math.max(0, Math.min(1, state.nuit + (state.lumiere ? -1 : 1) * dt * 2.5));
