@@ -31,7 +31,13 @@ Cloudflare garde `eyes.js` 7 jours et `eyes.css` 30 jours, alors que la page n'e
 mise en cache : leurs adresses portent donc une empreinte du contenu (`eyes.js?v=…`),
 mise à jour par `build-eyes.mjs` (fins de ligne ignorées) et vérifiée par
 `check-gallery.mjs`. Sans elle, un correctif déployé reste invisible jusqu'à une
-semaine. Après avoir modifié `eyes.css` à la main, relancer aussi `build-eyes.mjs`.
+semaine. Après avoir modifié `eyes.css` ou `bouches.js` à la main, relancer
+`node tools/build-lemegeton-svg-v5.mjs`, qui met à jour les empreintes de toutes les pages.
+
+Sous les yeux, la section « Et quand il parle ? » (`eyes/bouches.js`, écrit à la main) montre les
+quatre styles de bouche sur la même phrase, avec un curseur d’ouverture, l’écran moderne ou rétro
+de Sigil et la lecture de la phrase lettre par lettre. Dessin et parole viennent de
+`bouche-styles.js` et `bouche.js`, sans copie. Rien ne parle sans un geste du visiteur.
 
 La page est en HTML/CSS/JavaScript natifs pour rester légère et éviter de rendre
 les dépendances ou les formats de travail du projet nécessaires au site public.

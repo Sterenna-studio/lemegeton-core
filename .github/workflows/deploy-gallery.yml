@@ -117,6 +117,7 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/bouche-styles.js | grep -q 'BoucheStyles'
           curl -fsS https://sterenna.fr/lemegeton/bouche.js | grep -q 'LemegetonBouche'
           curl -fsS https://sterenna.fr/lemegeton/eyes/ | grep -q 'Lemegéton — yeux'
+          curl -fsS https://sterenna.fr/lemegeton/eyes/bouches.js | grep -q 'BoucheStyles'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/eyes.js
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/vendor/web-eye-animation.js
 

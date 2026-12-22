@@ -260,6 +260,13 @@ for (const name of ["eyes.js", "eyes.css"]) {
   const version = createHash("sha256").update(source).digest("hex").slice(0, 10);
   assert.ok(eyesHtml.includes(`./${name}?v=${version}"`), `eyes/index.html ne référence pas ${name}?v=${version} : relancer node tools/build-eyes.mjs`);
 }
+// Vitrine de la bouche : mêmes sources que le robot, versionnées, un écran par style, rien au chargement.
+for (const url of ["../bouche-styles.js", "../bouche.js", "./bouches.js"]) {
+  const source = (await readFile(join(eyes, url), "utf8")).replace(/\r\n/g, "\n");
+  const version = createHash("sha256").update(source).digest("hex").slice(0, 10);
+  assert.ok(eyesHtml.includes(`src="${url}?v=${version}"`), `eyes/index.html ne référence pas ${url}?v=${version} : relancer node tools/build-lemegeton-svg-v5.mjs`);
+}
+for (const [, style] of (await readFile(join(gallery, "bouche-styles.js"), "utf8")).matchAll(/\{ id: "(\w+)", nom:/g)) assert.ok(eyesHtml.includes(`data-bouche="${style}"`), `eyes/index.html : style de bouche ${style} manquant`);
 // Le fichier assemblé embarque la table de repli du canon : elle doit être celle du canon,
 // sinon eyes.js a été généré avant un changement de canon (relancer tools/build-eyes.mjs).
 const canon = JSON.parse(await readFile(join(root, "canon", "emotions.json"), "utf8"));

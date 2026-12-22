@@ -227,7 +227,8 @@ export function versionModules() {
 }
 export function versionPages() {
   versionModules();
-  for (const page of galleryPages()) {
+  // eyes/index.html aussi : ses scripts et sa feuille de style (eyes.js reste généré par build-eyes.mjs).
+  for (const page of [...galleryPages(), join(gallery, "eyes", "index.html")]) {
     let html = readFileSync(page, "utf8");
     html = html.replace(/(src|href|data-robot-next|data-robot-then|data-robot-then-volume|data-robot-volume|data-robot-model)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(?:\?v=[0-9a-f]+)?"/g, (whole, attr, url) => {
       if (url.includes("/vendor/") || url.includes("eyes/")) return whole;
