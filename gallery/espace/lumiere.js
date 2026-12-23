@@ -60,26 +60,45 @@ export function sourcesFixes(cam, { R, WALL, PAD, pitch, hublot = true }) {
 }
 
 /**
+ * Rétroréacteurs : chaque flamme (deux boules, tuyère et pointe, posées dans la pièce) perce la
+ * nuit et rougit le sol sous lui.
+ */
+function lueursFlammes(cam, flammes, taille, pitch) {
+  if (!flammes) return { trous: "", lueurs: "" };
+  let trous = "", lueurs = `<radialGradient id="esp-lueur-feu"><stop offset="0" stop-color="#ff8a00" stop-opacity=".6"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></radialGradient>`;
+  for (const [base, bout] of flammes) {
+    const long = base.c[1] - bout.c[1];
+    const milieu = base.c.map((v, i) => (v + Math.max(i === 1 ? 0 : -Infinity, bout.c[i])) / 2);
+    const sol = [base.c[0], 0, base.c[2]];
+    const pres = Math.max(0, 1 - base.c[1] / (260 * taille));
+    trous += rond(cam, milieu, 30 * taille + long * .7, "url(#esp-trou)", 1) + tache(cam, sol, 130 * taille, pitch, "url(#esp-trou)", .8 * pres);
+    lueurs += tache(cam, sol, 150 * taille, pitch, "url(#esp-lueur-feu)", .8 * pres);
+  }
+  return { trous, lueurs };
+}
+
+/**
  * Sources du robot : { trous, lueurs }. robot : { x, z, y (saut), lacet (cap + tête, degrés),
  * taille, hauteur (haut de l'écran au-dessus du sol, unités de la pièce), antenne ([x, y, z]),
  * ecran (matrix() de la vitre, ou null si elle ne se voit pas), face (0 à 1 : écran tourné vers
  * la caméra), lumiere (type d'écran, lot 6 : { couleur, force, portee }), clavier (lot 7 : null ou
  * { couleur, point : [x, y, z] du milieu du clavier }) }.
  */
-export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran, face, pitch, lumiere = { couleur: CYAN, force: 1, portee: 1 }, clavier = null }) {
+export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran, face, pitch, lumiere = { couleur: CYAN, force: 1, portee: 1 }, clavier = null, flammes = null }) {
   const { couleur, force, portee } = lumiere;
   const a = lacet * Math.PI / 180;
   // Flaque devant lui : l'écran éclaire le sol dans la direction où il regarde.
   const sol = [x + Math.sin(a) * 120 * taille, 0, z + Math.cos(a) * 120 * taille];
   const tete = [x + Math.sin(a) * 40 * taille, hauteur, z + Math.cos(a) * 40 * taille];
   const vitre = ecran ? `<rect width="150" height="112" rx="11" transform="${ecran}" fill="#000"/>` : "";
+  const feu = lueursFlammes(cam, flammes, taille, pitch);
   const trous = tache(cam, sol, 170 * taille * portee, pitch, "url(#esp-trou)", .85 * force)
     + rond(cam, tete, 150 * taille * Math.sqrt(portee), "url(#esp-trou)", (.2 + .6 * face) * force)
     + rond(cam, antenne, 30 * taille, "url(#esp-trou)", .8)
-    + vitre;
+    + vitre + feu.trous;
   // Lueur à la couleur de l'écran (son propre dégradé, réécrit à chaque image).
   const degrade = `<radialGradient id="esp-lueur-ecran"><stop offset="0" stop-color="${couleur}" stop-opacity=".5"/><stop offset=".55" stop-color="${couleur}" stop-opacity=".22"/><stop offset="1" stop-color="${couleur}" stop-opacity="0"/></radialGradient>`;
-  const lueurs = degrade + tache(cam, sol, 160 * taille * portee, pitch, "url(#esp-lueur-ecran)", .8 * force)
+  const lueurs = degrade + feu.lueurs + tache(cam, sol, 160 * taille * portee, pitch, "url(#esp-lueur-ecran)", .8 * force)
     + rond(cam, tete, 130 * taille * Math.sqrt(portee), "url(#esp-lueur-ecran)", (.25 + .35 * face) * force)
     + rond(cam, antenne, 26 * taille, "url(#esp-lueur-magenta)", .9);
   if (!clavier) return { trous, lueurs };

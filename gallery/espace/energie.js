@@ -5,8 +5,8 @@
 // revenant plus tard, elle a un peu baissé (mais jamais sous BAS par l'absence seule).
 
 export const ENERGIE = {
-  /** Perte par seconde (en %) : au repos, en marchant, en courant, pendant une emote. */
-  repos: .05, marche: .25, course: .6, emote: .2,
+  /** Perte par seconde (en %) : au repos, en marchant, en courant, pendant une emote, réacteurs allumés. */
+  repos: .05, marche: .25, course: .6, emote: .2, vol: .35,
   /** Perte d'un saut (en %), gain par seconde sur le socle (en %). */
   saut: 1.5, recharge: 6,
   /** Seuils : basse (il ralentit, le dit), vide. */
@@ -16,10 +16,10 @@ export const ENERGIE = {
   cle: "lemegeton-energie",
 };
 
-/** Nouveau niveau (0 à 100) après dt secondes ; activite : { marche, course, emote, socle } (0 à 1). */
-export function niveauApres(niveau, dt, { marche = 0, course = 0, emote = 0, socle = false } = {}) {
+/** Nouveau niveau (0 à 100) après dt secondes ; activite : { marche, course, emote, vol, socle } (0 à 1). */
+export function niveauApres(niveau, dt, { marche = 0, course = 0, emote = 0, vol = 0, socle = false } = {}) {
   if (socle) return Math.min(100, niveau + ENERGIE.recharge * dt);
-  const perte = ENERGIE.repos + ENERGIE.marche * marche + ENERGIE.course * course * marche + ENERGIE.emote * emote;
+  const perte = ENERGIE.repos + ENERGIE.marche * marche + ENERGIE.course * course * marche + ENERGIE.emote * emote + ENERGIE.vol * vol;
   return Math.max(0, niveau - perte * dt);
 }
 

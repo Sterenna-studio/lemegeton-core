@@ -127,6 +127,41 @@ function roulettes(cx, sorties, angle) {
     return prism(profil, cx - 27, cx + 27, K.dark, { x0: cote(cx - 27), x1: cote(cx + 27) });
   });
 }
+/** Rétroréacteurs : hauteur de la tuyère sous la semelle, rayons en haut et en bas, longueur de flamme. */
+const TUYERE = { haut: 18, r0: 13, r1: 21, z: 9, flamme: 105 };
+/** Une tuyère sous un pied : une cloche à huit pans, et son anneau chaud en bas. */
+function tuyere(cx, sorties) {
+  const bas = -TUYERE.haut * sorties;
+  const cloche = (y0, y1, r0, r1, fill) => {
+    const rond = (r, y) => Array.from({ length: 8 }, (_, i) => [cx + r * Math.cos((i + .5) * Math.PI / 4), y, TUYERE.z + r * Math.sin((i + .5) * Math.PI / 4)]);
+    const a = rond(r0, y0), b = rond(r1, y1);
+    return { kind: "poly", faces: [a, b, ...a.map((p, i) => [p, a[(i + 1) % 8], b[(i + 1) % 8], b[i]])].map((pts, i) => ({ key: `t${i}`, pts, fill, grain: false })) };
+  };
+  const anneau = bas + 4 * sorties;
+  return [cloche(anneau, bas, TUYERE.r1 - 1, TUYERE.r1, K.orange), cloche(1, anneau, TUYERE.r0, TUYERE.r1 - 1, K.metal)];
+}
+/**
+ * Une flamme, à plat dans l'image : trois langues (orange, jaune, cœur clair) de la tuyère à la
+ * pointe. Près du sol, elle s'y écrase : la pointe s'arrête au sol et s'étale.
+ */
+function flamme([base, bout], cam) {
+  let fin = bout.c, reste = 0;
+  if (fin[1] < 0) {
+    const k = base.c[1] / (base.c[1] - fin[1]);
+    fin = base.c.map((v, i) => v + (fin[i] - v) * k);
+    reste = 1 - k;
+  }
+  const a = cam.proj(base.c), b = cam.proj(fin);
+  const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+  const r = base.r * cam.s;
+  const nx = -dy / n * r, ny = dx / n * r;
+  const langue = (large, long, fill, opacite) => {
+    const p = (u, w) => `${f1(a[0] + dx * u * long + nx * w * large)} ${f1(a[1] + dy * u * long + ny * w * large)}`;
+    const bout = .15 + reste * 1.1;
+    return `<path d="M${p(0, .9)}C${p(.35, 1.2)} ${p(.7, .35 + reste)} ${p(1, bout)}Q${p(1.06, 0)} ${p(1, -bout)}C${p(.7, -.35 - reste)} ${p(.35, -1.2)} ${p(0, -.9)}Z" fill="${fill}" opacity="${opacite}"/>`;
+  };
+  return `<g class="lmg3-flamme" filter="url(#lmg3-glow)">${langue(1, 1, "#ff6a00", .8)}${langue(.66, .78, "#ffc400", .9)}${langue(.34, .5, "#eafcff", .95)}</g>`;
+}
 /** Allongement maximal du bras extensible (unités du modèle). */
 export const STRETCH = 110;
 
@@ -241,12 +276,16 @@ function screenFrame(fn) {
  * dans le repère du robot (+y vers le haut, +z devant) ; absent, la tête reste sur le cou.
  * Roulettes (issue #48) : roues (0 à 1) sort les roulettes puis rétracte les jambes, roule est
  * l'angle des roues (radians), penche l'inclinaison du buste (degrés, positif vers l'avant).
+ * Rétroréacteurs (issue #48) : jets (0 à 1) sort les tuyères sous les semelles (il se tient
+ * dessus au sol), poussee (0 à 1) allume les flammes ; en l'air (jump), penche incline aussi les
+ * jambes : tout le robot bascule, et la flamme pousse vers l'arrière.
  * Collisions : un bras posé qui entrerait dans la tête est dégagé (degager) ; pas quand la tête
  * est portée à la main (headLift), où les bras la tiennent.
  */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null, roues = 0, roule = 0, penche = 0 } = {}) {
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null, roues = 0, roule = 0, penche = 0, jets = 0, poussee = 0 } = {}) {
   const { sorties } = tempsRoues(roues);
   if (roues) walk *= 1 - sorties; // sur roulettes, plus de pas
+  if (jets) walk *= 1 - jets; // ni en vol
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
   const step = Math.sin(phase) * walk * (1 + run * .5);
   const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk + Math.abs(Math.sin(phase)) * 4 * walk * run;
@@ -257,13 +296,24 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
   // Transformations des mouvements : absentes (null) au repos, pour garder l'image de la v3
   // au caractère près (une transformation neutre arrondit quand même les nombres).
   const lean = run * walk || penche ? rotX([0, 90 - drop, 0], (run * walk * 7 + penche) * DEG) : null;
-  const lift = jump ? shift([0, jump, 0]) : null;
+  const leve = jump + TUYERE.haut * jets;
+  const lift = leve ? shift([0, leve, 0]) : null;
   const carry = headLift ? shift(headLift) : null;
   const reach = (crouch * 30 + air * 55) * DEG;
   // Accroupi : les jambes se tassent au-dessus de la semelle (hanche à 90, semelle à 8).
   // Sur roulettes, le pied entier monte (sortie) et la jambe se tasse au-dessus de lui.
   const dessus = 8 + 24 * sorties, monte = ROUE.sortie * sorties;
   const squat = roues ? (p) => [p[0], p[1] <= dessus ? p[1] + monte : dessus + monte + (p[1] - dessus) * (90 - drop - dessus - monte) / (90 - dessus), p[2]] : crouch ? (p) => [p[0], p[1] <= 8 ? p[1] : 8 + (p[1] - 8) * (1 - drop / 82), p[2]] : null;
+  // En vol, chaque jambe suit l'inclinaison du corps et balance un peu, à son rythme.
+  const envol = jets * Math.min(1, jump / 30);
+  const balance = (side) => side * step * 22 + (envol ? envol * (penche + (still ? 0 : Math.sin(t * 2.1 + side) * 2.5)) : 0);
+  const jambe = (side) => [rotX([0, 90, 0], balance(side) * DEG), squat, lift];
+  // Flammes : de la tuyère à la pointe, qui vacille.
+  const flammes = jets && poussee > .01 ? [-1, 1].map((side) => {
+    const vacille = still ? 1 : 1 + .1 * Math.sin(t * 47 + side) + .07 * Math.sin(t * 83 + side * 2);
+    const bas = -TUYERE.haut * jets;
+    return [bas, bas - TUYERE.flamme * poussee * vacille].map((y) => ball(jambe(side).reduce((q, fn) => (fn ? fn(q) : q), [side * 40, y, TUYERE.z]), TUYERE.r1));
+  }) : undefined;
   const apply = (part, ...fns) => fns.reduce((acc, fn) => (fn ? transform(acc, fn) : acc), part);
   const slope = [0, -92, 36];
   const body = [
@@ -311,12 +361,15 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
     // Jambes : chacune pivote à la hanche, en opposition avec le bras du même côté.
     legs: [-1, 1].map((side) => [
       ...(roues ? roulettes(side * 40, sorties, roule).map((part) => apply(part, lift)) : []),
-      ...leg(side * 40).map((part) => apply(part, rotX([0, 90, 0], side * step * 22 * DEG), squat, lift)),
+      ...(jets ? tuyere(side * 40, jets).map((part) => apply(part, ...jambe(side))) : []),
+      ...leg(side * 40).map((part) => apply(part, ...jambe(side))),
     ]),
     arms,
     body,
     head,
     antenna,
+    // Une flamme par pied (deux boules : tuyère et pointe) ; absentes, moteurs coupés.
+    flammes,
     // Repère de l'écran, solidaire de la tête : coin haut gauche de la vitre.
     screen: screenFrame((p) => [up, nod, look, neck, lean, lift, carry].reduce((q, fn) => (fn ? fn(q) : q), p)),
   };
@@ -325,8 +378,9 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
 export const CROUCH = 30;
 /** Rayon d'une roulette (unités du modèle). */
 export const RAYON_ROUE = ROUE.rayon;
-/** Hauteur dont le haut du robot descend, accroupi et/ou sur roulettes (jambes rétractées). */
-export function descente(crouch = 0, roues = 0) {
+/** Hauteur dont le haut du robot descend, accroupi et/ou sur roulettes (jambes rétractées) ; négative sur ses tuyères. */
+export function descente(crouch = 0, roues = 0, jets = 0) {
+  if (jets) return descente(crouch, roues) - TUYERE.haut * jets;
   if (!roues) return crouch * CROUCH;
   const { sorties, rentrees } = tempsRoues(roues);
   return crouch * CROUCH * (1 - .8 * rentrees) - ROUE.sortie * sorties + ROUE.course * rentrees;
@@ -345,7 +399,13 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
   const size = pose?.scale ?? 1;
   const draw = (parts) => parts.map((part) => drawPart(part, cam)).join("");
   const bodyDepth = groupDepth(model.body, cam);
-  const legs = [...model.legs].sort((a, b) => groupDepth(a, cam) - groupDepth(b, cam));
+  const legs = model.legs.map((parts, i) => ({ parts, feu: model.flammes?.[i] })).sort((a, b) => groupDepth(a.parts, cam) - groupDepth(b.parts, cam));
+  // Lueur des flammes au sol, sous chaque pied, d'autant plus vive qu'il est bas.
+  const braise = (model.flammes ?? []).map(([base]) => {
+    const [gx, gy] = cam.proj([base.c[0], 0, base.c[2]]);
+    const force = (motion.poussee ?? 0) * Math.max(0, 1 - base.c[1] / (190 * size));
+    return [[62, .22], [34, .4]].map(([r, o]) => `<ellipse cx="${f1(gx)}" cy="${f1(gy)}" rx="${f1(r * cam.s * size)}" ry="${f1(r * cam.s * size * Math.sin(Math.max(2, pitch) * DEG))}" fill="#ff8a00" opacity="${(o * force).toFixed(2)}"/>`).join("");
+  }).join("");
   // Bras en pose (emotes) : levés ou allongés, leurs pièces se trient par profondeur.
   const sortParts = (parts) => (motion.armPoses ? [...parts].sort((a, b) => groupDepth([a], cam) - groupDepth([b], cam)) : parts);
   const arms = model.arms.map((parts) => ({ parts: sortParts(parts), depth: groupDepth(parts, cam) })).sort((a, b) => a.depth - b.depth);
@@ -358,7 +418,7 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
   // En l'air, l'ombre reste au sol, plus petite et plus claire.
   const shrink = motion.jump ? 1 / (1 + motion.jump / 160) : 1;
   const under = `<ellipse class="lmg3-shadow" cx="${f1(ground[0])}" cy="${f1(ground[1])}" rx="${f1(128 * cam.s * size * shrink)}" ry="${f1(shadowRy * cam.s * size * shrink)}" fill="#000" opacity="${motion.jump ? (.4 * shrink).toFixed(2) : ".4"}"/>`
-    + legs.map(draw).join("")
+    + braise + legs.map(({ parts, feu }) => (feu ? flamme(feu, cam) : "") + draw(parts)).join("")
     + arms.filter((item) => !near(item)).map((item) => draw(item.parts)).join("")
     + draw(model.body)
     + arms.filter((item) => near(item) && !overHead(item)).map((item) => draw(item.parts)).join("")

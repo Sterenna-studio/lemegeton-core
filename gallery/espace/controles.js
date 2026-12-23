@@ -19,7 +19,7 @@ const toucheDe = (event) => TOUCHES[event.key.length === 1 ? event.key.toLowerCa
  * - surLumiere() à l'appui sur L (allumer ou éteindre la pièce, lot 5) ;
  * - surEmote(touche) à l'appui sur un chiffre (emotes, lot 8) ;
  * - surEcran() à l'appui sur E (type d'écran suivant, lot 6) ;
- * - surPieds() à l'appui sur P (jambes ou roulettes).
+ * - surPieds() à l'appui sur P (pieds suivants : jambes, roulettes, réacteurs).
  * Espace sur un bouton déclenche un clic au relâcher (qui changerait l'humeur) : on l'empêche.
  * Ctrl + une lettre reste un raccourci du navigateur (Ctrl + W ferme l'onglet, même ici) : pour
  * marcher accroupi, C ou les flèches valent mieux.
