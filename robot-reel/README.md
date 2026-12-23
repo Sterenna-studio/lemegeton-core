@@ -1,8 +1,8 @@
 # Lemegéton, vrai robot : les programmes
 
 **Rien ici n’a tourné sur une vraie carte, et le robot n’a pas été construit.** Les règles communes passent
-leurs essais sur PC, et les deux programmes passent un contrôle de types avec les en-têtes ESP32-S3 ; ils
-n’ont pas été compilés en entier. Avant de brancher la batterie, faire vérifier le câblage et les fusibles
+leurs essais sur PC, et les deux programmes se compilent en entier pour l’ESP32-S3 (PlatformIO, espressif32
+7.0.1, le 2026-12-23) : 23 % de la mémoire programme pour le corps, 21 % pour le visage. Avant de brancher la batterie, faire vérifier le câblage et les fusibles
 par quelqu’un de qualifié.
 
 Présentation et modèle 3D : [sterenna.fr/lemegeton/reel](https://sterenna.fr/lemegeton/reel/).
