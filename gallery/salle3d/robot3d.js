@@ -5,7 +5,7 @@
 // Repère du modèle : x à droite de l'image, y en haut, z vers l'avant ; unités : millimètres.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { borne, foulee, permise, portee } from "./pose.js?v=66039b2a15";
+import { allure, borne, jambes, permise, semelles } from "./pose.js?v=decb8308c6";
 import { fil, imageSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const RAD = Math.PI / 180;
@@ -135,17 +135,11 @@ export async function chargerRobot(url, svgV3) {
       vu.lacet = vers(vu.lacet, but.lacet, k); vu.tangage = vers(vu.tangage, but.tangage, k);
       vu.pli = vers(vu.pli, pli, k); vu.marche = vers(vu.marche, ampleur, 1 - Math.exp(-dt * 10)); vu.doigts = vers(vu.doigts, doigts, k);
       tourner("cou", vu.lacet); tourner("tete", vu.tangage);
-      const jambes = [["d", 0], ["g", Math.PI]].map(([s, d]) => {
-        const f = foulee(phase + d, vu.marche);
-        const j = { hanche: borne(f.hanche + vu.pli * 42 + vol * (s === "d" ? 12 : -8), -30, 45), genou: borne(f.genou + vu.pli * 48 + vol * 26, 0, 50) };
-        j.cheville = borne(vol ? -10 * vol : f.cheville + (j.genou - f.genou) - (j.hanche - f.hanche), -20, 25);
-        tourner(`cuisse_${s}`, j.hanche); tourner(`tibia_${s}`, j.genou); tourner(`pied_${s}`, j.cheville);
-        return portee(j);
-      });
+      const pas = jambes({ phase, ampleur: vu.marche, pli: vu.pli, vol }), torse = allure(phase, vu.marche, vu.pli);
+      ["d", "g"].forEach((s, i) => { tourner(`cuisse_${s}`, pas[i].hanche); tourner(`tibia_${s}`, pas[i].genou); tourner(`pied_${s}`, pas[i].cheville); });
       // La semelle la plus basse touche le sol : le bassin monte et descend avec la foulée.
-      os.torse.position.y = Math.max(...jambes) - 90;
-      const roulis = vu.marche * .1 * Math.sin(phase);
-      os.torse.rotation.set((vu.pli * 7 + vu.marche * .12) * RAD, vu.marche * .16 * Math.cos(phase) * RAD, roulis * RAD);
+      os.torse.position.y = -Math.min(...semelles(pas, torse));
+      os.torse.rotation.set(torse.avant * RAD, torse.lacet * RAD, torse.roulis * RAD);
       ["d", "g"].forEach((s, i) => {
         const b = vu.bras[i], v = but.bras[i];
         for (const c of ["pitch", "roll", "stretch", "coude"]) b[c] = vers(b[c], v[c], k);

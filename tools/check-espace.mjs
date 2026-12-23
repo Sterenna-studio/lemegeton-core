@@ -287,13 +287,33 @@ cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
     tient("cou", q.lacet); tient("tete", q.tangage);
     for (const b of q.bras) { tient("epaule_g", b.pitch); tient("coude_g", b.coude); assert.ok(b.roll >= -6 && b.roll <= 126); if (b.pitch >= 140) assert.ok(b.roll >= 40, "bras levé trop près de la tête"); }
   }
-  for (const ampleur of [0, 10, 20, 30]) for (let a = 0; a < 6.3; a += .1) {
-    const j = POSE.foulee(a, ampleur);
-    tient("cuisse_g", j.hanche); tient("tibia_g", j.genou); tient("pied_g", j.cheville);
-    const h = POSE.portee(j);
-    assert.ok(h > 60 && h < 105, `hauteur du bassin ${h}`);
+  // La marche, avec les vraies semelles du modèle : rien sous le sol, et un pied levé à mi-pas.
+  const doc = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12))), bin = glb.subarray(28 + glb.readUInt32LE(12)), D = Math.PI / 180;
+  const semelle = (nom) => nodes.find((x) => x.name === nom).children.map((c) => nodes[c]).filter((c) => c.mesh != null).flatMap((c) => doc.meshes[c.mesh].primitives.flatMap((p) => {
+    const a = doc.accessors[p.attributes.POSITION], v = doc.bufferViews[a.bufferView], o = (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    assert.ok(a.componentType === 5126 && !c.scale && !c.translation, "semelle : format de maillage inattendu");
+    return Array.from({ length: a.count }, (_, k) => [0, 4, 8].map((d) => bin.readFloatLE(o + k * (v.byteStride ?? 12) + d)));
+  })).filter((p) => p[1] < -28);
+  const pieds = ["pied_d", "pied_g"].map(semelle);
+  assert.ok(pieds.every((p) => p.length > 20), "semelles introuvables");
+  const tx = ([x, y, z], t) => [x, y * Math.cos(t) - z * Math.sin(t), y * Math.sin(t) + z * Math.cos(t)];
+  const ty = ([x, y, z], t) => [x * Math.cos(t) + z * Math.sin(t), y, z * Math.cos(t) - x * Math.sin(t)];
+  const tz = ([x, y, z], t) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t), z];
+  for (const pli of [0, .5, 1]) for (const ampleur of pli === 1 ? [0, 10, 21] : [0, 10, 20, 27, 30]) for (let k = 0; k < 48; k++) {
+    const phase = k * Math.PI / 24, pas = POSE.jambes({ phase, ampleur, pli }), t = POSE.allure(phase, ampleur, pli);
+    for (const j of pas) { tient("cuisse_g", j.hanche); tient("tibia_g", j.genou); tient("pied_g", j.cheville); }
+    const h = -Math.min(...POSE.semelles(pas, t));
+    assert.ok(Math.abs(h) < 12, `le bassin saute de ${h} mm`);
+    const bas = pieds.map((points, i) => Math.min(...points.map((p) => {
+      let q = tx(p, -pas[i].cheville * D);
+      q = tx([q[0], q[1] - 21, q[2]], pas[i].genou * D);
+      q = tx([q[0], q[1] - 35, q[2]], -pas[i].hanche * D);
+      return tx(ty(tz([q[0] + (i ? 40 : -40), q[1] + 90, q[2]], t.roulis * D), t.lacet * D), t.avant * D)[1] + h;
+    })));
+    const ou = `amplitude ${ampleur}, pli ${pli}, phase ${phase.toFixed(2)}`;
+    assert.ok(Math.min(...bas) > -.3 && Math.min(...bas) < .8, `${ou} : semelle à ${Math.min(...bas).toFixed(1)} mm du sol`);
+    if (pli === 0 && ampleur >= 20 && (k === 0 || k === 24)) assert.ok(bas[k ? 1 : 0] - bas[k ? 0 : 1] > 3, `${ou} : le pied qui avance traîne`);
   }
-  assert.equal(POSE.portee({ hanche: 0, genou: 0, cheville: 0 }), 90);
 });
 
 console.log(`État de l'atelier : ${n} cas OK`);

@@ -4,18 +4,54 @@
 const RAD = Math.PI / 180;
 export const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 
-/** Jambe : hanche → genou → cheville → sol, en mm. */
-export const JAMBE = { cuisse: 35, tibia: 21, pied: 34 };
-/** Hauteur de la hanche au-dessus de la semelle, pour une pose de jambe (degrés). */
-export function portee({ hanche, genou, cheville }) {
-  const penche = (hanche - genou + cheville) * RAD;
-  return JAMBE.cuisse * Math.cos(hanche * RAD) + JAMBE.tibia * Math.cos((hanche - genou) * RAD) + JAMBE.pied * Math.cos(penche) + 38 * Math.abs(Math.sin(penche));
-}
+/** Jambe : hanche → genou → cheville → sol, en mm ; la hanche est à 40 mm du milieu. */
+export const JAMBE = { cuisse: 35, tibia: 21, pied: 34, ecart: 40 };
+/** Semelle, autour de la cheville : demi-largeur, talon et pointe (mm, relevés sur le modèle). */
+export const SEMELLE = { cote: 32, talon: -30, pointe: 49.4 };
+const HANCHE = JAMBE.cuisse + JAMBE.tibia + JAMBE.pied;
+
 /** Une jambe à la phase a (radians) d'une foulée d'amplitude ampleur (degrés). */
 export function foulee(a, ampleur) {
-  const hanche = ampleur * Math.sin(a), leve = Math.max(0, Math.cos(a));
-  const genou = borne(leve * ampleur * 1.7, 0, 50);
-  return { hanche, genou, cheville: borne(genou - hanche + leve * 6, -20, 25) };
+  const leve = Math.max(0, Math.cos(a));
+  const hanche = ampleur * (Math.sin(a) + leve * .7);
+  // Le genou ne plie pas plus que la cheville ne peut rattraper (25°) : la pointe reste levée.
+  const genou = borne(leve * ampleur * 1.7, 0, borne(hanche + 22, 0, 50));
+  return { hanche, genou };
+}
+
+/** Inclinaison du torse (degrés) : penché vers l'avant, tourné, appuyé sur le pied qui porte. */
+export const allure = (phase, ampleur, pli = 0) => ({ avant: pli * 7 + ampleur * .12, lacet: ampleur * .16 * Math.cos(phase), roulis: -ampleur * .13 * Math.cos(phase) });
+
+/** Les deux jambes (droite, gauche) : foulée, accroupi (pli) et jambes pendantes (vol). */
+export function jambes({ phase = 0, ampleur = 0, pli = 0, vol = 0 }) {
+  const { avant } = allure(phase, ampleur, pli);
+  return [0, Math.PI].map((d, i) => {
+    const f = foulee(phase + d, ampleur), leve = Math.max(0, Math.cos(phase + d));
+    const hanche = borne(f.hanche + pli * 42 + vol * (i ? -8 : 12), -30, 45);
+    const genou = borne(f.genou + pli * 48 + vol * 26, 0, 50);
+    // La semelle reste à plat malgré le torse penché ; la pointe se lève un peu en avançant.
+    const plat = genou - hanche + avant + leve * Math.min(ampleur, 10) * .3;
+    return { hanche, genou, cheville: borne(vol ? -10 * vol : plat, -20, 25) };
+  });
+}
+
+/**
+ * Point le plus bas de chaque semelle (droite, gauche), en mm, torse à sa hauteur neutre :
+ * il suffit de monter le torse de l'opposé du plus bas pour poser Lemegéton au sol.
+ */
+export function semelles(paire, { avant = 0, lacet = 0, roulis = 0 } = {}) {
+  const [cx, sx, cy, sy, cz, sz] = [avant, lacet, roulis].flatMap((v) => [Math.cos(v * RAD), Math.sin(v * RAD)]);
+  return paire.map(({ hanche, genou, cheville }, i) => {
+    const a = hanche * RAD, b = (hanche - genou) * RAD, c = (hanche - genou + cheville) * RAD;
+    const y0 = HANCHE - JAMBE.cuisse * Math.cos(a) - JAMBE.tibia * Math.cos(b), z0 = JAMBE.cuisse * Math.sin(a) + JAMBE.tibia * Math.sin(b);
+    let bas = Infinity;
+    for (const u of [-SEMELLE.cote, SEMELLE.cote]) for (const w of [SEMELLE.talon, SEMELLE.pointe]) {
+      const x = (i ? 1 : -1) * JAMBE.ecart + u, y = y0 - JAMBE.pied * Math.cos(c) + w * Math.sin(c), z = z0 + JAMBE.pied * Math.sin(c) + w * Math.cos(c);
+      // Rotation du torse, dans l'ordre XYZ de three.js.
+      bas = Math.min(bas, (cx * sz + sx * sy * cz) * x + (cx * cz - sx * sy * sz) * y - sx * cy * z);
+    }
+    return bas;
+  });
 }
 
 /**
