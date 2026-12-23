@@ -228,7 +228,7 @@ peut toucher la tête. Le geste est dans la pièce v2 (touche 8) et le studio.
 
 ## Roulettes (pièce v2, issue #48)
 
-**P** ou « Roulettes » : les roulettes sortent sous les semelles, puis les jambes se rétractent
+« Roulettes » (ou **P**, qui passe aux pieds suivants) : les roulettes sortent sous les semelles, puis les jambes se rétractent
 (et retour). Le choix est gardé avec la pièce (`robot.pieds`, état version 8). Sur roulettes,
 Lemegéton ne marche plus : il prend de l’élan, tourne en roulant, freine à temps pour s’arrêter
 sur le point visé et glisse un peu quand on lâche les touches ; le buste accompagne. Il va 1,6 fois
@@ -237,7 +237,20 @@ temps de changer de tête. Studio : tuile « Roulettes » (P) ; atelier des anim
 roulettes » et « Rouler ».
 
 Réglages dans `catalogues/pieds.js` ; rendu par `roues`, `roule` et `penche` de la v3bis (à 0, le
-robot d’avant, à l’identique). À venir (#48) : rétroréacteurs, patins.
+robot d’avant, à l’identique). À venir (#48) : patins.
+
+## Rétroréacteurs (pièce v2, issue #48)
+
+« Rétroréacteurs » (ou **P**) : une tuyère sort sous chaque semelle, les flammes s’allument et
+Lemegéton décolle en vol bas. Il va presque deux fois plus vite qu’à pied, vire large, se penche
+pour avancer et se redresse pour freiner. **Espace** donne un coup de gaz, **C** le fait voler plus
+bas. Il ne passe pas au-dessus des meubles. Il se pose au bout de 8 secondes sans rien faire, sur le
+socle, et pour prendre ou poser un objet ; devant la garde-robe, il rentre aussi ses tuyères.
+Le vol use la batterie (`ENERGIE.vol`) : à vide, c’est la panne sèche, il retombe et finit à pied ;
+les moteurs repartent à 12 %. La nuit, les flammes éclairent le sol.
+
+Réglages dans `catalogues/pieds.js` (`glisse`, `vol`) ; rendu par `jets` et `poussee` de la v3bis.
+Studio : tuile « Rétroréacteurs » ; atelier des animations : « Décoller et se poser » et « Voler ».
 
 ## Ombres portées (pièce v2)
 

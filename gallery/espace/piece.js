@@ -41,10 +41,10 @@
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=28b4c35ea0";
+import * as robot from "../robots/v3bis.js?v=6e02e1f996";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
-import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=f9f857ef31";
+import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=e88d8b4075";
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
 import { AUTO, CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
 import { auto as clavierAuto, lueur as lueurClavier, toucheDe, touches } from "./claviers.js?v=b171356f2c";
@@ -61,11 +61,11 @@ import { gagner, gagnes, possede } from "./inventaire.js?v=5dffa25880";
 import { LIVRE_18, etatLecture, pagesEnGrand, pagesEnvol, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=09103b2be0";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=7f59ede212";
-import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=8e55e75889";
-import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=4906f38458";
+import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4abb286c15";
+import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=536a6c861c";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
 import { FORCE, LUNE, PLAFONNIER, decoupes, dessiner as dessinerOmbre, eclaireParEcran, eclaireParLune, surfaces, trace as traceOmbre } from "./ombres.js?v=a224e38e95";
-import { piedsDe } from "../catalogues/pieds.js?v=890a10404b";
+import { PIEDS, piedsDe } from "../catalogues/pieds.js?v=a780deb54d";
 import { ancre, codePiece, lireCode } from "./partage.js?v=25633610a2";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=3b41a80b49";
 
@@ -359,6 +359,8 @@ ${styleEnergie()}
   const state = { x: etat.robot.x, z: etat.robot.z, heading: etat.robot.cap, walk: 0, phase: 0, target: null, keys: new Set(), last: 0, visible: true, onPad: false, energie: lireEnergie(),
     run: 0, crouch: 0, crouchToggle: false, squash: 0, elan: 0, y: 0, vy: 0, apesanteur: 0, lev: 0,
     pieds: piedsDe(etat.robot.pieds).id, roues: piedsDe(etat.robot.pieds).roues ? 1 : 0, roule: 0, v: 0, penche: 0,
+    // Rétroréacteurs : tuyères sorties, puissance des flammes, coup de gaz, secondes sans rien faire, panne sèche.
+    jets: piedsDe(etat.robot.pieds).vol ? 1 : 0, poussee: 0, gaz: 0, repos: 0, panne: false,
     regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null,
     nuit: etat.lumiere ? 0 : 1, emote: null, geste: reposEmote() };
   const mood = figure.querySelector("[data-robot-mood]");
@@ -414,6 +416,15 @@ ${styleEnergie()}
   // Saut : seulement depuis le sol ; la hauteur et la gravité donnent JUMP_TIME en l'air.
   const jump = () => {
     if (state.energie <= ENERGIE.vide) { tell("Plus assez d’énergie pour sauter… direction le socle RECHARGE."); return; }
+    if (state.jets >= 1 && piedsDe(state.pieds).vol && !state.apesanteur && !(state.garde && state.garde.phase !== "aller")) {
+      // En vol : un coup de gaz.
+      if (state.gaz > .3) return;
+      state.gaz = 1;
+      state.repos = 0;
+      state.energie = Math.max(0, state.energie - ENERGIE.saut);
+      wake();
+      return;
+    }
     if (state.y > 0 || state.vy > 0 || state.elan > 0 || state.apesanteur) return;
     // Élan : il fléchit d'abord (tick décolle à la fin) ; aussitôt avec le mouvement réduit.
     if (reduced.matches) state.vy = JUMP_SPEED;
@@ -425,13 +436,15 @@ ${styleEnergie()}
     markCrouch();
     wake();
   };
-  // Pieds (issue #48) : jambes ou roulettes ; tick() fait la transformation.
-  const piedsChip = figure.querySelector("[data-espace-pieds]");
-  const marquerPieds = () => piedsChip?.setAttribute("aria-pressed", String(piedsDe(state.pieds).roues));
+  // Pieds (issue #48, catalogues/pieds.js) ; tick() fait la transformation. Un bouton par modèle
+  // (un second appui rend ses jambes) ; P passe au suivant.
+  const piedsChips = [...figure.querySelectorAll("[data-espace-pieds]")];
+  const marquerPieds = () => piedsChips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.espacePieds === state.pieds)));
   marquerPieds();
-  const changerPieds = () => {
-    const p = piedsDe(state.pieds === "roulettes" ? "jambes" : "roulettes");
+  const changerPieds = (id) => {
+    const p = piedsDe(id === state.pieds ? PIEDS[0].id : id);
     state.pieds = p.id;
+    state.repos = 0;
     marquerPieds();
     tell(p.texte);
     state.oubli = false;
@@ -439,7 +452,7 @@ ${styleEnergie()}
     wake();
   };
   // Hauteur dont le haut du corps descend : accroupi et jambes rétractées.
-  const descendu = (accroupi) => robot.descente(accroupi, state.roues);
+  const descendu = (accroupi) => robot.descente(accroupi, state.roues, state.jets);
   // Suivi du regard (lot 2) : actif d'un clic sur le bouton ou de R, coupé au clic suivant ou par
   // Échap ; la curiosité (après l'immobilité) se décide dans tick().
   const regardChip = figure.querySelector("[data-espace-regard]");
@@ -1044,7 +1057,7 @@ ${styleEnergie()}
     surEchap: () => { if (state.suivi === ETATS.actif) setSuivi(ETATS.libre); },
     surLumiere: toggleLumiere,
     surEcran: () => choisirEcran(ECRANS[(ECRANS.indexOf(ecranDe(state.garde?.id ?? ecran.id)) + 1) % ECRANS.length].id),
-    surPieds: changerPieds,
+    surPieds: () => changerPieds(PIEDS[(PIEDS.indexOf(piedsDe(state.pieds)) + 1) % PIEDS.length].id),
     surEmote: (touche) => { const e = EMOTES.find((item) => item.touche === touche); if (e) jouerEmote(e); },
   });
   lumiereChip?.addEventListener("click", () => { toggleLumiere(); button.focus({ preventScroll: true }); });
@@ -1079,9 +1092,9 @@ ${styleEnergie()}
     return best > -Infinity ? at(best) : at(dTete + 600);
   };
   figure.querySelector("[data-espace-sauter]")?.addEventListener("click", () => { jump(); button.focus({ preventScroll: true }); });
-  piedsChip?.addEventListener("click", () => { changerPieds(); button.focus({ preventScroll: true }); });
+  piedsChips.forEach((chip) => chip.addEventListener("click", () => { changerPieds(chip.dataset.espacePieds); button.focus({ preventScroll: true }); }));
   crouchChip?.addEventListener("click", () => { toggleCrouch(); button.focus({ preventScroll: true }); });
-  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, E pour changer de tête (il va à la garde-robe), P pour passer sur roulettes ou sur ses jambes, T pour tourner un objet, 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
+  button.setAttribute("aria-label", "Lemegéton dans son atelier : flèches ou ZQSD pour le déplacer, Maj pour courir, C pour s’accroupir, Espace pour sauter, R pour qu’il suive le pointeur du regard, L pour la lumière, E pour changer de tête (il va à la garde-robe), P pour changer de pieds (jambes, roulettes, rétroréacteurs), T pour tourner un objet, 1 à 7 pour les emotes, clic sur le sol pour l’y envoyer, clic sur lui pour changer son humeur");
 
   for (const chip of figure.querySelectorAll("[data-espace-go]")) {
     chip.addEventListener("click", () => {
@@ -1225,12 +1238,24 @@ ${styleEnergie()}
     let lead = 0; // sans cible, la tête devance les virages
     // Pieds : devant la garde-robe, il se remet sur ses jambes pour être à la hauteur des cases.
     const pieds = piedsDe(state.pieds);
-    const rouesVoulues = pieds.roues && !(state.garde && state.garde.phase !== "aller") ? 1 : 0;
+    const aLaGarde = Boolean(state.garde && state.garde.phase !== "aller");
+    const rouesVoulues = pieds.roues && !aLaGarde ? 1 : 0;
+    if (!pieds.vol) state.panne = false;
+    const jetsVoulus = pieds.vol && !aLaGarde && !state.panne ? 1 : 0;
     const pasRoues = reduced.matches ? 1 : dt / .6;
-    state.roues += Math.max(-pasRoues, Math.min(pasRoues, rouesVoulues - state.roues));
+    state.roues += Math.max(-pasRoues, Math.min(pasRoues, (state.jets > 0 ? 0 : rouesVoulues) - state.roues));
+    // Les tuyères sortent une fois les roulettes rentrées, et ne rentrent qu'une fois posé (sauf panne).
+    if (jetsVoulus || state.y === 0 || state.panne) state.jets += Math.max(-pasRoues, Math.min(pasRoues, (state.roues > 0 ? 0 : jetsVoulus) - state.jets));
+    // Vol bas : dès qu'on le sollicite ; il se pose s'il n'a rien à faire, sur le socle, ou pour saisir un objet.
+    if (dir || state.keys.size || state.gaz > 0 || transport) state.repos = 0;
+    else if (!state.emote) state.repos += dt;
+    const saisit = transport?.phase === "prendre" || transport?.phase === "poser";
+    const vole = Boolean(jetsVoulus) && state.jets >= 1 && !saisit && state.repos < pieds.vol.pose && (Boolean(dir) || state.gaz > 0 || !state.onPad);
+    const enVol = vole || (state.jets >= 1 && state.y > 0 && !state.panne);
     const vAvant = state.v;
-    if (state.roues > .5 && pieds.glisse) {
-      // Sur roulettes : il prend de l'élan, tourne en roulant et glisse un peu avant de s'arrêter.
+    const glisse = state.roues > .5 || state.jets > .5;
+    if (glisse && pieds.glisse) {
+      // Sur roulettes ou en vol : il prend de l'élan, tourne en roulant et glisse un peu avant de s'arrêter.
       const { vitesse, accel, frein, virage } = pieds.glisse;
       let voulue = 0;
       if (dir) {
@@ -1238,6 +1263,7 @@ ${styleEnergie()}
         const gap = ((want - state.heading) % 360 + 540) % 360 - 180;
         lead = Math.max(-40, Math.min(40, gap * .6));
         state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * virage);
+        if (Math.abs(gap) > 20) state.stall = 0; // un demi-tour n'est pas un blocage
         const allure = SPEED * vitesse * (crouching() ? SNEAK : 1 + (RUN - 1) * state.run) * vitesseEnergie(state.energie);
         // Freiner à temps pour s'arrêter sur le point visé, et avant de tourner fort.
         voulue = Math.min(allure, Math.sqrt(2 * frein * .8 * dir.dist), dir.dist * 6) * Math.max(0, Math.cos(gap * Math.PI / 180));
@@ -1272,12 +1298,19 @@ ${styleEnergie()}
         else state.target = null;
       }
     }
-    if (state.roues <= .5) state.v = 0;
-    // Le buste part en arrière au démarrage, en avant au freinage.
-    const elanRoues = dt > 0 && !reduced.matches ? Math.max(-6, Math.min(6, (vAvant - state.v) / dt / 70)) : 0;
+    if (!glisse) state.v = 0;
+    // Sur roulettes, le buste part en arrière au démarrage, en avant au freinage ; en vol, il se
+    // penche dans le sens de la marche et se redresse pour freiner.
+    let elanRoues = 0;
+    if (dt > 0 && !reduced.matches) {
+      if (state.jets > .5) elanRoues = enVol ? Math.max(-9, Math.min(15, 9 * state.v / (SPEED * (pieds.glisse?.vitesse ?? 1)) + (state.v - vAvant) / dt / 45)) : 0;
+      else elanRoues = Math.max(-6, Math.min(6, (vAvant - state.v) / dt / 70));
+    }
     state.penche += (elanRoues - state.penche) * Math.min(1, dt * 7);
     if (Math.abs(state.penche) < .02) state.penche = 0;
     // Point hors d'atteinte (dans un meuble) : on abandonne après un moment sans approcher.
+    // Une nouvelle destination repart de zéro (elle peut être plus loin que la précédente).
+    if (state.target !== state.visait) { state.visait = state.target; state.best = Infinity; state.stall = 0; }
     if (state.target && !state.keys.size) {
       const left = Math.hypot(state.target.x - state.x, state.target.z - state.z);
       if (left < (state.best ?? Infinity) - 1) { state.best = left; state.stall = 0; } else state.stall = (state.stall ?? 0) + dt;
@@ -1295,8 +1328,10 @@ ${styleEnergie()}
       const gap = ((cap - state.heading) % 360 + 540) % 360 - 180;
       state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 240);
       if (Math.abs(gap) < 1) {
-        if (garde.phase === "tourner") Object.assign(garde, { phase: "echange", t0: now });
-        else {
+        if (garde.phase === "tourner") {
+          // Posé et tuyères rentrées d'abord.
+          if (state.jets === 0) Object.assign(garde, { phase: "echange", t0: now });
+        } else {
           state.garde = null;
           tell(`Lemegéton a changé de tête. ${ecran.texte}`);
           enregistrer();
@@ -1353,7 +1388,14 @@ ${styleEnergie()}
     // Énergie : un saut coûte au décollage (voir jump) ; le reste au fil du temps.
     if (state.elan > 0 && state.elan - dt <= 0) state.energie = Math.max(0, state.energie - ENERGIE.saut);
     const avantEnergie = state.energie;
-    state.energie = niveauApres(state.energie, dt, { marche: Math.max(state.walk, Math.min(1, state.v / SPEED) * (pieds.glisse?.energie ?? 0)), course: state.run, emote: state.emote ? 1 : 0, socle: state.onPad });
+    state.energie = niveauApres(state.energie, dt, { marche: Math.max(state.walk, Math.min(1, state.v / SPEED) * (pieds.glisse?.energie ?? 0)), course: state.run, emote: state.emote ? 1 : 0, vol: enVol ? 1 : 0, socle: state.onPad });
+    if (pieds.vol && !state.panne && state.energie <= ENERGIE.vide) {
+      state.panne = true;
+      tell("Panne sèche ! Les rétroréacteurs s’éteignent : il finira à pied, jusqu’au socle.");
+    } else if (state.panne && state.energie >= pieds.vol.relance) {
+      state.panne = false;
+      tell("Assez d’énergie : les rétroréacteurs repartent.");
+    }
     if (avantEnergie > ENERGIE.bas && state.energie <= ENERGIE.bas) tell("Batterie faible : Lemegéton ralentit. Le socle RECHARGE l’attend.");
     if (avantEnergie < 100 && state.energie >= 100 && state.onPad) tell("Batterie pleine ! Lemegéton est prêt.");
     if (now - (state.energieEcrite ?? 0) > 5000) { ecrireEnergie(state.energie); state.energieEcrite = now; }
@@ -1361,7 +1403,7 @@ ${styleEnergie()}
     if (moving) state.oubli = false;
     if (wasMoving && !moving && !dir && !state.oubli) enregistrer();
     wasMoving = moving || Boolean(dir);
-    state.walk += ((moving && state.roues <= .5 ? 1 : 0) - state.walk) * Math.min(1, dt * 8);
+    state.walk += ((moving && !glisse ? 1 : 0) - state.walk) * Math.min(1, dt * 8);
     // Course (Maj, pas accroupi) et accroupi s'installent en douceur.
     const ease = (value, goal, rate) => value + (goal - value) * Math.min(1, dt * rate);
     state.run = ease(state.run, state.keys.has("run") && !crouching() && state.energie > ENERGIE.vide ? 1 : 0, 8);
@@ -1381,14 +1423,33 @@ ${styleEnergie()}
       const voulu = APESANTEUR.hauteur * Math.min(1, depuis / APESANTEUR.monte) + Math.sin(depuis * 1.4) * 10;
       state.y = Math.max(0, state.y + (voulu - state.y) * Math.min(1, dt * 2));
       state.vy = 0;
+    } else if (enVol) {
+      const { hauteur, coup } = pieds.vol ?? { hauteur: 0, coup: 0 };
+      if (vole) {
+        // Comme au bout d'un ressort : il monte, dépasse un peu, puis flotte sur place.
+        const voulu = hauteur * (1 - .6 * state.crouch) + coup * Math.sin(Math.PI / 2 * state.gaz) + (reduced.matches ? 0 : Math.sin(now / 1000 * 2.3) * 4);
+        if (reduced.matches) { state.y = voulu; state.vy = 0; } else {
+          state.vy += ((voulu - state.y) * 26 - state.vy * 7) * dt;
+          state.y = Math.max(0, state.y + state.vy * dt);
+        }
+      } else {
+        // Atterrissage : de plus en plus doucement, puis un petit tassement.
+        state.vy = 0;
+        state.y = reduced.matches ? 0 : Math.max(0, state.y - (14 + 2.2 * state.y) * dt);
+        if (state.y === 0) state.squash = .35;
+      }
     } else if (state.y > 0 || state.vy > 0) {
       state.vy -= GRAVITY * dt;
       state.y += state.vy * dt;
       if (state.y <= 0) { state.y = 0; state.vy = 0; state.squash = 1; }
     }
+    state.gaz = Math.max(0, state.gaz - dt / .6);
+    const puissance = !enVol ? 0 : state.apesanteur ? .15 : !vole ? .35 : Math.max(.3, Math.min(1, .5 + .25 * Math.min(1, state.v / (2 * SPEED)) + .3 * state.gaz + state.vy / 500));
+    state.poussee = ease(state.poussee, puissance, 10);
+    if (state.poussee < .01) state.poussee = 0;
     state.squash = Math.max(0, state.squash - dt * 7);
     // Regard : l'état du suivi, puis la cascade yeux → tête → corps (regard.js).
-    const settled = !dir && !moving && !state.garde && state.y === 0 && state.vy === 0 && !state.elan && state.v === 0 && state.roues === rouesVoulues && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
+    const settled = !dir && !moving && !state.garde && state.y === 0 && state.vy === 0 && !state.elan && state.v === 0 && state.roues === rouesVoulues && state.jets === jetsVoulus && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
     if (!settled || !state.stillSince) state.stillSince = now;
     state.suivi !== ETATS.actif && setSuivi(etatSuivi(state.suivi, { immobile: (now - state.stillSince) / 1000, pointeur: Boolean(state.pointer?.inside) }));
     // Ennui (lot 11) : après LECTURE.attente secondes sans rien faire, il sort son livre « +18 ».
@@ -1457,12 +1518,13 @@ ${styleEnergie()}
       pose: { x: state.x, z: state.z, heading: state.heading, scale: SIZE }, motion: {
         walk: reduced.matches ? 0 : state.walk, phase: state.phase, run: state.run,
         crouch: Math.min(1, Math.max(state.crouch, state.squash * .6) + (gesteActif ? g.crouch : 0)),
-        jump: state.y + (gesteActif ? g.jump : 0), air: Math.min(1, state.y / 40),
+        jump: state.y + (gesteActif ? g.jump : 0), air: Math.min(1, state.y / 40) * (1 - .85 * state.jets),
         headYaw: Math.max(-60, Math.min(60, state.regard.tete.lacet + (gesteActif ? g.headYaw : 0))),
         headPitch: Math.max(-20, Math.min(25, state.regard.tete.tangage + (gesteActif ? g.headPitch : 0))),
         armPoses: gesteActif ? g.armPoses : null,
         headLift: leve ? g.lift : null,
         keys, roues: state.roues, roule: state.roule, penche: state.penche,
+        jets: state.jets, poussee: state.poussee,
       },
     });
     let marker = "";
@@ -1583,6 +1645,7 @@ ${styleEnergie()}
         antenne: [state.x, (426 + state.y + (leve ? g.lift[1] : 0) - descendu(crouchNow)) * SIZE, state.z],
         face: Math.max(0, Math.cos((lacet - CAM.yaw) * Math.PI / 180)),
         lumiere: lumiereDe(ecran),
+        flammes: frameOut.model.flammes,
         clavier: lueurClavier(modeClavier, tAnim) && {
           couleur: lueurClavier(modeClavier, tAnim),
           point: [state.x + Math.sin(lacetCorps) * 40 * SIZE, (150 + state.y - descendu(crouchNow)) * SIZE, state.z + Math.cos(lacetCorps) * 40 * SIZE],
@@ -1622,7 +1685,7 @@ ${styleEnergie()}
       state.cleJauge = cleJauge;
     }
 
-    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0 || state.apesanteur || state.lev > .005 || state.v > 0 || state.penche || state.roues !== rouesVoulues
+    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0 || state.apesanteur || state.lev > .005 || state.v > 0 || state.penche || state.roues !== rouesVoulues || state.jets !== jetsVoulus || state.poussee || state.gaz
       || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || state.garde || transport || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }

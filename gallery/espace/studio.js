@@ -7,11 +7,12 @@
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg ; robot.js
 // garde les yeux qui suivent le pointeur, le clic qui change d'humeur, le true screen et la bouche.
 
-import * as robot from "../robots/v3bis.js?v=28b4c35ea0";
+import * as robot from "../robots/v3bis.js?v=6e02e1f996";
 import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
 import { EMOTES, LECTURE } from "../catalogues/emotes.js?v=09103b2be0";
+import { PIEDS, piedsDe } from "../catalogues/pieds.js?v=a780deb54d";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=7f59ede212";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
@@ -74,7 +75,7 @@ export async function attach({ svg, button, figure, reduced }) {
 
   const state = {
     yaw: 32, pitch: 10, cible: null, auto: false, glisse: null, bouge: 0,
-    emote: null, geste: reposEmote(), saut: null, accroupi: 0, veutAccroupi: false, roues: 0, veutRoues: false,
+    emote: null, geste: reposEmote(), saut: null, accroupi: 0, veutAccroupi: false, pieds: PIEDS[0].id, roues: 0, jets: 0, vol: 0, poussee: 0,
     ecran: ECRANS.find((e) => e.id === ECRAN_DEFAUT), clavier: MODES.find((m) => m.id === CLAVIER_DEFAUT),
     lumiere: true, nuit: 0, last: 0, raf: 0, visible: true,
   };
@@ -189,10 +190,16 @@ export async function attach({ svg, button, figure, reduced }) {
     state.saut = performance.now();
     reveiller();
   }
-  const boutonRoues = tuile(actions, { label: "Roulettes", sous: "P" }, () => rouler());
-  function rouler() {
-    state.veutRoues = !state.veutRoues;
-    boutonRoues.setAttribute("aria-pressed", String(state.veutRoues));
+  // Pieds (catalogues/pieds.js) : une tuile par modèle, un second appui rend ses jambes ; P : le suivant.
+  const tuilesPieds = PIEDS.slice(1).map((p) => {
+    const b = tuile(actions, { label: p.label, sous: "P" }, () => chausser(p.id));
+    b.dataset.pieds = p.id;
+    b.setAttribute("aria-pressed", "false");
+    return b;
+  });
+  function chausser(id) {
+    state.pieds = id === state.pieds ? PIEDS[0].id : id;
+    marquer(tuilesPieds, (b) => b.dataset.pieds === state.pieds);
     reveiller();
   }
   function accroupir(v = !state.veutAccroupi) {
@@ -268,7 +275,7 @@ export async function attach({ svg, button, figure, reduced }) {
     if (state.clavier.type === "simulation") return;
     if (event.key === " ") { sauter(); event.preventDefault(); }
     if (event.key === "c" || event.key === "C") accroupir();
-    if (event.key === "p" || event.key === "P") rouler();
+    if (event.key === "p" || event.key === "P") chausser(PIEDS[(PIEDS.indexOf(piedsDe(state.pieds)) + 1) % PIEDS.length].id);
   });
 
   // --- onglets du panneau ---
@@ -325,7 +332,15 @@ export async function attach({ svg, button, figure, reduced }) {
     const geste = g.armPoses.some((b) => Math.abs(b.pitch) + Math.abs(b.roll) + Math.abs(b.stretch) + Math.abs(b.coude) > .01)
       || Math.abs(g.headYaw) + Math.abs(g.headPitch) + g.crouch + g.jump > .01;
     const pasRoues = reduced.matches ? 1 : dt / .6;
-    state.roues += Math.max(-pasRoues, Math.min(pasRoues, (state.veutRoues ? 1 : 0) - state.roues));
+    state.roues += Math.max(-pasRoues, Math.min(pasRoues, (piedsDe(state.pieds).roues && !state.jets ? 1 : 0) - state.roues));
+    // Rétroréacteurs : les tuyères sortent, il décolle ; il se pose avant de les rentrer.
+    const volant = piedsDe(state.pieds).vol;
+    if (volant || state.vol === 0) state.jets += Math.max(-pasRoues, Math.min(pasRoues, (volant && !state.roues ? 1 : 0) - state.jets));
+    const altitude = volant && state.jets >= 1 ? volant.hauteur : 0;
+    state.vol += (altitude - state.vol) * (reduced.matches ? 1 : Math.min(1, dt * 3));
+    if (!altitude && state.vol < .5) state.vol = 0;
+    state.poussee += ((altitude ? .6 + .3 * (1 - state.vol / altitude) + (state.saut ? .2 : 0) : state.vol > 0 ? .35 : 0) - state.poussee) * (reduced.matches ? 1 : Math.min(1, dt * 10));
+    if (state.poussee < .01) state.poussee = 0;
     state.accroupi += ((state.veutAccroupi ? 1 : 0) - state.accroupi) * doux;
     let saut = 0;
     if (state.saut) {
@@ -335,11 +350,12 @@ export async function attach({ svg, button, figure, reduced }) {
     const tAnim = reduced.matches && state.clavier.type !== "simulation" ? 0 : t;
     const keys = touches(state.clavier, tAnim, frappes);
     const crouch = Math.min(1, state.accroupi + (geste ? g.crouch : 0));
-    const jump = saut + (geste ? g.jump : 0);
+    const jump = saut + (geste ? g.jump : 0) + state.vol + (reduced.matches ? 0 : Math.sin(t * 2.3) * .08 * state.vol);
+    const abaisse = robot.descente(crouch, state.roues, state.jets);
     const image = robot.render({
       yaw: state.yaw, pitch: state.pitch, view: VIEW, t, still: reduced.matches,
       motion: {
-        crouch, roues: state.roues, jump, air: Math.min(1, saut / 40),
+        crouch, roues: state.roues, jets: state.jets, poussee: state.poussee, jump, air: Math.min(1, saut / 40),
         headYaw: geste ? g.headYaw : 0, headPitch: geste ? g.headPitch : 0,
         armPoses: geste ? g.armPoses : null, keys,
       },
@@ -359,8 +375,8 @@ export async function attach({ svg, button, figure, reduced }) {
       const cam = robot.camera(state.yaw, Math.max(2, state.pitch), VIEW);
       const face = Math.max(0, Math.cos(state.yaw * Math.PI / 180));
       const lum = lumiereDe(state.ecran);
-      const [ex, ey] = cam.proj([0, 300 + jump - robot.descente(crouch, state.roues), 40]);
-      const [kx, ky] = cam.proj([0, 150 + jump - robot.descente(crouch, state.roues), 50]);
+      const [ex, ey] = cam.proj([0, 300 + jump - abaisse, 40]);
+      const [kx, ky] = cam.proj([0, 150 + jump - abaisse, 50]);
       const clav = lueurClavier(state.clavier, tAnim);
       const o = (x) => (x * state.nuit).toFixed(3);
       halo.innerHTML = `<defs><radialGradient id="studio-halo-ecran"><stop offset="0" stop-color="${lum.couleur}" stop-opacity=".55"/><stop offset="1" stop-color="${lum.couleur}" stop-opacity="0"/></radialGradient>${clav ? `<radialGradient id="studio-halo-clavier"><stop offset="0" stop-color="${clav}" stop-opacity=".45"/><stop offset="1" stop-color="${clav}" stop-opacity="0"/></radialGradient>` : ""}</defs>`
@@ -375,7 +391,7 @@ export async function attach({ svg, button, figure, reduced }) {
       const montre = Math.min(1, te / .5, (LECTURE.duree - te) / .4);
       if (montre > 0) {
         const cam = robot.camera(state.yaw, state.pitch, VIEW);
-        const haut = jump - robot.descente(crouch, state.roues);
+        const haut = jump - abaisse;
         const parts = piecesLivre(etatLecture(te, LECTURE.duree), LIVRE_18, robot.K)
           .map((part) => transform(part, (p) => [p[0] * montre, p[1] * montre + 190 + haut, p[2] * montre + 122]));
         // Du plus loin au plus proche : la couverture passe devant le bloc de pages, ou l'inverse.
@@ -389,13 +405,13 @@ export async function attach({ svg, button, figure, reduced }) {
     // Effets du geste (cœurs, notes…) au-dessus de la tête.
     if (state.emote) {
       const cam = robot.camera(state.yaw, Math.max(2, state.pitch), VIEW);
-      const sommet = cam.proj([0, 430 + jump - robot.descente(crouch, state.roues), 0]);
+      const sommet = cam.proj([0, 430 + jump - abaisse, 0]);
       effetsCouche.innerHTML = effetsEmote(state.emote.e, (now - state.emote.t0) / 1000, sommet, 4.2);
     } else if (effetsCouche.firstChild) effetsCouche.replaceChildren();
 
     const frappeRecente = [...frappes.lettres.values(), ...frappes.fonction.values()].some((instant) => t - instant < .5);
     const occupe = state.cible !== null || state.glisse || state.auto || state.emote || state.saut || geste
-      || state.roues !== (state.veutRoues ? 1 : 0) || Math.abs(state.accroupi - (state.veutAccroupi ? 1 : 0)) > .005 || (state.nuit > 0 && state.nuit < 1) || frappeRecente
+      || state.roues !== (piedsDe(state.pieds).roues ? 1 : 0) || state.jets !== (volant ? 1 : 0) || state.vol !== altitude || state.poussee || Math.abs(state.accroupi - (state.veutAccroupi ? 1 : 0)) > .005 || (state.nuit > 0 && state.nuit < 1) || frappeRecente
       || ["rvb", "pixel"].includes(state.clavier.type);
     // Sans mouvement réduit, il respire toujours ; avec, on ne redessine que si quelque chose change.
     return !reduced.matches || occupe;

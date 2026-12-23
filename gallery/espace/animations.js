@@ -8,14 +8,14 @@ import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=0
 import { GARDE_ROBE } from "../catalogues/tetes.js?v=c4d3468dbf";
 import { pose as poseEmote } from "./emotes.js?v=7f59ede212";
 import { levee } from "./tetes.js?v=c7f34c1ba1";
-import { brasDansTete } from "../robots/v3bis.js?v=28b4c35ea0";
+import { brasDansTete } from "../robots/v3bis.js?v=6e02e1f996";
 
 /** Familles, dans l'ordre de la page. */
 export const FAMILLES = [
   { id: "gestes", label: "Gestes", texte: "Les emotes, jouées par les chiffres dans la pièce v2." },
   { id: "livre", label: "Le livre « +18 »", texte: "La lecture, et ce qui arrive quand on le surprend." },
   { id: "garde-robe", label: "Garde-robe", texte: "Changer de tête : il la soulève de son cou." },
-  { id: "mouvements", label: "Mouvements", texte: "Se déplacer : marcher, courir, s’accroupir, sauter, rouler." },
+  { id: "mouvements", label: "Mouvements", texte: "Se déplacer : marcher, courir, s’accroupir, sauter, rouler, voler." },
 ];
 
 // Réglages des mouvements, comme dans la pièce v2.
@@ -58,6 +58,19 @@ export const BIBLIOTHEQUE = [
     (t, d) => ({ roues: Math.max(0, Math.min(1, t < d / 2 ? (t - .3) / .6 : (d - .3 - t) / .6)) })),
   mouvement("rouler", "Rouler", 2.4, "Sur roulettes : buste en arrière au départ, en avant au freinage.",
     (t, d) => ({ roues: 1, roule: 6 * Math.PI * doux(t / d), penche: -5 * Math.sin(2 * Math.PI * t / d) })),
+  mouvement("reacteurs", "Décoller et se poser", 5, "P : les tuyères sortent sous les semelles, les flammes s’allument, il monte ; il se pose avant de les rentrer.",
+    (t, d) => {
+      const borne = (k) => Math.max(0, Math.min(1, k));
+      const jets = Math.min(borne((t - .2) / .6), borne((d - .2 - t) / .6));
+      const vol = doux(Math.min(borne((t - .9) / .9), borne((d - .9 - t) / 1.1)));
+      const feu = Math.min(borne((t - .75) / .2), borne((d - .85 - t) / .2));
+      return { jets, jump: 46 * vol, poussee: feu * (t < 1.8 ? .85 : t < d - 2 ? .6 : .4) };
+    }),
+  mouvement("voler", "Voler", 3, "Rétroréacteurs : tout le corps se penche vers l’avant pour avancer, se redresse pour freiner.",
+    (t, d) => {
+      const s = Math.sin(2 * Math.PI * t / d);
+      return { jets: 1, jump: 46 + 5 * Math.sin(4 * Math.PI * t / d), penche: s > 0 ? 14 * s : 8 * s, poussee: .6 + .25 * Math.abs(s) };
+    }),
 ];
 
 export const animation = (id) => BIBLIOTHEQUE.find((a) => a.id === id) ?? BIBLIOTHEQUE[0];
