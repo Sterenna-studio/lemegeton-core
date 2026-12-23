@@ -8,14 +8,14 @@ import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=0
 import { GARDE_ROBE } from "../catalogues/tetes.js?v=c4d3468dbf";
 import { pose as poseEmote } from "./emotes.js?v=7f59ede212";
 import { levee } from "./tetes.js?v=c7f34c1ba1";
-import { brasDansTete } from "../robots/v3bis.js?v=6e02e1f996";
+import { brasDansTete } from "../robots/v3bis.js?v=71c82587d2";
 
 /** Familles, dans l'ordre de la page. */
 export const FAMILLES = [
   { id: "gestes", label: "Gestes", texte: "Les emotes, jouées par les chiffres dans la pièce v2." },
   { id: "livre", label: "Le livre « +18 »", texte: "La lecture, et ce qui arrive quand on le surprend." },
   { id: "garde-robe", label: "Garde-robe", texte: "Changer de tête : il la soulève de son cou." },
-  { id: "mouvements", label: "Mouvements", texte: "Se déplacer : marcher, courir, s’accroupir, sauter, rouler, voler." },
+  { id: "mouvements", label: "Mouvements", texte: "Se déplacer : marcher, courir, s’accroupir, sauter, rouler, patiner, voler." },
 ];
 
 // Réglages des mouvements, comme dans la pièce v2.
@@ -58,6 +58,10 @@ export const BIBLIOTHEQUE = [
     (t, d) => ({ roues: Math.max(0, Math.min(1, t < d / 2 ? (t - .3) / .6 : (d - .3 - t) / .6)) })),
   mouvement("rouler", "Rouler", 2.4, "Sur roulettes : buste en arrière au départ, en avant au freinage.",
     (t, d) => ({ roues: 1, roule: 6 * Math.PI * doux(t / d), penche: -5 * Math.sin(2 * Math.PI * t / d) })),
+  mouvement("patins", "Chausser ses patins", 3.2, "P : un patin à quatre roues sort sous chaque semelle ; il garde ses jambes ; et retour.",
+    (t, d) => ({ patins: Math.max(0, Math.min(1, t < d / 2 ? (t - .3) / .6 : (d - .3 - t) / .6)) })),
+  mouvement("patiner", "Patiner", 2.4, "Sur patins : un pied pousse sur le côté et revient levé, l’autre glisse ; le buste passe de l’un à l’autre.",
+    (t, d) => ({ patins: 1, foulee: 1, crouch: .3, penche: 6, phase: 4 * Math.PI * t / d, roule: 6 * Math.PI * t / d })),
   mouvement("reacteurs", "Décoller et se poser", 5, "P : les tuyères sortent sous les semelles, les flammes s’allument, il monte ; il se pose avant de les rentrer.",
     (t, d) => {
       const borne = (k) => Math.max(0, Math.min(1, k));

@@ -176,7 +176,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
 {
   const { buildModel, descente } = await import(pathToFileURL(join(gallery, "robots", "v3bis.js")).href);
   const { PIEDS } = await import(pathToFileURL(join(gallery, "catalogues", "pieds.js")).href);
-  assert.ok(PIEDS[0].id === "jambes" && PIEDS.every((p) => (p.roues || Boolean(p.vol)) === Boolean(p.glisse)), "catalogues/pieds.js : jambes d'abord, une conduite pour ce qui roule ou vole");
+  assert.ok(PIEDS[0].id === "jambes" && PIEDS.every((p) => (p.roues || Boolean(p.patins) || Boolean(p.vol)) === Boolean(p.glisse)), "catalogues/pieds.js : jambes d'abord, une conduite pour ce qui roule ou vole");
   const m = { walk: 1, phase: 1, crouch: .5 };
   assert.equal(JSON.stringify(buildModel(0, true, { ...m, roues: 0, roule: 2, penche: 0 })), JSON.stringify(buildModel(0, true, m)), "roues à 0 : le robot d'avant, à l'identique");
   for (const roues of [.1, .35, .6, 1]) for (const crouch of [0, 1]) {
@@ -197,6 +197,13 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const { legs: enVol, flammes } = buildModel(0, true, { jets: 1, jump: 46, poussee: 1, penche: 12 });
   assert.ok(Math.min(...enVol.flat().flatMap((part) => part.faces.flatMap((f) => f.pts.map((p) => p[1])))) > 30, "en vol : les pieds quittent le sol");
   assert.ok(flammes.length === 2 && flammes.every(([a, b]) => b.c[1] < a.c[1] && b.c[2] < a.c[2]), "en vol penché : la flamme pousse vers le bas et vers l'arrière");
+  // Patins : à 0 rien ne change ; à toute phase de la foulée, le pied qui porte reste au sol et rien ne passe dessous.
+  assert.equal(JSON.stringify(buildModel(0, true, { ...m, patins: 0, foulee: 1 })), JSON.stringify(buildModel(0, true, m)), "patins à 0 : le robot d'avant, à l'identique");
+  for (const patins of [.1, .5, 1]) for (const crouch of [0, .3, 1]) for (let phase = 0; phase < 6.3; phase += .35) {
+    const bas = buildModel(0, true, { patins, foulee: 1, phase, crouch, penche: 6 }).legs.map((parts) => Math.min(...parts.flatMap((part) => part.faces.flatMap((f) => f.pts.map((p) => p[1])))));
+    assert.ok(Math.abs(Math.min(...bas)) < .5 && Math.max(...bas) < 13, `patins ${patins}, phase ${phase.toFixed(2)} : pieds à ${bas}`);
+  }
+  assert.equal(descente(0, 0, 0, 1), -19);
   for (const page of ["espace/v2/index.html"]) for (const p of PIEDS.slice(1)) assert.ok((await readFile(join(gallery, page), "utf8")).includes(`data-espace-pieds="${p.id}"`), `${page} : bouton ${p.id} manquant`);
 }
 // Atelier des animations : la bibliothèque couvre tous les gestes, chaque animation donne une pose.
@@ -204,7 +211,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const A = await import(pathToFileURL(join(gallery, "espace", "animations.js")).href);
   const { EMOTES } = await import(pathToFileURL(join(gallery, "catalogues", "emotes.js")).href);
   for (const e of EMOTES) assert.ok(A.BIBLIOTHEQUE.some((a) => a.id === e.id), `atelier : geste ${e.id} absent de la bibliothèque`);
-  for (const id of ["lecture", "pages-volees", "gene", "garde-robe", "marche", "course", "accroupi", "saut", "roulettes", "rouler", "reacteurs", "voler"]) assert.ok(A.animation(id).id === id, `atelier : ${id} manquant`);
+  for (const id of ["lecture", "pages-volees", "gene", "garde-robe", "marche", "course", "accroupi", "saut", "roulettes", "rouler", "patins", "patiner", "reacteurs", "voler"]) assert.ok(A.animation(id).id === id, `atelier : ${id} manquant`);
   for (const a of A.BIBLIOTHEQUE) {
     assert.ok(A.FAMILLES.some((f) => f.id === a.famille) && a.duree > 0, `atelier : ${a.id} sans famille ou durée`);
     for (const t of [0, a.duree / 3, a.duree]) assert.equal(typeof A.poseA(a, t), "object", `atelier : ${a.id} sans pose`);

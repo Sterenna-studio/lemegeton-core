@@ -41,10 +41,10 @@
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=6e02e1f996";
+import * as robot from "../robots/v3bis.js?v=71c82587d2";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
-import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=e88d8b4075";
+import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=30b4e13895";
 import { ETATS, direction as directionDe, etatSuivi, regardInitial, suivre } from "./regard.js?v=4891402e5f";
 import { AUTO, CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
 import { auto as clavierAuto, lueur as lueurClavier, toucheDe, touches } from "./claviers.js?v=b171356f2c";
@@ -65,7 +65,7 @@ import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from
 import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=536a6c861c";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
 import { FORCE, LUNE, PLAFONNIER, decoupes, dessiner as dessinerOmbre, eclaireParEcran, eclaireParLune, surfaces, trace as traceOmbre } from "./ombres.js?v=a224e38e95";
-import { PIEDS, piedsDe } from "../catalogues/pieds.js?v=a780deb54d";
+import { PIEDS, piedsDe } from "../catalogues/pieds.js?v=70b074007e";
 import { ancre, codePiece, lireCode } from "./partage.js?v=25633610a2";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=3b41a80b49";
 
@@ -361,6 +361,8 @@ ${styleEnergie()}
     pieds: piedsDe(etat.robot.pieds).id, roues: piedsDe(etat.robot.pieds).roues ? 1 : 0, roule: 0, v: 0, penche: 0,
     // Rétroréacteurs : tuyères sorties, puissance des flammes, coup de gaz, secondes sans rien faire, panne sèche.
     jets: piedsDe(etat.robot.pieds).vol ? 1 : 0, poussee: 0, gaz: 0, repos: 0, panne: false,
+    // Patins : sortis (0 à 1), amplitude de la foulée.
+    patins: piedsDe(etat.robot.pieds).patins ? 1 : 0, foulee: 0,
     regard: regardInitial(), suivi: ETATS.libre, stillSince: 0, pointer: null, yeux: null,
     nuit: etat.lumiere ? 0 : 1, emote: null, geste: reposEmote() };
   const mood = figure.querySelector("[data-robot-mood]");
@@ -452,7 +454,7 @@ ${styleEnergie()}
     wake();
   };
   // Hauteur dont le haut du corps descend : accroupi et jambes rétractées.
-  const descendu = (accroupi) => robot.descente(accroupi, state.roues, state.jets);
+  const descendu = (accroupi) => robot.descente(accroupi, state.roues, state.jets, state.patins);
   // Suivi du regard (lot 2) : actif d'un clic sur le bouton ou de R, coupé au clic suivant ou par
   // Échap ; la curiosité (après l'immobilité) se décide dans tick().
   const regardChip = figure.querySelector("[data-espace-regard]");
@@ -1242,10 +1244,12 @@ ${styleEnergie()}
     const rouesVoulues = pieds.roues && !aLaGarde ? 1 : 0;
     if (!pieds.vol) state.panne = false;
     const jetsVoulus = pieds.vol && !aLaGarde && !state.panne ? 1 : 0;
+    const patinsVoulus = pieds.patins && !aLaGarde ? 1 : 0;
     const pasRoues = reduced.matches ? 1 : dt / .6;
-    state.roues += Math.max(-pasRoues, Math.min(pasRoues, (state.jets > 0 ? 0 : rouesVoulues) - state.roues));
-    // Les tuyères sortent une fois les roulettes rentrées, et ne rentrent qu'une fois posé (sauf panne).
-    if (jetsVoulus || state.y === 0 || state.panne) state.jets += Math.max(-pasRoues, Math.min(pasRoues, (state.roues > 0 ? 0 : jetsVoulus) - state.jets));
+    state.roues += Math.max(-pasRoues, Math.min(pasRoues, (state.jets > 0 || state.patins > 0 ? 0 : rouesVoulues) - state.roues));
+    state.patins += Math.max(-pasRoues, Math.min(pasRoues, (state.roues > 0 || state.jets > 0 ? 0 : patinsVoulus) - state.patins));
+    // Les tuyères sortent une fois les roulettes ou les patins rentrés, et ne rentrent qu'une fois posé (sauf panne).
+    if (jetsVoulus || state.y === 0 || state.panne) state.jets += Math.max(-pasRoues, Math.min(pasRoues, (state.roues > 0 || state.patins > 0 ? 0 : jetsVoulus) - state.jets));
     // Vol bas : dès qu'on le sollicite ; il se pose s'il n'a rien à faire, sur le socle, ou pour saisir un objet.
     if (dir || state.keys.size || state.gaz > 0 || transport) state.repos = 0;
     else if (!state.emote) state.repos += dt;
@@ -1253,9 +1257,10 @@ ${styleEnergie()}
     const vole = Boolean(jetsVoulus) && state.jets >= 1 && !saisit && state.repos < pieds.vol.pose && (Boolean(dir) || state.gaz > 0 || !state.onPad);
     const enVol = vole || (state.jets >= 1 && state.y > 0 && !state.panne);
     const vAvant = state.v;
-    const glisse = state.roues > .5 || state.jets > .5;
+    const glisse = state.roues > .5 || state.jets > .5 || state.patins > .5;
+    let pousse = false; // sur patins : il pousse, ou se laisse glisser
     if (glisse && pieds.glisse) {
-      // Sur roulettes ou en vol : il prend de l'élan, tourne en roulant et glisse un peu avant de s'arrêter.
+      // Sur roulettes, sur patins ou en vol : il prend de l'élan, tourne en roulant et glisse un peu avant de s'arrêter.
       const { vitesse, accel, frein, virage } = pieds.glisse;
       let voulue = 0;
       if (dir) {
@@ -1268,6 +1273,7 @@ ${styleEnergie()}
         // Freiner à temps pour s'arrêter sur le point visé, et avant de tourner fort.
         voulue = Math.min(allure, Math.sqrt(2 * frein * .8 * dir.dist), dir.dist * 6) * Math.max(0, Math.cos(gap * Math.PI / 180));
       }
+      pousse = Boolean(dir) && voulue > 30 && voulue >= state.v * .97;
       state.v += Math.max(-frein * dt, Math.min(accel * dt, voulue - state.v));
       if (state.v > 0) {
         const cap = state.heading * Math.PI / 180, pas = state.v * dt;
@@ -1304,6 +1310,7 @@ ${styleEnergie()}
     let elanRoues = 0;
     if (dt > 0 && !reduced.matches) {
       if (state.jets > .5) elanRoues = enVol ? Math.max(-9, Math.min(15, 9 * state.v / (SPEED * (pieds.glisse?.vitesse ?? 1)) + (state.v - vAvant) / dt / 45)) : 0;
+      else if (state.patins > .5) elanRoues = Math.max(-7, Math.min(9, 6 * state.v / (SPEED * (pieds.glisse?.vitesse ?? 1)) + (state.v - vAvant) / dt / 40)); // penché en avant pour pousser, en arrière pour freiner
       else elanRoues = Math.max(-6, Math.min(6, (vAvant - state.v) / dt / 70));
     }
     state.penche += (elanRoues - state.penche) * Math.min(1, dt * 7);
@@ -1329,8 +1336,8 @@ ${styleEnergie()}
       state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 240);
       if (Math.abs(gap) < 1) {
         if (garde.phase === "tourner") {
-          // Posé et tuyères rentrées d'abord.
-          if (state.jets === 0) Object.assign(garde, { phase: "echange", t0: now });
+          // Posé, tuyères ou patins rentrés d'abord.
+          if (state.jets === 0 && state.patins === 0) Object.assign(garde, { phase: "echange", t0: now });
         } else {
           state.garde = null;
           tell(`Lemegéton a changé de tête. ${ecran.texte}`);
@@ -1407,7 +1414,11 @@ ${styleEnergie()}
     // Course (Maj, pas accroupi) et accroupi s'installent en douceur.
     const ease = (value, goal, rate) => value + (goal - value) * Math.min(1, dt * rate);
     state.run = ease(state.run, state.keys.has("run") && !crouching() && state.energie > ENERGIE.vide ? 1 : 0, 8);
-    state.crouch = ease(state.crouch, crouching() ? 1 : 0, 12);
+    // Foulée du patineur : ample tant qu'il pousse, puis il glisse sur ses deux pieds, genoux souples.
+    state.foulee = ease(state.foulee, state.patins > .5 && pousse && state.y === 0 ? 1 - .4 * state.crouch : 0, 5);
+    if (state.foulee < .005) state.foulee = 0;
+    state.crouch = ease(state.crouch, crouching() ? 1 : .3 * state.foulee, 12);
+    state.phase += dt * 5.2 * state.foulee * (1 + .35 * state.run);
     state.phase += dt * 11 * state.walk * (1 + .4 * state.run) * (1 - .25 * state.crouch);
     // Saut : vitesse verticale, gravité, et un tassement à l'atterrissage.
     if (state.elan > 0) {
@@ -1449,7 +1460,7 @@ ${styleEnergie()}
     if (state.poussee < .01) state.poussee = 0;
     state.squash = Math.max(0, state.squash - dt * 7);
     // Regard : l'état du suivi, puis la cascade yeux → tête → corps (regard.js).
-    const settled = !dir && !moving && !state.garde && state.y === 0 && state.vy === 0 && !state.elan && state.v === 0 && state.roues === rouesVoulues && state.jets === jetsVoulus && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
+    const settled = !dir && !moving && !state.garde && state.y === 0 && state.vy === 0 && !state.elan && state.v === 0 && state.roues === rouesVoulues && state.jets === jetsVoulus && state.patins === patinsVoulus && Math.abs(state.crouch - (crouching() ? 1 : 0)) < .01;
     if (!settled || !state.stillSince) state.stillSince = now;
     state.suivi !== ETATS.actif && setSuivi(etatSuivi(state.suivi, { immobile: (now - state.stillSince) / 1000, pointeur: Boolean(state.pointer?.inside) }));
     // Ennui (lot 11) : après LECTURE.attente secondes sans rien faire, il sort son livre « +18 ».
@@ -1524,7 +1535,7 @@ ${styleEnergie()}
         armPoses: gesteActif ? g.armPoses : null,
         headLift: leve ? g.lift : null,
         keys, roues: state.roues, roule: state.roule, penche: state.penche,
-        jets: state.jets, poussee: state.poussee,
+        jets: state.jets, poussee: state.poussee, patins: state.patins, foulee: reduced.matches ? 0 : state.foulee,
       },
     });
     let marker = "";
@@ -1685,7 +1696,7 @@ ${styleEnergie()}
       state.cleJauge = cleJauge;
     }
 
-    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0 || state.apesanteur || state.lev > .005 || state.v > 0 || state.penche || state.roues !== rouesVoulues || state.jets !== jetsVoulus || state.poussee || state.gaz
+    const busy = state.keys.size || state.target || state.walk > .01 || state.y > 0 || state.vy > 0 || state.elan > 0 || state.squash > 0 || state.apesanteur || state.lev > .005 || state.v > 0 || state.penche || state.roues !== rouesVoulues || state.jets !== jetsVoulus || state.patins !== patinsVoulus || state.foulee || state.poussee || state.gaz
       || Math.abs(state.crouch - (crouching() ? 1 : 0)) > .01 || state.run > .01 || turning || state.nuit !== nuitAvant || state.emote || state.garde || transport || gesteActif || frappeRecente || (clavier.auto && !reduced.matches);
     if (state.visible && (busy || !reduced.matches)) wake(); // (déjà demandé si l'état du suivi a changé)
   }
