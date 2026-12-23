@@ -1,0 +1,14 @@
+partdown 2
+// The button he presses himself. Origin: on the face of the head.
+part "Red button" {
+  material "ABS"
+  color "#e53935"
+  made by injection_mold
+  or made by print, material "PLA"
+  sketch cap_view on xz(-2) { cap = rect(16, 13, corner: 3) }
+  cap = extrude(cap_view, 7, draft: 4 deg)
+  sketch led_view on cap.front { led = circle(d: 5) }
+  led = extrude(led_view, 0.6)
+  color led "#ffb3b0"
+  frame slide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

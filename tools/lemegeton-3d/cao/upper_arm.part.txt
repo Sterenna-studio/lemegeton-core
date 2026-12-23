@@ -1,0 +1,25 @@
+partdown 2
+// Origin: the shoulder pivot, arm hanging down.
+part "Upper arm" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by cnc_router
+  or made by print, material "PLA"
+  param elbow: length = 43 in 40..50 "Shoulder to elbow"
+
+  // The lower front corner is cut back to let the elbow fold.
+  sketch side_view on yz { arm = polygon([[-12, -5], [12, -5], [12, -elbow + 6], [4, -elbow + 6], [-3, -elbow + 11.5], [-12, -elbow + 19]], corner: [2, 2, 2, 1, 1, 1.5]) }
+  arm = extrude(side_view, 25, both: true)
+  soft_sides = fillet(edges(arm.start + arm.end, arm.sides), 1.5)
+  // Cup round the ball.
+  sketch cup_view on xz { half = path([0, -20.5], arc([0, 20.5], through: [20.5, 0]), line([0, -20.5])) }
+  cup = cut(cup_view, axis: y)
+  color cup "#3b3936"
+  // Room for the elbow barrel.
+  sketch elbow_view on yz { room = circle(r: 8.6, center: [0, -elbow]) }
+  elbow_room = cut(elbow_view)
+
+  frame roll_l = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame roll_r = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame elbow_pin = place(origin: [0, 0, -elbow], z: [-1, 0, 0], x: [0, 1, 0])
+}

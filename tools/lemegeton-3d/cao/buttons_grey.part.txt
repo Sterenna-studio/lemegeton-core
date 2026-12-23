@@ -1,0 +1,11 @@
+partdown 2
+// Four buttons beside the screen, in the head's axes.
+part "Side buttons" {
+  material "ABS"
+  color "#77736b"
+  made by injection_mold
+  or made by print, material "PLA"
+  sketch buttons_view on xz(70) { buttons = repeat(rect(16, 13, corner: 3), at: row(from: [85, 133.5], to: [85, 76.5], count: 4)) }
+  buttons = extrude(buttons_view, 3.6, draft: 6 deg)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

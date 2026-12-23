@@ -1,0 +1,18 @@
+partdown 2
+// Raises the arm forward. Origin: the shoulder pivot.
+part "Shoulder ball" {
+  material "6061-T6"
+  color "#5a5752"
+  made by turn
+  or made by print, material "PLA"
+  sketch ball_view on xz { half = path([0, -20], arc([0, 20], through: [20, 0]), line([0, -20])) }
+  ball = revolve(ball_view, axis: y)
+  // Groove for the orange band.
+  sketch line_view on yz { ring = circle(r: 25) - circle(r: 18.4) }
+  groove = cut(line_view, depth: 2.4, both: true)
+  frame pitch = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  // Outward is positive on both sides.
+  frame roll_l = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame roll_r = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

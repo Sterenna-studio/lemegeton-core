@@ -1,0 +1,11 @@
+partdown 2
+// Orange marker lamps, in the torso's axes.
+part "Chin lamps" {
+  material "ABS"
+  color "#ff8a00"
+  made by injection_mold
+  or made by print, material "PLA"
+  sketch lamps_view on xz(54) { lamps = rect(9, 6, center: [-66, 95], corner: 1.5) + rect(9, 6, center: [66, 95], corner: 1.5) }
+  lamps = extrude(lamps_view, 1.4)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

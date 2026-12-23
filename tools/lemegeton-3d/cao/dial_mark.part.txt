@@ -1,0 +1,12 @@
+partdown 2
+// In the head's axes.
+part "Dial mark" {
+  material "ABS"
+  color "#ff8a00"
+  made by injection_mold
+  or made by print, material "PLA"
+  param half_width: length = 100 in 90..110 "Half width"
+  sketch mark_view on yz(half_width + 6) { mark = rect(2.4, 9, center: [-26, 83], corner: 1) }
+  mark = extrude(mark_view, 0.6)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

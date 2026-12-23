@@ -1,0 +1,19 @@
+partdown 2
+// Dial, antenna foot and the dark behind the slots, in the head's axes.
+part "Head trim" {
+  material "ABS"
+  color "#4a4844"
+  made by injection_mold
+  or made by print, material "PLA"
+  param half_width: length = 100 in 90..110 "Half width"
+  sketch dial_view on yz(half_width) { dial = circle(d: 26, center: [-26, 78]) }
+  dial = extrude(dial_view, 6, draft: 5 deg)
+  sketch mount_view on xy(170) { mount = rect(36, 28, center: [0, 2], corner: 4) }
+  mount = extrude(mount_view, 7)
+  sketch vents_view on yz(half_width - 5) { vents = repeat(slot(from: [53, 0], to: [79, 0], width: 4.5), at: row(from: [0, 128], to: [0, 47], count: 10)) }
+  vent_backs = extrude(vents_view, 1.5)
+  vent_backs_left = mirror(vent_backs, across: yz)
+  sketch louvre_view on xz(-93.5) { louvres = repeat(slot(from: [-48, 0], to: [48, 0], width: 5.6), at: row(from: [0, 124.5], to: [0, 67.5], count: 6)) }
+  louvre_backs = extrude(louvre_view, 1.5, down: true)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

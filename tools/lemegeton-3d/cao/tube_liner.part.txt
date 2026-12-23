@@ -1,0 +1,15 @@
+partdown 2
+// Dark funnel between the frame and the glass, in the head's axes.
+part "Tube liner" {
+  material "ABS"
+  color "#3a403c"
+  made by injection_mold
+  or made by print, material "PLA"
+  let sx = -12
+  let sz = 88
+  sketch outer_view on xz(59.4) { ring = rect(154, 118, center: [sx, sz], corner: 12) }
+  liner = extrude(outer_view, 10.6)
+  sketch mouth_view on xz(70) { mouth = rect(150, 114, center: [sx, sz], corner: 11) }
+  funnel = cut(mouth_view, depth: 10, draft: 16 deg)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

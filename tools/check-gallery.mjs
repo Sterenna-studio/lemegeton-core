@@ -50,9 +50,9 @@ const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
-for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html"]) {
+for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html", "espace/3d/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
-  const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume|data-robot-model)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
+  const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume|data-robot-model|data-svg)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
   for (const [, url, query] of refs) {
     const source = (await readFile(join(gallery, dirname(page), url), "utf8")).replace(/\r\n/g, "\n");
@@ -105,10 +105,10 @@ assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes(
   assert.ok(/<nav class="vignettes"[^>]*data-vignettes hidden>/.test(page) && page.includes("data-galerie") && /src="\.\/galerie\.js\?v=[0-9a-f]{10}"/.test(page), "svg/index.html : galerie incomplète");
 }
 // Espaces : chaque page d'espace mène aux deux autres ; le studio a ses onglets et ses zones.
-for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.html", "../v2/"], ["espace/studio/index.html", "../studio/"], ["espace/atelier/index.html", "../atelier/"]]) {
+for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.html", "../v2/"], ["espace/studio/index.html", "../studio/"], ["espace/atelier/index.html", "../atelier/"], ["espace/3d/index.html", "../3d/"]]) {
   const html = await readFile(join(gallery, page), "utf8");
   const liens = [...html.matchAll(/<a class="espaces__lien" href="([^"]+)"( aria-current="page")?/g)];
-  assert.equal(liens.length, 4, `${page} : 4 espaces attendus`);
+  assert.equal(liens.length, 5, `${page} : 5 espaces attendus`);
   assert.equal(liens.filter((l) => l[2]).map((l) => l[1]).join(), courant, `${page} : espace courant`);
 }
 {
@@ -118,6 +118,17 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   assert.equal((studio.match(/role="tab"/g) || []).length, 5, "studio : 5 onglets attendus");
   const m = await readFile(join(gallery, "espace", "studio.js"), "utf8");
   for (const name of ["export async function attach", "jouerEmote", "choisirEcran", "lumiere", "../robots/v3bis.js?v="]) assert.ok(m.includes(name), `studio.js : ${name} manquant`);
+}
+// Salle en vraie 3D : three.js servi par le site, syntaxe des modules, GLB articulé léger.
+{
+  const page = await readFile(join(gallery, "espace", "3d", "index.html"), "utf8");
+  const carte = JSON.parse(page.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+  assert.ok(Object.values(carte).every((u) => u.startsWith("../../vendor/three/")), "espace/3d : three.js doit venir du site");
+  for (const zone of ["lieux", "gestes", "humeurs", "ecrans", "decor", "ambiance"]) assert.ok(page.includes(`data-salle="${zone}"`), `espace/3d : zone ${zone} manquante`);
+  for (const f of ["three.module.min.js", "three.core.min.js", "LICENSE.txt", "controls/OrbitControls.js", "loaders/GLTFLoader.js", "geometries/RoundedBoxGeometry.js", "utils/BufferGeometryUtils.js", "utils/SkeletonUtils.js"]) assert.ok((await stat(join(gallery, "vendor", "three", f))).size > 500, `vendor/three : ${f} manquant`);
+  const { execFileSync } = await import("node:child_process");
+  for (const f of await readdir(join(gallery, "salle3d"))) execFileSync(process.execPath, ["--check", join(gallery, "salle3d", f)]);
+  assert.ok((await stat(join(gallery, "modeles", "lemegeton-rig.glb"))).size < 900_000, "lemegeton-rig.glb : trop lourd pour la page");
 }
 // Hublot (pièce v2) : la vue sur l'espace est dans une couche qui n'est pas réécrite à chaque image.
 {
@@ -300,7 +311,7 @@ for (const [file, frozen] of [["lemegeton-v3.js", "b1f2418f68"], ["lemegeton-v3.
   assert.equal(await fingerprint(file), frozen, `${file} est figé (v3 et pièce v1) : faire évoluer robots/v3bis.js ou espace/piece.js à la place`);
 }
 // Imports entre modules : chacun porte l'empreinte du module visé (versionModules, tools/lemegeton/common.mjs).
-const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/trajet.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js", "espace/energie.js", "espace/animations.js", "espace/atelier.js", "espace/ombres.js", "catalogues/pieds.js"];
+const modules = ["moteur/geometrie.js", "moteur/rendu.js", "robots/v3bis.js", "lemegeton-v4.js", "lemegeton-v5.js", "espace/studio.js", "espace/trajet.js", "espace/hublot.js", "espace/piece.js", "espace/controles.js", "espace/etat.js", "espace/regard.js", "espace/lumiere.js", "espace/emotes.js", "catalogues/emotes.js", "espace/ecrans.js", "catalogues/ecrans.js", "espace/claviers.js", "catalogues/claviers.js", "espace/decors.js", "catalogues/decors.js", "espace/graine.js", "espace/partage.js", "espace/tetes.js", "catalogues/tetes.js", "espace/objets.js", "catalogues/objets.js", "espace/inventaire.js", "espace/livre.js", "espace/livre-volume.js", "espace/energie.js", "espace/animations.js", "espace/atelier.js", "espace/ombres.js", "catalogues/pieds.js", "salle3d/monde.js", "salle3d/plan.js", "salle3d/pose.js", "salle3d/robot3d.js", "salle3d/salle.js", "salle3d/pont.js", "salle3d/textures.js"];
 for (const file of modules) {
   const source = await readFile(join(gallery, file), "utf8");
   for (const [, url, query] of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"'?#]+?\.js)(\?v=[0-9a-f]+)?["']/g)) {

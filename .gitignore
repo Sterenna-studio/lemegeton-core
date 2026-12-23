@@ -55,6 +55,16 @@
 !/gallery/espace/studio/*.html
 !/gallery/espace/atelier/
 !/gallery/espace/atelier/*.html
+!/gallery/espace/3d/
+!/gallery/espace/3d/*.html
+!/gallery/salle3d/
+!/gallery/salle3d/*.js
+!/gallery/vendor/
+!/gallery/vendor/three/
+!/gallery/vendor/three/**/*.js
+!/gallery/vendor/three/**/*.txt
+!/tools/lemegeton-3d/
+!/tools/lemegeton-3d/*.mjs
 !/gallery/moteur/
 !/gallery/moteur/*.js
 !/gallery/robots/

@@ -196,6 +196,27 @@ comme une maison de poupée ; le sol s’étend sous eux. Les nouveaux murs port
 la consigne du « PONT ??? ». Le hublot et l’écoutille ont un cadre de métal en saillie (14 d’épaisseur), la vitre et la porte restent en retrait dans le plan du mur. La marche au clavier, le clic au sol, le regard et la nuit suivent
 la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n’est pas enregistrée.
 
+## La salle en vraie 3D (espace/3d/)
+
+La pièce refaite en volumes éclairés en temps réel (WebGL, three.js servi par le site dans
+`vendor/three/`, licence MIT), et une nouvelle scène derrière la porte : le **pont d’observation**
+(verrière, planète à anneaux, télescope, table holographique, banc). Les pièces v1 et v2, le studio et
+l’atelier des animations ne changent pas.
+
+- **Mêmes données que la v2** : décors, objets, écrans, gestes et trajets viennent de `catalogues/`
+  et de `espace/`. La page lit la pièce enregistrée par la v2 et **n’y écrit rien** : un décor choisi
+  ici ne vaut que pour la visite. Un nouvel objet du catalogue y apparaît seul (pavés à motifs) ;
+  étagère, lampadaire, pouf, tabouret et plante ont un volume à eux (`VOLUMES`, `salle3d/salle.js`).
+- **`modeles/lemegeton-rig.glb`** : Lemegéton articulé, 29 os (un nœud par articulation, l’axe et les
+  butées dans ses `extras`), deux animations d’exemple. Construit par
+  `node tools/lemegeton-3d/build-rig.mjs <dossier des STL>` ; les STL du modèle CAO restent hors du dépôt.
+- **`salle3d/`** : `plan.js` (mesures, meubles fixes, endroits) et `pose.js` (foulée, butées) sans
+  navigateur, vérifiés par `tools/check-espace.mjs` ; `robot3d.js` (visage sur la vitre, pose),
+  `salle.js`, `pont.js` (et le ciel), `textures.js`, `monde.js` (lumières, commandes, boucle).
+- **Butées** : `permise()` ramène chaque geste à ce que le modèle peut faire sans que ses bras
+  traversent sa tête ; appuyer sur son bouton a donc son propre chemin (`BOUTON`, `monde.js`).
+- La finesse de l’image baisse seule si l’appareil ne suit pas ; hors de l’écran, tout s’arrête.
+
 ## L’atelier des animations (espace/atelier/)
 
 Une page pour tester, comparer et montrer les animations de la version en volume.

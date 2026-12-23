@@ -1,0 +1,18 @@
+partdown 2
+// Curved tube glass, its own body so the site can put a live picture on it.
+part "Screen glass" {
+  material "Glass" (density: 0.0025 g/mm3)
+  color "#17302f"
+  made by mold
+
+  // Origin: middle of the glass, against the head. Front toward +z here.
+  sketch glass_plan on xy { glass = rect(143, 107, corner: 9) }
+  glass = extrude(glass_plan, 14)
+  // Bulge of a tube, 420 radius.
+  sketch bulge_view on xz { cap = path([0, -20], line([130, -20]), line([130, -10.67]), arc([0, 10], radius: 420, way: ccw)) }
+  bulge = cut(bulge_view, axis: y, outside: true)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame eye_l = place(origin: [33, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame eye_r = place(origin: [-33, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

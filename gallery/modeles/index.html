@@ -8,9 +8,9 @@
   <link rel="canonical" href="https://sterenna.fr/lemegeton/modeles/">
   <link rel="icon" type="image/webp" href="../assets/icon.webp?v=9be2aa3">
   <title>Lemegéton — modèles 3D | Sterenna</title>
-  <link rel="stylesheet" href="../styles.css?v=58273bcaf6">
+  <link rel="stylesheet" href="../styles.css?v=c6ac0d0f74">
   <script type="module" src="./vendor/model-viewer.min.js"></script>
-  <script src="./modeles.js?v=aaba1e9eaf" defer></script>
+  <script src="./modeles.js?v=7d0ebd7d29" defer></script>
 </head>
 <body id="top">
   <header class="topbar">
@@ -29,9 +29,21 @@
     <section class="page-head" aria-labelledby="page-title">
       <p class="eyebrow"><span class="signal-dot signal-dot-cyan"></span> DANS L’ATELIER · MODÈLES EN ÉTUDE</p>
       <h1 id="page-title">Les modèles,<br><em>en volume.</em></h1>
-      <p>Chaque modèle se tourne à la souris ou au doigt, et se zoome. Ce sont des copies allégées pour le Web (maillage simplifié, textures réduites) : les sources, les rigs et les scènes Blender restent à l’atelier. Rien ici n’est définitif. Chaque modèle ne se charge (3 à 4 Mo) qu’à la demande.</p>
+      <p>Chaque modèle se tourne à la souris ou au doigt, et se zoome. Ce sont des copies allégées pour le Web (maillage simplifié, textures réduites) : les sources, les rigs et les scènes Blender restent à l’atelier. Rien ici n’est définitif. Les deux plus lourds (3 à 4 Mo) ne se chargent qu’à la demande.</p>
     </section>
     <section class="page-grid" aria-label="Modèles 3D">
+      <figure class="page-card">
+        <div class="page-card__stage">
+          <model-viewer id="mv-rig" src="./lemegeton-rig.glb" alt="Lemegéton articulé : modèle 3D animé à faire tourner" camera-controls autoplay animation-name="salut" camera-orbit="-28deg 78deg auto" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy"></model-viewer>
+        </div>
+        <figcaption>
+          <span class="page-card__tag">Modèle articulé</span>
+          <h2>Celui qui bouge</h2>
+          <p>Lemegéton redessiné pièce par pièce, avec un os par articulation : cou, épaules, coudes, bras extensibles, doigts, hanches, genoux, chevilles et antenne. C’est lui qui vit dans <a href="../espace/3d/">la salle en 3D</a>.</p>
+          <div class="page-card__row"><button class="robot-chip" type="button" data-anime="salut" aria-pressed="true">Saluer</button><button class="robot-chip" type="button" data-anime="marche" aria-pressed="false">Marcher</button></div>
+          <p class="page-card__meta">22 000 triangles · 29 os · 0,6 Mo</p>
+        </figcaption>
+      </figure>
       <figure class="page-card">
         <div class="page-card__stage">
           <model-viewer id="mv-texture" src="./texture.glb" poster="../assets/model-textured.webp" alt="Le modèle texturé : modèle 3D de Lemegéton à faire tourner" camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy" reveal="manual">

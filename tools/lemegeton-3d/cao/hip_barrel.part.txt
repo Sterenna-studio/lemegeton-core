@@ -1,0 +1,12 @@
+partdown 2
+// In the thigh's axes.
+part "Hip barrel" {
+  material "6061-T6"
+  color "#5a5752"
+  made by turn
+  or made by print, material "PLA"
+  sketch barrel_view on yz { barrel = circle(d: 30) }
+  barrel = extrude(barrel_view, 42, both: true)
+  soft_ends = fillet(edges(barrel.start + barrel.end, barrel.sides), 2)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

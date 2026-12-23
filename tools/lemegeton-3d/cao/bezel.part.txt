@@ -1,0 +1,16 @@
+partdown 2
+// Metal frame of the screen and the face screws, in the head's axes.
+part "Bezel" {
+  material "6061-T6"
+  color "#72756f"
+  made by machine
+  or made by print, material "PLA"
+  let sx = -12
+  let sz = 88
+  sketch bezel_view on xz(70) { bezel = rect(166, 130, center: [sx, sz], corner: 17) - rect(150, 114, center: [sx, sz], corner: 11) }
+  bezel = extrude(bezel_view, 4)
+  bezel_edge = fillet(edges(bezel.front, bezel.side(bezel_view.bezel)), 2)
+  sketch screws_view on xz(70) { screws = repeat(circle(d: 6), at: [[-89, 161], [89, 161], [-89, 9], [89, 9]]) }
+  screws = extrude(screws_view, 1.4)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
