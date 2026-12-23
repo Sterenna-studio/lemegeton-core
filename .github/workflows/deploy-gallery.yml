@@ -78,6 +78,7 @@ jobs:
           curl -fsS "https://sterenna.fr/lemegeton/espace/animations.js?deploy=${{ github.sha }}" | grep -q 'export const BIBLIOTHEQUE'
           curl -fsS "https://sterenna.fr/lemegeton/catalogues/pieds.js?deploy=${{ github.sha }}" | grep -q 'export const PIEDS'
           curl -fsS "https://sterenna.fr/lemegeton/espace/ombres.js?deploy=${{ github.sha }}" | grep -q 'export const PLAFONNIER'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/trajet.js?deploy=${{ github.sha }}" | grep -q 'export function trajet'
           curl -fsS "https://sterenna.fr/lemegeton/espace/hublot.js?deploy=${{ github.sha }}" | grep -q 'esp-planete-a'
           curl -fsS "https://sterenna.fr/lemegeton/espace/?deploy=${{ github.sha }}" | grep -q 'href="./studio/"'
           curl -fsS "https://sterenna.fr/lemegeton/?deploy=${{ github.sha }}" | grep -q 'data-robot-then='
