@@ -1,0 +1,319 @@
+// Tests de l'état de la pièce v2, sous Node (FEUILLE_DE_ROUTE_GALERIE.md, §2.7) : aller-retour
+// d'une sauvegarde, migration de chaque version, décodage des deux codes de partage, même graine =
+// même pièce, pièce mise de côté.
+//
+//   node tools/check-espace.mjs
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const gallery = join(dirname(dirname(fileURLToPath(import.meta.url))), "gallery");
+const charger = (chemin) => import(pathToFileURL(join(gallery, ...chemin.split("/"))).href);
+const ETAT = await charger("espace/etat.js");
+const PARTAGE = await charger("espace/partage.js");
+const GRAINE = await charger("espace/graine.js");
+const { FAMILLES } = await charger("catalogues/decors.js");
+const { OBJETS, CASE } = await charger("catalogues/objets.js");
+const OBJ = await charger("espace/objets.js");
+const INV = await charger("espace/inventaire.js");
+const { EMOTES, GENE, LECTURE } = await charger("catalogues/emotes.js");
+const MOTEUR = await charger("moteur/geometrie.js");
+const { K } = await charger("robots/v3bis.js");
+
+/** Un stockage en mémoire, comme localStorage. */
+function memoire(depart = {}) {
+  const m = new Map(Object.entries(depart));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
+}
+const json = (x) => JSON.stringify(x);
+let n = 0;
+const cas = (nom, fn) => { fn(); n += 1; console.log(`ok  ${nom}`); };
+
+const exemple = {
+  ...ETAT.etatParDefaut(), lumiere: false, decorateur: true,
+  decor: { graine: "LMG-7K3Q-9XPA", sol: "chevrons", murs: "bordeaux", tapis: "videotex" },
+  robot: { ...ETAT.etatParDefaut().robot, x: -120, z: 33, cap: 271, ecran: "videotex", clavier: { mode: "rvb", auto: true } },
+  objets: [{ id: "etagere", x: 5, z: 0, r: 0 }, { id: "livre-18", x: 6, z: 12, r: 3 }],
+};
+
+cas("aller-retour d'une sauvegarde", () => {
+  const s = memoire();
+  assert.equal(ETAT.charger(s).statut, "vide");
+  assert.ok(ETAT.sauver(exemple, s));
+  const lu = ETAT.charger(s);
+  assert.equal(lu.statut, "ok");
+  assert.equal(json(lu.etat), json(exemple));
+});
+
+cas("migration de chaque version jusqu'à la courante", () => {
+  const v1 = { v: 1, piece: "v2", robot: { version: "v3bis", x: 10, z: 20, cap: 30 } };
+  for (let v = 1; v <= ETAT.VERSION; v += 1) {
+    const { etat, statut } = ETAT.migrer(v === 1 ? v1 : { ...ETAT.migrer(v1).etat, v });
+    assert.equal(etat.v, ETAT.VERSION, `version ${v}`);
+    assert.equal(statut, v < ETAT.VERSION ? "migre" : "ok", `version ${v}`);
+    assert.deepEqual([etat.robot.x, etat.robot.z, etat.robot.cap], [10, 20, 30], `version ${v} : place perdue`);
+  }
+  assert.equal(ETAT.migrer({ v: ETAT.VERSION + 1 }).statut, "plus-recent");
+  assert.equal(ETAT.migrer("n'importe quoi").statut, "illisible");
+});
+
+cas("valeurs invalides ramenées au défaut", () => {
+  const { etat } = ETAT.migrer({ ...exemple, decor: { graine: "LMG-IIII-0000", sol: "<b>" }, robot: { ...exemple.robot, ecran: "<script>", clavier: { mode: 3 } } });
+  assert.equal(etat.decor.graine, null);
+  assert.equal(etat.decor.sol, "lames");
+  assert.equal(etat.robot.ecran, "crt");
+  assert.equal(etat.robot.clavier.mode, "repos");
+});
+
+cas("même graine, même pièce", () => {
+  const a = GRAINE.decorDeGraine(FAMILLES, "LMG-7K3Q-9XPA");
+  assert.equal(json(a), json(GRAINE.decorDeGraine(FAMILLES, GRAINE.normaliser("lmg 7k3q9xpa"))));
+  assert.equal(json(a), json({ sol: "chevrons", murs: "bordeaux", tapis: "videotex" }));
+});
+
+cas("code graine : seul, dans une ancre, dans un lien", () => {
+  assert.equal(PARTAGE.lireCode("LMG-7K3Q-9XPA").graine, "LMG-7K3Q-9XPA");
+  assert.equal(PARTAGE.lireCode("#graine=lmg-7k3q-9xpa").graine, "LMG-7K3Q-9XPA");
+  assert.equal(PARTAGE.lireCode(`https://sterenna.fr/lemegeton/espace/v2/${PARTAGE.ancre("LMG-7K3Q-9XPA")}`).graine, "LMG-7K3Q-9XPA");
+});
+
+cas("code pièce : aller-retour, lien, abîmé, plus récent", () => {
+  const code = PARTAGE.codePiece(exemple);
+  assert.match(code, new RegExp(`^LMGP${ETAT.VERSION}-[A-Z0-9]{4}-[A-Za-z0-9_-]+$`));
+  const lu = PARTAGE.lireCode(code);
+  assert.equal(lu.type, "piece");
+  assert.equal(json(lu.etat), json(exemple));
+  assert.equal(json(PARTAGE.lireCode(`https://exemple/espace/v2/${PARTAGE.ancre(code)}`).etat), json(exemple));
+  assert.equal(PARTAGE.lireCode(`${code.slice(0, -2)}${code.endsWith("AA") ? "BB" : "AA"}`).type, "erreur");
+  assert.equal(PARTAGE.lireCode(code.replace(/^LMGP\d+/, `LMGP${ETAT.VERSION + 1}`)).type, "erreur");
+  assert.equal(PARTAGE.lireCode("bonjour").type, "erreur");
+});
+
+cas("code pièce d'une ancienne version : migré", () => {
+  // Un code comme en version 4 (sans décor) : la somme de contrôle est recalculée comme le fait partage.js.
+  const { v, decor, decorateur, ...ancien } = exemple;
+  const charge = Buffer.from(json(ancien)).toString("base64url");
+  let h = GRAINE.empreinte(charge);
+  let somme = "";
+  for (let i = 0; i < 4; i += 1) { somme += GRAINE.ALPHABET[h % GRAINE.ALPHABET.length]; h = Math.floor(h / GRAINE.ALPHABET.length); }
+  const lu = PARTAGE.lireCode(`LMGP4-${somme}-${charge}`);
+  assert.equal(lu.type, "piece");
+  assert.equal(lu.statut, "migre");
+  assert.equal(lu.etat.decor.sol, "lames");
+  assert.equal(lu.etat.robot.ecran, "videotex");
+});
+
+cas("pièce mise de côté, puis reprise", () => {
+  const s = memoire();
+  assert.equal(ETAT.mettreDeCote(s), false, "rien à mettre de côté pour un nouveau visiteur");
+  ETAT.sauver(exemple, s);
+  assert.ok(ETAT.mettreDeCote(s));
+  ETAT.sauver(ETAT.etatParDefaut(), s);
+  assert.ok(ETAT.mettreDeCote(s), "une seconde ouverture garde la première copie");
+  assert.equal(json(JSON.parse(s.getItem(ETAT.CLE_AVANT))), json(exemple));
+  assert.ok(ETAT.reprendreDeCote(s));
+  assert.equal(json(ETAT.charger(s).etat), json(exemple));
+  assert.equal(ETAT.aDeCote(s), false);
+});
+
+cas("objets : nettoyage de l'état (lot 11)", () => {
+  const { etat } = ETAT.migrer({ ...exemple, objets: [{ id: "caisse", x: 1, z: 2, r: 1 }, { id: "<b>", x: 1, z: 1, r: 0 }, { id: "pouf", x: 1.5, z: 1, r: 0 }, { id: "pouf", x: 1, z: 1, r: 4 }, "rien", { id: "futur", x: 3, z: 3, r: 2, extra: 1 }] });
+  assert.deepEqual(etat.objets, [{ id: "caisse", x: 1, z: 2, r: 1 }, { id: "futur", x: 3, z: 3, r: 2 }]);
+  assert.equal(ETAT.migrer({ ...exemple, objets: Array.from({ length: 99 }, () => ({ id: "caisse", x: 0, z: 0, r: 0 })) }).etat.objets.length, ETAT.MAX_OBJETS);
+  // Une pièce sans objets (version 5, ou 6 encore vide) reçoit l'objet de base ; une pièce meublée garde les siens.
+  const { etat: v5 } = ETAT.migrer({ ...exemple, v: 5, objets: undefined });
+  assert.deepEqual(v5.objets, ETAT.OBJETS_DEPART);
+  assert.deepEqual(ETAT.migrer({ ...exemple, v: 6, objets: [] }).etat.objets, ETAT.OBJETS_DEPART);
+  assert.deepEqual(ETAT.migrer({ ...exemple, v: 6 }).etat.objets, exemple.objets);
+  assert.ok(ETAT.etatParDefaut().objets.length >= 1 && ETAT.etatParDefaut().objets[0] !== ETAT.OBJETS_DEPART[0], "pièce de départ : au moins un objet, copié");
+});
+
+cas("objets : chaque entrée du catalogue se dessine dans les quatre sens", () => {
+  const ids = new Set();
+  for (const objet of OBJETS) {
+    assert.deepEqual(OBJ.verifier(objet), [], objet.id);
+    assert.ok(!ids.has(objet.id), `id en double : ${objet.id}`);
+    ids.add(objet.id);
+    for (let r = 0; r < 4; r += 1) {
+      const place = { id: objet.id, x: 2, z: 3, r };
+      const rect = OBJ.emprise(objet, place, 420);
+      const [l, p] = OBJ.tailleTournee(objet, r);
+      assert.deepEqual([rect[1] - rect[0], rect[3] - rect[2]], [l * CASE, p * CASE], objet.id);
+      for (const piece of OBJ.pieces(objet, place, 420, { box: MOTEUR.box, frame: MOTEUR.frame, K })) {
+        for (const face of piece.faces) for (const [x, , z] of face.pts) assert.ok(x >= rect[0] - 1e-9 && x <= rect[1] + 1e-9 && z >= rect[2] - 1e-9 && z <= rect[3] + 1e-9, `${objet.id} r${r} déborde`);
+      }
+    }
+  }
+  assert.ok(OBJETS.some((o) => o.origine === "base") && OBJETS.some((o) => o.origine === "a-gagner"));
+  assert.ok(OBJETS.some((o) => o.id === "livre-18"));
+});
+
+cas("objets : collisions et place sous le pointeur", () => {
+  const caisse = OBJETS.find((o) => o.id === "caisse");
+  const commode = OBJETS.find((o) => o.id === "commode");
+  const R = 420;
+  const a = OBJ.emprise(commode, { x: 0, z: 0, r: 0 }, R);
+  assert.deepEqual(a, [-420, -300, -420, -360]);
+  assert.deepEqual(OBJ.emprise(commode, { x: 0, z: 0, r: 1 }, R), [-420, -360, -420, -300]);
+  assert.equal(OBJ.libre(OBJ.emprise(caisse, { x: 1, z: 0, r: 0 }, R), { R, occupes: [a] }).raison, "meuble");
+  assert.ok(OBJ.libre(OBJ.emprise(caisse, { x: 2, z: 0, r: 0 }, R), { R, occupes: [a] }).ok, "bords qui se touchent : libre");
+  assert.equal(OBJ.libre(OBJ.emprise(caisse, { x: 13, z: 14, r: 0 }, R), { R }).raison, "dehors");
+  assert.equal(OBJ.libre(OBJ.emprise(caisse, { x: 7, z: 7, r: 0 }, R), { R, cercles: [{ x: 0, z: 40, r: 48 }] }).raison, "passage");
+  assert.deepEqual(OBJ.placeVers(commode, 1000, 1000, 0, R), { id: "commode", x: 12, z: 13, r: 0 });
+  assert.deepEqual(OBJ.placeVers(caisse, -410, -410, 0, R), { id: "caisse", x: 0, z: 0, r: 0 });
+});
+
+cas("inventaire : objets de base libres, objets gagnés gardés à part", () => {
+  const s = memoire();
+  assert.deepEqual(INV.gagnes(s), []);
+  assert.equal(INV.gagner("caisse", OBJETS, s), "deja");
+  assert.equal(INV.gagner("inconnu-ici", OBJETS, s), "inconnu");
+  assert.equal(INV.gagner("trophee", OBJETS, s), "gagne");
+  assert.equal(INV.gagner("trophee", OBJETS, s), "deja");
+  assert.deepEqual(INV.gagnes(s), ["trophee"]);
+  assert.ok(INV.possede(OBJETS.find((o) => o.id === "trophee"), INV.gagnes(s)));
+  assert.ok(!INV.possede(OBJETS.find((o) => o.id === "borne"), INV.gagnes(s)));
+  // La pièce, son oubli et un code de partage ne touchent pas à l'inventaire.
+  ETAT.sauver(exemple, s);
+  ETAT.effacer(s);
+  assert.deepEqual(INV.gagnes(s), ["trophee"]);
+  assert.ok(!PARTAGE.codePiece(exemple).includes("trophee"));
+  const lu = PARTAGE.lireCode(PARTAGE.codePiece(exemple));
+  assert.deepEqual(lu.etat.objets, exemple.objets);
+  assert.deepEqual(INV.gagnes(memoire({ [INV.CLE_INVENTAIRE]: "{abîmé" })), []);
+});
+
+cas("livre « +18 » : lecture et gêne bien formées", () => {
+  for (const e of [LECTURE, GENE]) {
+    assert.equal(e.touche, null);
+    assert.equal(e.cles[0].t, 0);
+    assert.equal(e.cles.at(-1).t, e.duree);
+  }
+  assert.ok(LECTURE.attente > 0 && LECTURE.reprise > LECTURE.attente);
+});
+
+const OMBRES = await charger("espace/ombres.js");
+const GEO = await charger("moteur/geometrie.js");
+cas("ombres : à l'opposé de la lumière, plus loin en l'air, coupées à la source", () => {
+  const sol = { id: "sol", axe: 1, v: 0 };
+  const bornes = (pts, n) => [Math.min(...pts.map((p) => p[n])), Math.max(...pts.map((p) => p[n]))];
+  const pave = (y) => GEO.box(-10, 10, y, y + 20, -10, 10, "#000");
+  const pose = OMBRES.projeter(pave(0), [-100, 100, 0], sol);
+  assert.ok(pose.every((p) => Math.abs(p[1]) < 1e-9), "les points tombent sur le sol");
+  assert.ok(bornes(pose, 0)[1] > 10 && Math.abs(bornes(pose, 0)[0] + 10) < 1e-9, "elle part du pied, à l'opposé de la lumière");
+  assert.ok(bornes(OMBRES.projeter(pave(40), [-100, 100, 0], sol), 0)[0] > bornes(pose, 0)[0], "en l'air, elle se détache");
+  // Plus haut que la lumière : rien d'infini ; entièrement au-dessus : pas d'ombre au sol.
+  assert.ok(OMBRES.projeter(GEO.box(-10, 10, 0, 300, -10, 10, "#000"), [-100, 100, 0], sol).flat().every(Number.isFinite));
+  assert.equal(OMBRES.projeter(pave(150), [-100, 100, 0], sol).length, 0);
+  assert.ok(OMBRES.projeter(GEO.ball([0, 50, 0], 10), [0, 100, 0], sol).length >= 10, "boule");
+  assert.equal(OMBRES.enveloppe([[0, 0], [2, 0], [2, 2], [0, 2], [1, 1]]).length, 4);
+  assert.deepEqual(OMBRES.surfaces({ fond: true, gauche: true }, { R: 420, WALL: 520 }).map((p) => p.id), ["sol", "fond", "gauche"]);
+  const source = { x: 0, z: 0, lacet: 0 };
+  assert.ok(OMBRES.eclaireParEcran(source, [0, 100]) > .9 && OMBRES.eclaireParEcran(source, [0, -100]) === 0 && OMBRES.eclaireParEcran(source, [0, 900]) === 0, "l'écran éclaire devant lui, pas derrière ni au loin");
+});
+
+const TRAJET = await charger("espace/trajet.js");
+cas("trajets : contourner, viser un meuble, être enfermé, pièces au hasard", () => {
+  const bornes = [-372, 402];
+  const dedans = (p, r) => p.x > r[0] + .5 && p.x < r[1] - .5 && p.z > r[2] + .5 && p.z < r[3] - .5;
+  const suit = (depart, points, rects) => {
+    let a = depart;
+    for (const b of points) {
+      for (let k = 0; k <= 200; k++) assert.ok(!rects.some((r) => dedans({ x: a.x + (b.x - a.x) * k / 200, z: a.z + (b.z - a.z) * k / 200 }, r)), "le trajet traverse un meuble");
+      assert.ok(b.x >= bornes[0] && b.x <= bornes[1] && b.z >= bornes[0] && b.z <= bornes[1], "le trajet sort de la pièce");
+      a = b;
+    }
+  };
+  const pouf = TRAJET.elargir([-30, 30, -30, 30], 48);
+  const a = { x: 200, z: 0 }, b = { x: -200, z: 0 };
+  assert.deepEqual(TRAJET.trajet(a, { x: 200, z: 100 }, [pouf], bornes), [{ x: 200, z: 100 }]);
+  const autour = TRAJET.trajet(a, b, [pouf], bornes);
+  suit(a, autour, [pouf]);
+  assert.deepEqual(autour.at(-1), b);
+  assert.ok(autour.length === 3 && TRAJET.longueur(a, autour) < 470, "au plus court, par deux coins");
+  // Dans le pouf : juste au bord, du côté le plus proche du point visé.
+  assert.deepEqual(TRAJET.trajet(a, { x: 60, z: 0 }, [pouf], bornes), [{ x: 78 + TRAJET.MARGE, z: 0 }]);
+  // Une cloison d'un mur à l'autre : il s'en approche, sans la traverser.
+  const cloison = [-20, 20, -500, 500];
+  const contre = TRAJET.trajet(a, b, [cloison], bornes);
+  suit(a, contre, [cloison]);
+  assert.ok(contre.every((p) => p.x >= 20), "cloison");
+  let graine = 7;
+  const hasard = () => (graine = graine * 16807 % 2147483647) / 2147483647;
+  let detours = 0;
+  for (let i = 0; i < 300; i++) {
+    const point = () => ({ x: -372 + 774 * hasard(), z: -372 + 774 * hasard() });
+    const rects = Array.from({ length: 12 }, () => { const p = point(); return TRAJET.elargir([p.x, p.x + 60 * hasard(), p.z, p.z + 60 * hasard()], 48); });
+    let depart = point();
+    while (rects.some((r) => dedans(depart, r))) depart = point();
+    const points = TRAJET.trajet(depart, point(), rects, bornes);
+    suit(depart, points, rects);
+    if (points.length > 1) detours++;
+  }
+  assert.ok(detours > 50, "les pièces au hasard doivent demander des détours");
+});
+
+const GESTE = await charger("espace/emotes.js");
+const PLAN = await charger("salle3d/plan.js");
+const POSE = await charger("salle3d/pose.js");
+cas("salle 3D : chaque endroit s'atteint de partout, sans traverser meubles ni vide", () => {
+  const rects = [...PLAN.VIDES, ...PLAN.MEUBLES, ...PLAN.MEUBLES_PONT].map((r) => TRAJET.elargir(r, PLAN.CORPS));
+  const dans = (p) => rects.some((r) => p.x > r[0] + .5 && p.x < r[1] - .5 && p.z > r[2] + .5 && p.z < r[3] - .5);
+  const lieux = [{ id: "départ", x: 0, z: 40 }, ...PLAN.LIEUX];
+  for (const l of lieux) assert.ok(!dans(l), `${l.id} est dans un meuble ou dans le vide`);
+  for (const a of lieux) for (const b of lieux) {
+    if (a === b) continue;
+    const points = TRAJET.trajet(a, b, rects, PLAN.BORNES);
+    assert.ok(points.length && Math.hypot(points.at(-1).x - b.x, points.at(-1).z - b.z) < 1e-6, `${a.id} → ${b.id} : pas de chemin`);
+    let p = a;
+    for (const q of points) {
+      for (let k = 0; k <= 200; k++) assert.ok(!dans({ x: p.x + (q.x - p.x) * k / 200, z: p.z + (q.z - p.z) * k / 200 }), `${a.id} → ${b.id} : traverse`);
+      p = q;
+    }
+  }
+});
+cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
+  const glb = readFileSync(join(gallery, "modeles", "lemegeton-rig.glb"));
+  assert.equal(glb.toString("ascii", 0, 4), "glTF");
+  const { nodes, animations } = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
+  const os = Object.fromEntries(nodes.filter((x) => x.extras).map((x) => [x.name, x.extras]));
+  for (const nom of ["cou", "tete", "antenne", "bouton_rouge", ...["g", "d"].flatMap((s) => ["epaule", "bras", "coude", "avantbras", "main", "doigts", "cuisse", "tibia", "pied"].map((o) => `${o}_${s}`))]) assert.ok(os[nom], `os ${nom} manquant`);
+  assert.deepEqual(animations.map((a) => a.name), ["marche", "salut"]);
+  const tient = (nom, v) => assert.ok(v >= os[nom].min - 1e-9 && v <= os[nom].max + 1e-9, `${nom} : ${v} hors de ${os[nom].min} à ${os[nom].max}`);
+  for (const e of EMOTES) for (let t = 0; t <= e.duree; t += .05) {
+    const p = GESTE.pose(e, t), q = POSE.permise({ lacet: p.headYaw, tangage: p.headPitch, bras: p.armPoses });
+    tient("cou", q.lacet); tient("tete", q.tangage);
+    for (const b of q.bras) { tient("epaule_g", b.pitch); tient("coude_g", b.coude); assert.ok(b.roll >= -6 && b.roll <= 126); if (b.pitch >= 140) assert.ok(b.roll >= 40, "bras levé trop près de la tête"); }
+  }
+  // La marche, avec les vraies semelles du modèle : rien sous le sol, et un pied levé à mi-pas.
+  const doc = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12))), bin = glb.subarray(28 + glb.readUInt32LE(12)), D = Math.PI / 180;
+  const semelle = (nom) => nodes.find((x) => x.name === nom).children.map((c) => nodes[c]).filter((c) => c.mesh != null).flatMap((c) => doc.meshes[c.mesh].primitives.flatMap((p) => {
+    const a = doc.accessors[p.attributes.POSITION], v = doc.bufferViews[a.bufferView], o = (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    assert.ok(a.componentType === 5126 && !c.scale && !c.translation, "semelle : format de maillage inattendu");
+    return Array.from({ length: a.count }, (_, k) => [0, 4, 8].map((d) => bin.readFloatLE(o + k * (v.byteStride ?? 12) + d)));
+  })).filter((p) => p[1] < -28);
+  const pieds = ["pied_d", "pied_g"].map(semelle);
+  assert.ok(pieds.every((p) => p.length > 20), "semelles introuvables");
+  const tx = ([x, y, z], t) => [x, y * Math.cos(t) - z * Math.sin(t), y * Math.sin(t) + z * Math.cos(t)];
+  const ty = ([x, y, z], t) => [x * Math.cos(t) + z * Math.sin(t), y, z * Math.cos(t) - x * Math.sin(t)];
+  const tz = ([x, y, z], t) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t), z];
+  for (const pli of [0, .5, 1]) for (const ampleur of pli === 1 ? [0, 10, 21] : [0, 10, 20, 27, 30]) for (let k = 0; k < 48; k++) {
+    const phase = k * Math.PI / 24, pas = POSE.jambes({ phase, ampleur, pli }), t = POSE.allure(phase, ampleur, pli);
+    for (const j of pas) { tient("cuisse_g", j.hanche); tient("tibia_g", j.genou); tient("pied_g", j.cheville); }
+    const h = -Math.min(...POSE.semelles(pas, t));
+    assert.ok(Math.abs(h) < 12, `le bassin saute de ${h} mm`);
+    const bas = pieds.map((points, i) => Math.min(...points.map((p) => {
+      let q = tx(p, -pas[i].cheville * D);
+      q = tx([q[0], q[1] - 21, q[2]], pas[i].genou * D);
+      q = tx([q[0], q[1] - 35, q[2]], -pas[i].hanche * D);
+      return tx(ty(tz([q[0] + (i ? 40 : -40), q[1] + 90, q[2]], t.roulis * D), t.lacet * D), t.avant * D)[1] + h;
+    })));
+    const ou = `amplitude ${ampleur}, pli ${pli}, phase ${phase.toFixed(2)}`;
+    assert.ok(Math.min(...bas) > -.3 && Math.min(...bas) < .8, `${ou} : semelle à ${Math.min(...bas).toFixed(1)} mm du sol`);
+    if (pli === 0 && ampleur >= 20 && (k === 0 || k === 24)) assert.ok(bas[k ? 1 : 0] - bas[k ? 0 : 1] > 3, `${ou} : le pied qui avance traîne`);
+  }
+});
+
+console.log(`État de l'atelier : ${n} cas OK`);

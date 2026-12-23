@@ -1,0 +1,13 @@
+partdown 2
+// Magenta ball, in the antenna's axes.
+part "Antenna tip" {
+  material "ABS"
+  color "#ff3dff"
+  made by injection_mold
+  or made by print, material "PLA"
+  sketch ball_view on xz { half = path([0, 34], arc([0, 52], through: [9, 43]), line([0, 34])) }
+  ball = revolve(ball_view, axis: y)
+  sketch stem_view on xy(40) { stem = circle(d: 5.3) }
+  stem_hole = cut(stem_view, depth: 20)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

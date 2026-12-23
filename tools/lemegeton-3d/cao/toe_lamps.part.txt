@@ -1,0 +1,12 @@
+partdown 2
+// In the foot's axes.
+part "Toe lamps" {
+  material "ABS"
+  color "#ff8a00"
+  made by injection_mold
+  or made by print, material "PLA"
+  param ankle_h: length = 34 in 30..40 "Ankle height"
+  sketch toe_view on xz(48) { lamps = rect(9, 4, center: [-20, 3.4 - ankle_h], corner: 1) + rect(9, 4, center: [20, 3.4 - ankle_h], corner: 1) }
+  lamps = extrude(toe_view, 1.4)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

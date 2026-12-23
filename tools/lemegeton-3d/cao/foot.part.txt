@@ -1,0 +1,17 @@
+partdown 2
+// Origin: the ankle pivot, 34 above the ground.
+part "Foot" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by cnc_router then glue
+  or made by print, material "PLA"
+  param ankle_h: length = 34 in 30..40 "Ankle height"
+  sketch shoe_view on yz { shoe = polygon([[28, 8 - ankle_h], [-46, 8 - ankle_h], [-46, 17 - ankle_h], [-28, 32 - ankle_h], [24, 32 - ankle_h], [28, 28 - ankle_h]], corner: [0, 0, 4, 6, 3, 3]) }
+  shoe = extrude(shoe_view, 60, both: true)
+  soft_shoe = fillet(edges(shoe.start + shoe.end, shoe.side(shoe.edge[2]) + shoe.side(shoe.edge[3]) + shoe.side(shoe.edge[1]) + shoe.side(shoe.edge[5])), 2.5)
+  // Room for the ankle.
+  sketch ankle_view on yz { room = circle(r: 8.6) }
+  ankle_room = cut(ankle_view, depth: 39.2, both: true)
+  frame ankle_pin = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

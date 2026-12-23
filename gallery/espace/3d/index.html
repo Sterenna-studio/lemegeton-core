@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="La salle de Lemegéton refaite en vraie 3D : sa pièce, et derrière la porte, le pont d’observation au milieu des étoiles.">
+  <link rel="canonical" href="https://sterenna.fr/lemegeton/espace/3d/">
+  <link rel="icon" type="image/webp" href="../../assets/icon.webp?v=9be2aa3">
+  <title>Lemegéton — la salle en 3D | Sterenna</title>
+  <link rel="stylesheet" href="../../styles.css?v=c6ac0d0f74">
+  <script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three/addons/": "../../vendor/three/" } }</script>
+  <script type="module" src="../../salle3d/monde.js?v=49a3dd7621"></script>
+</head>
+<body id="top">
+  <header class="topbar">
+    <a class="wordmark" href="../../" aria-label="Lemegéton, carnet de création"><span class="wordmark-mark">S</span><span>STERENNA <i>·</i> LEMEGÉTON</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="../../#galerie">Galerie</a>
+      <a href="../../#rotation">Rotation</a>
+      <a href="../../modeles/">Modèles 3D</a>
+      <a href="../../reel/">Vrai robot</a>
+      <a href="../../svg/">Versions SVG</a>
+      <a href="../../espace/" aria-current="page">Espace</a>
+      <a href="../../eyes/">Les yeux</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-head" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="signal-dot"></span> VRAIE 3D · SALLE · PONT D’OBSERVATION</p>
+      <h1 id="page-title">La salle, en vraie 3D<br><em>et une porte s’ouvre.</em></h1>
+      <p>La même pièce que la <a href="../v2/">pièce v2</a>, refaite en volumes éclairés en temps réel, avec Lemegéton articulé de l’antenne aux doigts. Il retrouve votre décor et vos objets de la v2, sans rien y changer. Et la porte jaune ne sert plus de décor : elle mène au pont d’observation, sous les étoiles.</p>
+    </section>
+    <nav class="espaces" aria-label="Les espaces de Lemegéton">
+      <a class="espaces__lien" href="../"><span class="espaces__tag">Pièce v1</span><strong>L’atelier d’origine</strong><span class="espaces__texte">La première pièce, gardée telle quelle.</span></a>
+      <a class="espaces__lien" href="../v2/"><span class="espaces__tag">Pièce v2</span><strong>L’atelier complet</strong><span class="espaces__texte">Mouvements, lumière, écrans, objets, décor et partage.</span></a>
+      <a class="espaces__lien" href="../studio/"><span class="espaces__tag">Studio</span><strong>Lemegéton en gros plan</strong><span class="espaces__texte">Ses humeurs, gestes, écrans et effets, en quelques clics.</span></a>
+      <a class="espaces__lien" href="../atelier/"><span class="espaces__tag">Animations</span><strong>L’atelier des animations</strong><span class="espaces__texte">Comparer, ralentir, la bibliothèque des gestes.</span></a>
+      <a class="espaces__lien" href="../3d/" aria-current="page"><span class="espaces__tag">Vraie 3D</span><strong>La salle et le pont</strong><span class="espaces__texte">La pièce en volumes, et une porte vers les étoiles.</span></a>
+    </nav>
+    <section class="espace" aria-label="La salle de Lemegéton en 3D">
+      <figure class="espace-card salle3d" data-salle3d data-svg="../../lemegeton-v3.svg?v=fc8cc12c8b" data-modele="../../modeles/lemegeton-rig.glb">
+        <div class="espace-stage salle3d-vue" data-salle-vue>
+          <p class="salle3d-attente" data-salle-attente role="status">Lemegéton allume la salle…</p>
+        </div>
+        <figcaption>
+          <p class="page-card__mood" data-salle-texte aria-live="polite">Cliquez sur le sol : Lemegéton y va. Glissez pour tourner autour de lui.</p>
+          <div class="salle3d-groupe"><h2>Aller voir</h2><div class="page-card__row" data-salle="lieux"></div></div>
+          <div class="salle3d-groupe"><h2>Gestes</h2><div class="page-card__row" data-salle="gestes"></div></div>
+          <div class="salle3d-groupe"><h2>Humeur</h2><div class="page-card__row" data-salle="humeurs"></div></div>
+          <div class="salle3d-groupe"><h2>Écran</h2><div class="page-card__row" data-salle="ecrans"></div></div>
+          <div class="salle3d-groupe"><h2>Décor</h2><div class="page-card__row" data-salle="decor"></div></div>
+          <div class="salle3d-groupe"><h2>Ambiance</h2><div class="page-card__row" data-salle="ambiance"></div></div>
+          <p class="salle3d-aide">Au clavier, une fois la salle cliquée : flèches ou ZQSD pour marcher, Maj pour courir, C pour s’accroupir, Espace pour sauter, 1 à 8 pour les gestes, E pour l’écran, L pour la lumière.</p>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer class="footer">
+    <a class="footer-brand" href="https://sterenna.fr/">STERENNA</a>
+    <span>Un carnet de création · Limoges, France</span>
+    <a href="../../">Retour au carnet ↑</a>
+  </footer>
+</body>
+</html>

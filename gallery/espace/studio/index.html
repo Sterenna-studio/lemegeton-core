@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="Le studio de Lemegéton : le petit robot Minitel en gros plan, ses humeurs, ses gestes, ses écrans et son clavier, en quelques clics.">
+  <link rel="canonical" href="https://sterenna.fr/lemegeton/espace/studio/">
+  <link rel="icon" type="image/webp" href="../../assets/icon.webp?v=9be2aa3">
+  <title>Lemegéton — le studio | Sterenna</title>
+  <link rel="stylesheet" href="../../styles.css?v=c6ac0d0f74">
+  <script src="../../truescreen.js?v=14795c4e9d" defer></script>
+  <script src="../../bouche-styles.js?v=ea5f76890f" defer></script>
+  <script src="../../bouche.js?v=ad76b8c376" defer></script>
+  <script src="../../robot.js?v=3a98e6e70f" defer></script>
+</head>
+<body id="top">
+  <header class="topbar">
+    <a class="wordmark" href="../../" aria-label="Lemegéton, carnet de création"><span class="wordmark-mark">S</span><span>STERENNA <i>·</i> LEMEGÉTON</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="../../#galerie">Galerie</a>
+      <a href="../../#rotation">Rotation</a>
+      <a href="../../modeles/">Modèles 3D</a>
+      <a href="../../reel/">Vrai robot</a>
+      <a href="../../svg/">Versions SVG</a>
+      <a href="../../espace/" aria-current="page">Espace</a>
+      <a href="../../eyes/">Les yeux</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-head" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="signal-dot"></span> PSEUDO-3D · STUDIO</p>
+      <h1 id="page-title">Le studio<br><em>en gros plan.</em></h1>
+      <p>Lemegéton seul, de près, pour voir ce qu’il sait faire : choisissez une humeur, un geste, un écran ou un clavier, éteignez la lumière. Glissez sur lui pour le faire tourner ; un clic change son humeur.</p>
+    </section>
+    <nav class="espaces" aria-label="Les espaces de Lemegéton">
+      <a class="espaces__lien" href="../"><span class="espaces__tag">Pièce v1</span><strong>L’atelier d’origine</strong><span class="espaces__texte">La première pièce, gardée telle quelle.</span></a>
+      <a class="espaces__lien" href="../v2/"><span class="espaces__tag">Pièce v2</span><strong>L’atelier complet</strong><span class="espaces__texte">Mouvements, lumière, écrans, objets, décor et partage.</span></a>
+      <a class="espaces__lien" href="../studio/" aria-current="page"><span class="espaces__tag">Studio</span><strong>Lemegéton en gros plan</strong><span class="espaces__texte">Ses humeurs, gestes, écrans et effets, en quelques clics.</span></a>
+      <a class="espaces__lien" href="../atelier/"><span class="espaces__tag">Animations</span><strong>L’atelier des animations</strong><span class="espaces__texte">Comparer, ralentir, la bibliothèque des gestes.</span></a>
+      <a class="espaces__lien" href="../3d/"><span class="espaces__tag">Vraie 3D</span><strong>La salle et le pont</strong><span class="espaces__texte">La pièce en volumes, et une porte vers les étoiles.</span></a>
+    </nav>
+    <section class="studio" aria-label="Le studio de Lemegéton">
+      <figure class="studio-card" data-robot data-robot-volume="../studio.js?v=49603104df" data-robot-label="Lemegéton au studio">
+        <div class="studio-stage">
+          <img class="robot-img" data-robot-img src="../../lemegeton-v3.svg?v=fc8cc12c8b" alt="Lemegéton au studio" width="400" height="560">
+          <div class="studio-vues" data-studio="vues" aria-label="Vues"></div>
+        </div>
+        <figcaption class="studio-panneau" data-studio-panneau hidden>
+          <div class="studio-onglets" role="tablist" aria-label="Que faire avec Lemegéton">
+            <button type="button" role="tab" id="studio-tab-humeurs" aria-controls="studio-humeurs" data-onglet>Humeur</button>
+            <button type="button" role="tab" id="studio-tab-gestes" aria-controls="studio-gestes" data-onglet>Gestes</button>
+            <button type="button" role="tab" id="studio-tab-ecrans" aria-controls="studio-ecrans" data-onglet>Écran</button>
+            <button type="button" role="tab" id="studio-tab-clavier" aria-controls="studio-clavier" data-onglet>Clavier</button>
+            <button type="button" role="tab" id="studio-tab-ambiance" aria-controls="studio-ambiance" data-onglet>Ambiance</button>
+          </div>
+          <div class="studio-panneau__onglet" id="studio-humeurs" role="tabpanel" aria-labelledby="studio-tab-humeurs" hidden>
+            <div class="studio-tuiles" data-studio="humeurs" aria-label="Humeurs"></div>
+            <div class="page-card__row" data-robot-bouche hidden></div>
+          </div>
+          <div class="studio-panneau__onglet" id="studio-gestes" role="tabpanel" aria-labelledby="studio-tab-gestes" hidden>
+            <div class="studio-tuiles" data-studio="gestes" aria-label="Gestes"></div>
+          </div>
+          <div class="studio-panneau__onglet" id="studio-ecrans" role="tabpanel" aria-labelledby="studio-tab-ecrans" hidden>
+            <div class="studio-tuiles" data-studio="ecrans" aria-label="Types d’écran"></div>
+            <div class="page-card__row"><button class="robot-chip" type="button" data-robot-truescreen aria-pressed="false" hidden>True screen</button></div>
+          </div>
+          <div class="studio-panneau__onglet" id="studio-clavier" role="tabpanel" aria-labelledby="studio-tab-clavier" hidden>
+            <div class="studio-tuiles" data-studio="clavier" aria-label="Clavier du torse"></div>
+          </div>
+          <div class="studio-panneau__onglet" id="studio-ambiance" role="tabpanel" aria-labelledby="studio-tab-ambiance" hidden>
+            <div class="studio-tuiles" data-studio="ambiance" aria-label="Ambiance"></div>
+            <div class="studio-tuiles" data-studio="actions" aria-label="Mouvements"></div>
+          </div>
+          <p class="page-card__mood studio-humeur" data-robot-mood aria-live="polite">Glissez pour le tourner, cliquez pour changer son humeur.</p>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer class="footer">
+    <a class="footer-brand" href="https://sterenna.fr/">STERENNA</a>
+    <span>Un carnet de création · Limoges, France</span>
+    <a href="../../">Retour au carnet ↑</a>
+  </footer>
+</body>
+</html>

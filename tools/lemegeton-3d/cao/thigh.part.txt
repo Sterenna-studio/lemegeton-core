@@ -1,0 +1,21 @@
+partdown 2
+// Origin: the hip pivot.
+part "Thigh" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by cnc_router
+  or made by print, material "PLA"
+  param knee: length = 35 in 33..40 "Hip to knee"
+  sketch leg_view on yz { leg = polygon([[-12, -8], [12, -8], [12, -knee + 12], [4, -knee + 3], [-12, -knee + 3]], corner: [0, 0, 1, 1, 1.5]) }
+  leg = extrude(leg_view, 34, both: true)
+  soft_sides = fillet(edges(leg.start + leg.end, leg.sides), 1.5)
+  // Seat of the hip barrel.
+  sketch hip_view on yz { seat = circle(d: 30) }
+  hip_seat = cut(hip_view)
+  sketch knee_view on yz { room = circle(r: 8.6, center: [0, -knee]) }
+  knee_room = cut(knee_view)
+  frame hip = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  // Folds backward, as a knee does.
+  frame knee_pin = place(origin: [0, 0, -knee], z: [1, 0, 0], x: [0, 1, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

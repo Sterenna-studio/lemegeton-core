@@ -6,6 +6,14 @@ on:
     paths:
       - 'gallery/**'
       - 'tools/check-gallery.mjs'
+      - 'tools/check-espace.mjs'
+      - 'tools/build-lemegeton-svg.mjs'
+      - 'tools/build-lemegeton-svg-v2.mjs'
+      - 'tools/build-lemegeton-svg-v3.mjs'
+      - 'tools/build-lemegeton-svg-v4.mjs'
+      - 'tools/build-lemegeton-svg-v5.mjs'
+      - 'tools/lemegeton/**'
+      - 'robot-reel/commun/lmg_visages.h'
       - '.github/workflows/deploy-gallery.yml'
   workflow_dispatch:
 
@@ -27,6 +35,9 @@ jobs:
 
       - name: Check curated gallery files
         run: node tools/check-gallery.mjs
+
+      - name: Check workshop state, codes and seeds
+        run: node tools/check-espace.mjs
 
       - name: Setup SSH key
         run: |
@@ -52,7 +63,69 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/ | grep -q 'Lemegéton — carnet de création'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/assets/concept-board.webp
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/assets/icon.webp
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton.svg | grep -q 'build-lemegeton-svg'
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v2.svg | grep -q 'build-lemegeton-svg-v2'
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.svg | grep -q 'build-lemegeton-svg-v3'
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v4.svg | grep -q 'build-lemegeton-svg-v4'
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v4.js | grep -q 'export const BOMBE'
+          curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v4.svg?deploy=${{ github.sha }}" | grep -q 'lmg4-texture'
+          curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v5.svg?deploy=${{ github.sha }}" | grep -q 'data-partie="tete"'
+          curl -fsS "https://sterenna.fr/lemegeton/lemegeton-v5.js?deploy=${{ github.sha }}" | grep -q 'export const PARTIES'
+          curl -fsS "https://sterenna.fr/lemegeton/svg/?deploy=${{ github.sha }}" | grep -q 'data-vignettes'
+          curl -fsS "https://sterenna.fr/lemegeton/svg/galerie.js?deploy=${{ github.sha }}" | grep -q 'data-galerie'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/studio/?deploy=${{ github.sha }}" | grep -q 'data-studio="gestes"'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/studio.js?deploy=${{ github.sha }}" | grep -q 'jouerEmote'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/atelier/?deploy=${{ github.sha }}" | grep -q 'data-atelier-banc'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/animations.js?deploy=${{ github.sha }}" | grep -q 'export const BIBLIOTHEQUE'
+          curl -fsS "https://sterenna.fr/lemegeton/catalogues/pieds.js?deploy=${{ github.sha }}" | grep -q 'export const PIEDS'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/ombres.js?deploy=${{ github.sha }}" | grep -q 'export const PLAFONNIER'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/trajet.js?deploy=${{ github.sha }}" | grep -q 'export function trajet'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/3d/?deploy=${{ github.sha }}" | grep -q 'data-salle3d'
+          curl -fsS "https://sterenna.fr/lemegeton/salle3d/monde.js?deploy=${{ github.sha }}" | grep -q 'export async function demarrer'
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/lemegeton-rig.glb
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/vendor/three/three.module.min.js
+          curl -fsS "https://sterenna.fr/lemegeton/espace/hublot.js?deploy=${{ github.sha }}" | grep -q 'esp-planete-a'
+          curl -fsS "https://sterenna.fr/lemegeton/espace/?deploy=${{ github.sha }}" | grep -q 'href="./studio/"'
+          curl -fsS "https://sterenna.fr/lemegeton/?deploy=${{ github.sha }}" | grep -q 'data-robot-then='
+          curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.js | grep -q 'export function attach'
+          curl -fsS https://sterenna.fr/lemegeton/espace/ | grep -q 'data-robot-model'
+          curl -fsS https://sterenna.fr/lemegeton/espace/espace.js | grep -q 'export async function attach'
+          curl -fsS https://sterenna.fr/lemegeton/espace/v2/ | grep -q 'data-espace-oublier'
+          curl -fsS https://sterenna.fr/lemegeton/espace/piece.js | grep -q 'robots/v3bis.js?v='
+          curl -fsS https://sterenna.fr/lemegeton/espace/etat.js | grep -q 'lemegeton.espace'
+          curl -fsS https://sterenna.fr/lemegeton/espace/controles.js | grep -q 'export function directionClavier'
+          curl -fsS https://sterenna.fr/lemegeton/espace/regard.js | grep -q 'export function suivre'
+          curl -fsS https://sterenna.fr/lemegeton/espace/lumiere.js | grep -q 'export function sourcesRobot'
+          curl -fsS https://sterenna.fr/lemegeton/espace/emotes.js | grep -q 'export function pose'
+          curl -fsS https://sterenna.fr/lemegeton/catalogues/emotes.js | grep -q 'export const EMOTES'
+          curl -fsS https://sterenna.fr/lemegeton/catalogues/ecrans.js | grep -q 'export const ECRANS'
+          curl -fsS https://sterenna.fr/lemegeton/espace/ecrans.js | grep -q 'export function style'
+          curl -fsS https://sterenna.fr/lemegeton/catalogues/claviers.js | grep -q 'export const MODES'
+          curl -fsS https://sterenna.fr/lemegeton/espace/claviers.js | grep -q 'export function touches'
+          curl -fsS https://sterenna.fr/lemegeton/catalogues/decors.js | grep -q 'export const FAMILLES'
+          curl -fsS https://sterenna.fr/lemegeton/espace/graine.js | grep -q 'export function decorDeGraine'
+          curl -fsS https://sterenna.fr/lemegeton/espace/partage.js | grep -q 'export function lireCode'
+          curl -fsS https://sterenna.fr/lemegeton/catalogues/tetes.js | grep -q 'export const GARDE_ROBE'
+          curl -fsS https://sterenna.fr/lemegeton/espace/tetes.js | grep -q 'export function meuble'
+          curl -fsS https://sterenna.fr/lemegeton/catalogues/objets.js | grep -q 'export const OBJETS'
+          curl -fsS https://sterenna.fr/lemegeton/espace/objets.js | grep -q 'export function pieces'
+          curl -fsS https://sterenna.fr/lemegeton/espace/inventaire.js | grep -q 'export function gagner'
+          curl -fsS https://sterenna.fr/lemegeton/espace/livre.js | grep -q 'export function couverture'
+          curl -fsS https://sterenna.fr/lemegeton/robots/v3bis.js | grep -q 'export function attach'
+          curl -fsS https://sterenna.fr/lemegeton/moteur/rendu.js | grep -q 'export function dessinerPiece'
+          curl -fsS https://sterenna.fr/lemegeton/moteur/geometrie.js | grep -q 'export function prism'
+          curl -fsS https://sterenna.fr/lemegeton/svg/ | grep -q 'Lemegéton — versions SVG'
+          curl -fsS https://sterenna.fr/lemegeton/modeles/ | grep -q 'Lemegéton — modèles 3D'
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/texture.glb
+          curl -fsS "https://sterenna.fr/lemegeton/reel/?deploy=${{ github.sha }}" | grep -q 'Lemegéton — le vrai robot'
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/lemegeton-reel.glb
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/vendor/model-viewer.min.js
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/rotation/frame-13.webp
+          curl -fsS https://sterenna.fr/lemegeton/truescreen.js | grep -q 'build-truescreen'
+          curl -fsS https://sterenna.fr/lemegeton/bouche-styles.js | grep -q 'BoucheStyles'
+          curl -fsS https://sterenna.fr/lemegeton/bouche.js | grep -q 'LemegetonBouche'
           curl -fsS https://sterenna.fr/lemegeton/eyes/ | grep -q 'Lemegéton — yeux'
+          curl -fsS https://sterenna.fr/lemegeton/eyes/bouches.js | grep -q 'BoucheStyles'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/eyes.js
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/eyes/vendor/web-eye-animation.js
 

@@ -113,3 +113,47 @@ dialog.addEventListener("keydown", (event) => {
 });
 
 renderCards();
+
+// Rotation en 13 images (rotation/frame-01..13.webp) : lecture à 4 images/s, pause,
+// curseur, et glisser sur l'image pour tourner. Arrêtée si l'on réduit les animations.
+(() => {
+  const viewer = document.querySelector("[data-rotation]");
+  if (!viewer) return;
+  const image = viewer.querySelector("img");
+  const range = viewer.querySelector("[data-rotation-range]");
+  const index = viewer.querySelector("[data-rotation-index]");
+  const play = viewer.querySelector("[data-rotation-play]");
+  const COUNT = 13;
+  const frames = Array.from({ length: COUNT }, (_, i) => `./rotation/frame-${String(i + 1).padStart(2, "0")}.webp`);
+  for (const src of frames) new Image().src = src;
+  let frame = 0;
+  let timer = 0;
+  const show = (next) => {
+    frame = (next + COUNT) % COUNT;
+    image.src = frames[frame];
+    range.value = String(frame + 1);
+    index.textContent = `${String(frame + 1).padStart(2, "0")} / ${COUNT}`;
+  };
+  const setPlaying = (on) => {
+    clearInterval(timer);
+    if (on) timer = setInterval(() => show(frame + 1), 250);
+    play.setAttribute("aria-pressed", String(on));
+    play.textContent = on ? "Pause" : "Lecture";
+  };
+  play.addEventListener("click", () => setPlaying(play.getAttribute("aria-pressed") !== "true"));
+  range.addEventListener("input", () => { setPlaying(false); show(Number(range.value) - 1); });
+  let dragX = null;
+  let dragFrame = 0;
+  image.addEventListener("pointerdown", (event) => {
+    dragX = event.clientX;
+    dragFrame = frame;
+    setPlaying(false);
+    image.setPointerCapture(event.pointerId);
+  });
+  image.addEventListener("pointermove", (event) => {
+    if (dragX === null) return;
+    show(dragFrame + Math.round((dragX - event.clientX) / 24));
+  });
+  image.addEventListener("pointerup", () => { dragX = null; });
+  setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+})();

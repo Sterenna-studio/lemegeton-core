@@ -1,0 +1,15 @@
+partdown 2
+// Vent backing, name plate and socket panel, in the torso's axes.
+part "Torso trim" {
+  material "ABS"
+  color "#4a4844"
+  made by injection_mold
+  or made by print, material "PLA"
+  sketch vent_view on xz(49) { bar = slot(from: [-46, 95], to: [46, 95], width: 6) }
+  vent_back = extrude(vent_view, 1.5)
+  sketch plate_view on xz(-50) { plate = rect(92, 34, center: [0, 154], corner: 4) }
+  plate = extrude(plate_view, 2, down: true)
+  sketch ports_view on xz(-50) { panel = rect(84, 22, center: [0, 118], corner: 4) - circle(d: 11, center: [28, 118]) - circle(d: 7, center: [12, 118]) - rect(32, 9, center: [-18, 118], corner: 2) }
+  ports = extrude(ports_view, 2.5, down: true)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -4,12 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101110">
-  <meta name="description" content="Les yeux de Lemegéton côte à côte : overlay web, mosaïques Vidéotex du Minitel et rendu lisse, pilotés par les mêmes émotions.">
+  <meta name="description" content="Les yeux de Lemegéton côte à côte : overlay web, mosaïques Vidéotex du Minitel et rendu lisse, pilotés par les mêmes émotions, et les quatre styles de sa bouche.">
   <link rel="canonical" href="https://sterenna.fr/lemegeton/eyes/">
   <link rel="icon" type="image/webp" href="../assets/icon.webp?v=9be2aa3">
   <title>Lemegéton — yeux | Sterenna</title>
-  <link rel="stylesheet" href="./eyes.css?v=c5f1d146e1">
+  <link rel="stylesheet" href="./eyes.css?v=e26b0a15bd">
   <script src="./eyes.js?v=91f9cecf4c" defer></script>
+  <script src="../bouche-styles.js?v=ea5f76890f" defer></script>
+  <script src="../bouche.js?v=ad76b8c376" defer></script>
+  <script src="./bouches.js?v=43c7413005" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -24,9 +27,11 @@
     <section class="intro" aria-labelledby="eyes-title">
       <p class="eyebrow"><span class="signal-dot"></span> LEMEGÉTON · YEUX</p>
       <h1 id="eyes-title">Tous ses <em>regards.</em></h1>
-      <p class="lead">Les moteurs d’yeux de Lemegéton, côte à côte. Une émotion part vers tous à la fois : chacun la joue avec son propre vocabulaire, d’après le canon du personnage.</p>
+      <p class="lead">Les moteurs d’yeux de Lemegéton, côte à côte. Une émotion part vers tous à la fois : chacun la joue avec son propre vocabulaire, d’après le canon du personnage. Plus bas : <a href="#bouche">sa bouche, quand il parle</a>.</p>
     </section>
 
+    <!-- La barre collante reste avec les yeux : elle ne pilote pas la bouche. -->
+    <div class="yeux">
     <section class="controls" aria-label="Commandes">
       <div class="emotion-row" id="emotion-buttons" role="group" aria-label="Émotions du canon"></div>
       <div class="control-row">
@@ -109,6 +114,74 @@
           <span class="eye-caption">humeurs via le canon</span>
         </figcaption>
       </figure>
+    </section>
+
+    </div>
+
+    <section class="bouche" id="bouche" aria-labelledby="bouche-title">
+      <h2 id="bouche-title">Et quand il <em>parle ?</em></h2>
+      <p class="lead">Le canon ne lui donne que des yeux. La bouche est un essai, repris de Sigil : au repos, rien n’est dessiné, elle n’existe que le temps d’une phrase. Voici ses quatre styles, sur la même phrase.</p>
+
+      <div class="bouche-controls" role="group" aria-label="Commandes de la bouche">
+        <form class="control-row" id="bouche-dire">
+          <input type="text" id="bouche-phrase" maxlength="120" value="Bonjour, je suis Lemegéton." aria-label="Phrase à faire dire à Lemegéton">
+          <button class="emotion emotion-neutral" type="submit">Dire</button>
+          <button class="emotion" type="button" data-phrase="Maman, papa, bébé !">Lèvres fermées</button>
+          <button class="emotion" type="button" data-phrase="Oh ! Ah ! Eh ! Oh !">Grandes voyelles</button>
+        </form>
+        <div class="control-row">
+          <label class="palette">Ouverture <input type="range" id="bouche-ouverture" min="0" max="100" value="0"> <output id="bouche-valeur" for="bouche-ouverture">0 %</output></label>
+          <span class="palette" role="group" aria-label="Type d’écran">Écran
+            <button class="skin" type="button" data-ecran="moderne" aria-pressed="true">Moderne</button>
+            <button class="skin" type="button" data-ecran="retro" aria-pressed="false">Rétro</button>
+          </span>
+          <p class="status" id="bouche-statut" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="eye-grid" role="group" aria-label="Styles de bouche">
+        <figure class="eye-card">
+          <div class="eye-screen" data-bouche="egaliseur"></div>
+          <figcaption>
+            <h3>Égaliseur</h3>
+            <p>Sept barres de VU-mètre sous les yeux : une créature-machine qui parle en signal.</p>
+            <p class="where">Visage de Sigil · robot de la galerie</p>
+            <span class="eye-caption">style par défaut</span>
+          </figcaption>
+        </figure>
+        <figure class="eye-card">
+          <div class="eye-screen" data-bouche="onde"></div>
+          <figcaption>
+            <h3>Onde</h3>
+            <p>Une ligne qui ondule avec la voix, comme un oscilloscope.</p>
+            <p class="where">Visage de Sigil · robot de la galerie</p>
+            <span class="eye-caption">amplitude = ouverture</span>
+          </figcaption>
+        </figure>
+        <figure class="eye-card">
+          <div class="eye-screen" data-bouche="pixels"></div>
+          <figcaption>
+            <h3>Mosaïque</h3>
+            <p>Une bouche en gros pixels, avec les seuils du firmware Minitel_Sigil.</p>
+            <p class="where">Visage de Sigil · robot de la galerie · mêmes crans sur le Minitel réel</p>
+            <span class="eye-caption">fermée + 3 crans : 8, 35 et 65 %</span>
+          </figcaption>
+        </figure>
+        <figure class="eye-card">
+          <div class="eye-screen" data-bouche="lueur"></div>
+          <figcaption>
+            <h3>Lueur des yeux</h3>
+            <p>Pas de bouche du tout : les yeux s’illuminent et grossissent un peu quand il parle.</p>
+            <p class="where">Visage de Sigil · robot de la galerie</p>
+            <span class="eye-caption">fidèle au canon</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <h3>Comment il lit une phrase</h3>
+      <div class="ruban" id="bouche-ruban" aria-hidden="true"></div>
+      <p>Une colonne par lettre, haute comme la bouche est ouverte : grande sur A, E et O, moyenne sur I, U et Y, fermée sur M, B et P, avec une pause à chaque espace et à la ponctuation. C’est une parole simulée, sans son, avec les mêmes règles que dans Sigil.</p>
+      <p>Pour la voir sur le robot : bouton « Bouche (test) » dans <a href="../espace/studio/">le studio</a>.</p>
     </section>
 
     <section class="missing" aria-labelledby="missing-title">

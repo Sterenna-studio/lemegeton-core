@@ -1,0 +1,16 @@
+partdown 2
+// One stage of the extending arm. Origin: the elbow pivot when drawn in.
+part "Arm tube" {
+  material "6061-T6"
+  color "#4c4e4a"
+  made by turn
+  or made by print, material "PLA"
+  param od: length = 11.8 in 8..22 "Outside"
+  param id: length = 9 in 6..20 "Inside"
+  // Ribs, which read as the spiral hose.
+  sketch half_view on xz {
+    wall = polygon([[id / 2, -14.2], [od / 2, -14.2], [od / 2, -50], [id / 2, -50]]) - repeat(rect(1, 2.6), at: row(from: [od / 2, -18.5], to: [od / 2, -46.5], count: 6))
+  }
+  tube = revolve(half_view, axis: y)
+  frame rail = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+}

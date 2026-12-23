@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="Les modèles 3D de Lemegéton, petit robot Minitel en bois : modèle texturé, maillage maître.">
+  <link rel="canonical" href="https://sterenna.fr/lemegeton/modeles/">
+  <link rel="icon" type="image/webp" href="../assets/icon.webp?v=9be2aa3">
+  <title>Lemegéton — modèles 3D | Sterenna</title>
+  <link rel="stylesheet" href="../styles.css?v=c6ac0d0f74">
+  <script type="module" src="./vendor/model-viewer.min.js"></script>
+  <script src="./modeles.js?v=7d0ebd7d29" defer></script>
+</head>
+<body id="top">
+  <header class="topbar">
+    <a class="wordmark" href="../" aria-label="Lemegéton, carnet de création"><span class="wordmark-mark">S</span><span>STERENNA <i>·</i> LEMEGÉTON</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="../#galerie">Galerie</a>
+      <a href="../#rotation">Rotation</a>
+      <a href="../modeles/" aria-current="page">Modèles 3D</a>
+      <a href="../reel/">Vrai robot</a>
+      <a href="../svg/">Versions SVG</a>
+      <a href="../espace/">Espace</a>
+      <a href="../eyes/">Les yeux</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-head" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="signal-dot signal-dot-cyan"></span> DANS L’ATELIER · MODÈLES EN ÉTUDE</p>
+      <h1 id="page-title">Les modèles,<br><em>en volume.</em></h1>
+      <p>Chaque modèle se tourne à la souris ou au doigt, et se zoome. Ce sont des copies allégées pour le Web (maillage simplifié, textures réduites) : les sources, les rigs et les scènes Blender restent à l’atelier. Rien ici n’est définitif. Les deux plus lourds (3 à 4 Mo) ne se chargent qu’à la demande.</p>
+    </section>
+    <section class="page-grid" aria-label="Modèles 3D">
+      <figure class="page-card">
+        <div class="page-card__stage">
+          <model-viewer id="mv-rig" src="./lemegeton-rig.glb" alt="Lemegéton articulé : modèle 3D animé à faire tourner" camera-controls autoplay animation-name="salut" camera-orbit="-28deg 78deg auto" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy"></model-viewer>
+        </div>
+        <figcaption>
+          <span class="page-card__tag">Modèle articulé</span>
+          <h2>Celui qui bouge</h2>
+          <p>Lemegéton redessiné pièce par pièce, avec un os par articulation : cou, épaules, coudes, bras extensibles, doigts, hanches, genoux, chevilles et antenne. C’est lui qui vit dans <a href="../espace/3d/">la salle en 3D</a>.</p>
+          <div class="page-card__row"><button class="robot-chip" type="button" data-anime="salut" aria-pressed="true">Saluer</button><button class="robot-chip" type="button" data-anime="marche" aria-pressed="false">Marcher</button></div>
+          <p class="page-card__meta">22 000 triangles · 29 os · 0,6 Mo</p>
+        </figcaption>
+      </figure>
+      <figure class="page-card">
+        <div class="page-card__stage">
+          <model-viewer id="mv-reel" src="./lemegeton-reel.glb" alt="Le vrai robot Lemegéton : modèle 3D à faire tourner" camera-controls camera-orbit="-28deg 78deg auto" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy" reveal="manual">
+            <button class="robot-chip model-load" slot="poster" type="button" data-load="mv-reel">Charger en 3D</button>
+          </model-viewer>
+        </div>
+        <figcaption>
+          <span class="page-card__tag">Projet de robot</span>
+          <h2>Celui qui pourrait exister</h2>
+          <p>Le vrai robot : coque imprimée, servomoteurs, roues, écran et batterie. Il n’est pas encore construit. Sa page permet de <a href="../reel/">l’ouvrir et de le démonter</a>.</p>
+          <p class="page-card__meta">41 000 triangles · 235 pièces · 1 Mo</p>
+        </figcaption>
+      </figure>
+      <figure class="page-card">
+        <div class="page-card__stage">
+          <model-viewer id="mv-texture" src="./texture.glb" poster="../assets/model-textured.webp" alt="Le modèle texturé : modèle 3D de Lemegéton à faire tourner" camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy" reveal="manual">
+            <button class="robot-chip model-load" slot="poster" type="button" data-load="mv-texture">Charger en 3D</button>
+          </model-viewer>
+        </div>
+        <figcaption>
+          <span class="page-card__tag">Modèle de travail</span>
+          <h2>Le modèle texturé</h2>
+          <p>La base retenue pour l’atelier : géométrie du modèle maître, texture de bois patiné. Le bouton « Sans texture » montre le maillage maître seul, tel qu’il est arrivé sans UV ni image.</p>
+          <div class="page-card__row"><button class="robot-chip" type="button" data-untexture="mv-texture" aria-pressed="false">Sans texture</button></div>
+          <p class="page-card__meta">108 000 triangles (simplifié depuis 1,35 million) · 3,2 Mo</p>
+        </figcaption>
+      </figure>
+      <figure class="page-card">
+        <div class="page-card__stage">
+          <model-viewer id="mv-generation-0410" src="./generation-0410.glb" poster="../assets/model-sample.webp" alt="Une autre silhouette : modèle 3D de Lemegéton à faire tourner" camera-controls auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy" reveal="manual">
+            <button class="robot-chip model-load" slot="poster" type="button" data-load="mv-generation-0410">Charger en 3D</button>
+          </model-viewer>
+        </div>
+        <figcaption>
+          <span class="page-card__tag">Génération du 4 octobre</span>
+          <h2>Une autre silhouette</h2>
+          <p>Une génération distincte, gardée pour comparer les proportions et la matière. Elle ne remplace pas la source du personnage.</p>
+          <div class="page-card__row"></div>
+          <p class="page-card__meta">90 000 triangles · 3,7 Mo</p>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="footer-brand" href="https://sterenna.fr/">STERENNA</a>
+    <span>Un carnet de création · Limoges, France</span>
+    <a href="../">Retour au carnet ↑</a>
+  </footer>
+</body>
+</html>

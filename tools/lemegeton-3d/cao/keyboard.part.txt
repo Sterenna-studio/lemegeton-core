@@ -1,0 +1,20 @@
+partdown 2
+// Its own body, so the site can light or press it apart from the torso.
+part "Keyboard" {
+  material "ABS"
+  color "#3b3936"
+  made by injection_mold
+  or made by print, material "PLA"
+
+  // Tray, flat on the slope.
+  sketch tray_plan on xy { tray = rect(146, 88, corner: 5) }
+  tray = extrude(tray_plan, 2)
+  soft_tray = fillet(edges(tray.top, tray.sides), 0.8)
+
+  // Maker's strip above the keys.
+  sketch strip_plan on xy(2) { strip = rect(48, 8, center: [-42, 36.5], corner: 1.5) }
+  strip = extrude(strip_plan, 1)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

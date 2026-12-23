@@ -1,0 +1,11 @@
+partdown 2
+// Orange band that shows the ball turning, in the ball's axes.
+part "Shoulder band" {
+  material "ABS"
+  color "#ff8a00"
+  made by injection_mold
+  or made by print, material "PLA"
+  sketch band_view on yz { band = circle(r: 19.8) - circle(r: 18.4) }
+  band = extrude(band_view, 2.4, both: true)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
