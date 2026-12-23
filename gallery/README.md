@@ -237,7 +237,21 @@ temps de changer de tête. Studio : tuile « Roulettes » (P) ; atelier des anim
 roulettes » et « Rouler ».
 
 Réglages dans `catalogues/pieds.js` ; rendu par `roues`, `roule` et `penche` de la v3bis (à 0, le
-robot d’avant, à l’identique). À venir (#48) : patins.
+robot d’avant, à l’identique).
+
+## Patins (pièce v2, issue #48)
+
+« Patins » (ou **P**) : un patin à quatre roues sort sous chaque semelle et Lemegéton garde ses
+jambes. Il patine : un pied pousse sur le côté et vers l’arrière, à plat, puis revient levé, pendant
+que l’autre porte le corps, qui penche au-dessus de lui ; bras en opposition, genoux souples. Quand
+il freine ou lâche la direction, il finit en glissant sur ses deux pieds.
+
+- Conduite dans `catalogues/pieds.js` (`patins`) : 1,75 fois la marche, départ plus lent et arrêt
+  plus long que les roulettes, et plus d’énergie dépensée (il pousse).
+- Dans `robots/v3bis.js` : `motion.patins` (0 à 1) et `motion.foulee` (0 à 1), au rythme de `phase`.
+  À 0, le robot est exactement celui d’avant.
+
+Studio : tuile « Patins » ; atelier des animations : « Chausser ses patins » et « Patiner ».
 
 ## Rétroréacteurs (pièce v2, issue #48)
 

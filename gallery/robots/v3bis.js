@@ -127,6 +127,27 @@ function roulettes(cx, sorties, angle) {
     return prism(profil, cx - 27, cx + 27, K.dark, { x0: cote(cx - 27), x1: cote(cx + 27) });
   });
 }
+/** Patins à roulettes : hauteur sous la semelle, rayon des roues (la moitié d'une roulette). */
+const PATIN = { haut: 19, rayon: 7.5 };
+/**
+ * Un patin sous un pied : quatre roues sur deux essieux, un frein à l'avant et une platine.
+ * Les roues et le frein portent roule : render les trie par profondeur, la platine vient après.
+ */
+function patin(cx, sorties, angle) {
+  const dy = PATIN.haut * (1 - sorties);
+  const y = PATIN.rayon - PATIN.haut + dy;
+  const moyeu = `<g transform="rotate(${f1(-angle / DEG)})"><circle r="4.4" fill="${K.metal}"/><path d="M0 0V-4M0 0L3.5 2M0 0L-3.5 2" stroke="${K.dark}" stroke-width="1.6"/></g>`;
+  const roues = [-16, 31].flatMap((z) => [-1, 1].map((side) => {
+    const profil = Array.from({ length: 10 }, (_, i) => [z + PATIN.rayon * Math.sin(i * Math.PI / 5), y + PATIN.rayon * Math.cos(i * Math.PI / 5)]);
+    const [x0, x1] = side < 0 ? [cx - 31, cx - 17] : [cx + 17, cx + 31];
+    const cote = (x) => frame([x, y, z], [0, 0, -1], [0, -1, 0], moyeu);
+    return { ...prism(profil, x0, x1, K.orange, { x0: cote(x0), x1: cote(x1) }), roule: true };
+  }));
+  const frein = { ...box(cx - 8, cx + 8, dy - 14, dy - 5, 41, 51, K.orange), roule: true };
+  return [...roues, frein, box(cx - 23, cx + 23, dy - 6, dy + 1, -27, 47, K.metal)];
+}
+/** Foulée : écart et recul du pied qui pousse, ouverture de sa pointe (degrés), hauteur au retour. */
+const FOULEE = { ecart: 30, recul: 34, ouverture: 20, retour: 12, appui: 9, roulis: 5 };
 /** Rétroréacteurs : hauteur de la tuyère sous la semelle, rayons en haut et en bas, longueur de flamme. */
 const TUYERE = { haut: 18, r0: 13, r1: 21, z: 9, flamme: 105 };
 /** Une tuyère sous un pied : une cloche à huit pans, et son anneau chaud en bas. */
@@ -279,24 +300,32 @@ function screenFrame(fn) {
  * Rétroréacteurs (issue #48) : jets (0 à 1) sort les tuyères sous les semelles (il se tient
  * dessus au sol), poussee (0 à 1) allume les flammes ; en l'air (jump), penche incline aussi les
  * jambes : tout le robot bascule, et la flamme pousse vers l'arrière.
+ * Patins (issue #48) : patins (0 à 1) sort un patin sous chaque semelle, roule tourne aussi leurs
+ * roues ; foulee (0 à 1) : au rythme de phase, un pied pousse sur le côté et vers l'arrière, à
+ * plat, puis revient levé ; l'autre porte le corps, qui penche au-dessus de lui.
  * Collisions : un bras posé qui entrerait dans la tête est dégagé (degager) ; pas quand la tête
  * est portée à la main (headLift), où les bras la tiennent.
  */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null, roues = 0, roule = 0, penche = 0, jets = 0, poussee = 0 } = {}) {
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null, roues = 0, roule = 0, penche = 0, jets = 0, poussee = 0, patins = 0, foulee = 0 } = {}) {
   const { sorties } = tempsRoues(roues);
   if (roues) walk *= 1 - sorties; // sur roulettes, plus de pas
   if (jets) walk *= 1 - jets; // ni en vol
+  if (patins) walk *= 1 - patins; // sur patins, la foulée remplace le pas
   // walk (0 à 1) : amplitude de la marche ; phase : avancée du pas (radians).
   const step = Math.sin(phase) * walk * (1 + run * .5);
+  const pousse = Math.sin(phase) * foulee * patins;
   const bob = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 3 * (1 - walk)) + Math.abs(Math.sin(phase)) * 4 * walk + Math.abs(Math.sin(phase)) * 4 * walk * run;
   const tilt = still ? 0 : Math.sin(t * 2 * Math.PI / 6.8) * 1.4 * DEG;
-  const swing = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 5 * DEG * (1 - walk)) - step * 20 * DEG;
+  const swing = (still ? 0 : Math.sin(t * 2 * Math.PI / 3.4) * 5 * DEG * (1 - walk)) - (step + pousse * 1.4) * 20 * DEG;
   const drop = descente(crouch, roues);
   const up = shift([0, bob - drop, 0]);
   // Transformations des mouvements : absentes (null) au repos, pour garder l'image de la v3
   // au caractère près (une transformation neutre arrondit quand même les nombres).
-  const lean = run * walk || penche ? rotX([0, 90 - drop, 0], (run * walk * 7 + penche) * DEG) : null;
-  const leve = jump + TUYERE.haut * jets;
+  const avance = run * walk || penche ? rotX([0, 90 - drop, 0], (run * walk * 7 + penche) * DEG) : null;
+  // En patinant, le buste penche aussi sur le côté, au-dessus du pied qui porte.
+  const cote = pousse ? rotZ([0, 90 - drop, 0], pousse * FOULEE.roulis * DEG) : null;
+  const lean = avance && cote ? (p) => cote(avance(p)) : avance ?? cote;
+  const leve = jump + TUYERE.haut * jets + PATIN.haut * patins;
   const lift = leve ? shift([0, leve, 0]) : null;
   const carry = headLift ? shift(headLift) : null;
   const reach = (crouch * 30 + air * 55) * DEG;
@@ -307,7 +336,21 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
   // En vol, chaque jambe suit l'inclinaison du corps et balance un peu, à son rythme.
   const envol = jets * Math.min(1, jump / 30);
   const balance = (side) => side * step * 22 + (envol ? envol * (penche + (still ? 0 : Math.sin(t * 2.1 + side) * 2.5)) : 0);
-  const jambe = (side) => [rotX([0, 90, 0], balance(side) * DEG), squat, lift];
+  // Foulée du patineur : le pied reste à plat (la cheville compense), la jambe le suit depuis la hanche.
+  const glissade = (side) => {
+    if (!pousse) return null;
+    const u = side * pousse, hanche = 90 - drop;
+    const suit = (y) => Math.max(0, Math.min(1, (hanche - y) / (hanche - 34)));
+    if (u < 0) return (p) => [p[0] + side * FOULEE.appui * u * suit(p[1]), p[1], p[2]];
+    // Le pied revient quand |sin| décroît : il se lève, puis se repose à sa place.
+    const haut = Math.max(0, -Math.sin(2 * phase)) * FOULEE.retour * foulee * patins;
+    const ouvre = rotY([side * 40, 0, 0], side * FOULEE.ouverture * u * DEG);
+    return (p) => {
+      const k = suit(p[1]), q = ouvre(p);
+      return [q[0] + side * FOULEE.ecart * u * k, q[1] + haut * k, q[2] - FOULEE.recul * u * k];
+    };
+  };
+  const jambe = (side) => [rotX([0, 90, 0], balance(side) * DEG), squat, glissade(side), lift];
   // Flammes : de la tuyère à la pointe, qui vacille.
   const flammes = jets && poussee > .01 ? [-1, 1].map((side) => {
     const vacille = still ? 1 : 1 + .1 * Math.sin(t * 47 + side) + .07 * Math.sin(t * 83 + side * 2);
@@ -362,6 +405,7 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
     legs: [-1, 1].map((side) => [
       ...(roues ? roulettes(side * 40, sorties, roule).map((part) => apply(part, lift)) : []),
       ...(jets ? tuyere(side * 40, jets).map((part) => apply(part, ...jambe(side))) : []),
+      ...(patins ? patin(side * 40, patins, roule * ROUE.rayon / PATIN.rayon).map((part) => apply(part, ...jambe(side))) : []),
       ...leg(side * 40).map((part) => apply(part, ...jambe(side))),
     ]),
     arms,
@@ -378,9 +422,9 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
 export const CROUCH = 30;
 /** Rayon d'une roulette (unités du modèle). */
 export const RAYON_ROUE = ROUE.rayon;
-/** Hauteur dont le haut du robot descend, accroupi et/ou sur roulettes (jambes rétractées) ; négative sur ses tuyères. */
-export function descente(crouch = 0, roues = 0, jets = 0) {
-  if (jets) return descente(crouch, roues) - TUYERE.haut * jets;
+/** Hauteur dont le haut du robot descend, accroupi et/ou sur roulettes (jambes rétractées) ; négative sur ses tuyères ou ses patins. */
+export function descente(crouch = 0, roues = 0, jets = 0, patins = 0) {
+  if (jets || patins) return descente(crouch, roues) - TUYERE.haut * jets - PATIN.haut * patins;
   if (!roues) return crouch * CROUCH;
   const { sorties, rentrees } = tempsRoues(roues);
   return crouch * CROUCH * (1 - .8 * rentrees) - ROUE.sortie * sorties + ROUE.course * rentrees;
@@ -399,7 +443,9 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
   const size = pose?.scale ?? 1;
   const draw = (parts) => parts.map((part) => drawPart(part, cam)).join("");
   const bodyDepth = groupDepth(model.body, cam);
-  const legs = model.legs.map((parts, i) => ({ parts, feu: model.flammes?.[i] })).sort((a, b) => groupDepth(a.parts, cam) - groupDepth(b.parts, cam));
+  // Roues de patin : de la plus lointaine à la plus proche, avant la platine et le pied.
+  const range = (parts) => (motion.patins ? [...parts.filter((p) => p.roule).sort((a, b) => groupDepth([a], cam) - groupDepth([b], cam)), ...parts.filter((p) => !p.roule)] : parts);
+  const legs = model.legs.map(range).map((parts, i) => ({ parts, feu: model.flammes?.[i] })).sort((a, b) => groupDepth(a.parts, cam) - groupDepth(b.parts, cam));
   // Lueur des flammes au sol, sous chaque pied, d'autant plus vive qu'il est bas.
   const braise = (model.flammes ?? []).map(([base]) => {
     const [gx, gy] = cam.proj([base.c[0], 0, base.c[2]]);
