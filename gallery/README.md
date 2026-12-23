@@ -76,6 +76,9 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
   grille.
 - `espace/` : l’atelier, une petite pièce en pseudo-3D où la v3 marche.
 - `modeles/` : les modèles 3D dans une visionneuse (model-viewer), chargés à la demande.
+- `reel/` : le projet de vrai robot à servomoteurs (gestes, coque transparente, vue éclatée). Son
+  modèle `modeles/lemegeton-reel.glb` vient de `tools/lemegeton-3d/build-reel.mjs`, sa planche de
+  visages de `robot-reel/outils/visages.mjs` ; ses programmes sont dans `robot-reel/`.
 - `eyes/` : l’aperçu des moteurs d’yeux.
 
 ## Rotation

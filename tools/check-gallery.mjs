@@ -50,7 +50,7 @@ const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
-for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html", "espace/3d/index.html"]) {
+for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html", "espace/3d/index.html", "reel/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
   const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume|data-robot-model|data-svg)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
@@ -129,6 +129,22 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const { execFileSync } = await import("node:child_process");
   for (const f of await readdir(join(gallery, "salle3d"))) execFileSync(process.execPath, ["--check", join(gallery, "salle3d", f)]);
   assert.ok((await stat(join(gallery, "modeles", "lemegeton-rig.glb"))).size < 900_000, "lemegeton-rig.glb : trop lourd pour la page");
+}
+// Vrai robot : la page, son modèle (os, animations, coque isolée) et la planche tirée du canon.
+{
+  const page = await readFile(join(gallery, "reel", "index.html"), "utf8"), js = await readFile(join(gallery, "reel", "reel.js"), "utf8");
+  assert.ok(page.includes("Rien n’a été construit") && page.includes("quelqu’un de qualifié"), "reel/ : l’état du projet et la mise en garde doivent rester");
+  const glb = await readFile(join(gallery, "modeles", "lemegeton-reel.glb"));
+  assert.ok(glb.length < 1_300_000, "lemegeton-reel.glb : trop lourd pour la page");
+  const g = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
+  const noms = g.animations.map((a) => a.name);
+  for (const [, n] of page.matchAll(/data-geste="([^"]+)"/g)) assert.ok(noms.includes(n), `reel/ : geste ${n} absent du modèle`);
+  assert.ok(noms.includes("eclate") && g.materials.some((m) => m.name === "coque"), "reel/ : vue éclatée ou coque manquante");
+  const planche = JSON.parse(js.match(/visages:début \*\/([\s\S]*?)\/\* visages:fin/)[1]);
+  const canon = JSON.parse(await readFile(join(gallery, "..", "canon", "emotions.json"), "utf8")).emotions.map((e) => e.id);
+  assert.deepEqual(Object.keys(planche), canon, "reel/ : les dix visages du canon, dans l’ordre");
+  const h = await readFile(join(gallery, "..", "robot-reel", "commun", "lmg_visages.h"), "utf8");
+  for (const [id, v] of Object.entries(planche)) assert.ok(h.includes(`{${v.g.map((n) => "0x" + n.toString(16).padStart(5, "0")).join(", ")}}, // ${id}`), `visage ${id} : page et programme différents`);
 }
 // Hublot (pièce v2) : la vue sur l'espace est dans une couche qui n'est pas réécrite à chaque image.
 {

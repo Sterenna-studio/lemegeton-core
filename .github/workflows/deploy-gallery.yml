@@ -13,6 +13,7 @@ on:
       - 'tools/build-lemegeton-svg-v4.mjs'
       - 'tools/build-lemegeton-svg-v5.mjs'
       - 'tools/lemegeton/**'
+      - 'robot-reel/commun/lmg_visages.h'
       - '.github/workflows/deploy-gallery.yml'
   workflow_dispatch:
 
@@ -116,6 +117,8 @@ jobs:
           curl -fsS https://sterenna.fr/lemegeton/svg/ | grep -q 'Lemegéton — versions SVG'
           curl -fsS https://sterenna.fr/lemegeton/modeles/ | grep -q 'Lemegéton — modèles 3D'
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/texture.glb
+          curl -fsS "https://sterenna.fr/lemegeton/reel/?deploy=${{ github.sha }}" | grep -q 'Lemegéton — le vrai robot'
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/lemegeton-reel.glb
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/modeles/vendor/model-viewer.min.js
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/rotation/frame-13.webp
           curl -fsS https://sterenna.fr/lemegeton/truescreen.js | grep -q 'build-truescreen'
