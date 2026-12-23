@@ -213,4 +213,45 @@ cas("ombres : à l'opposé de la lumière, plus loin en l'air, coupées à la so
   assert.ok(OMBRES.eclaireParEcran(source, [0, 100]) > .9 && OMBRES.eclaireParEcran(source, [0, -100]) === 0 && OMBRES.eclaireParEcran(source, [0, 900]) === 0, "l'écran éclaire devant lui, pas derrière ni au loin");
 });
 
+const TRAJET = await charger("espace/trajet.js");
+cas("trajets : contourner, viser un meuble, être enfermé, pièces au hasard", () => {
+  const bornes = [-372, 402];
+  const dedans = (p, r) => p.x > r[0] + .5 && p.x < r[1] - .5 && p.z > r[2] + .5 && p.z < r[3] - .5;
+  const suit = (depart, points, rects) => {
+    let a = depart;
+    for (const b of points) {
+      for (let k = 0; k <= 200; k++) assert.ok(!rects.some((r) => dedans({ x: a.x + (b.x - a.x) * k / 200, z: a.z + (b.z - a.z) * k / 200 }, r)), "le trajet traverse un meuble");
+      assert.ok(b.x >= bornes[0] && b.x <= bornes[1] && b.z >= bornes[0] && b.z <= bornes[1], "le trajet sort de la pièce");
+      a = b;
+    }
+  };
+  const pouf = TRAJET.elargir([-30, 30, -30, 30], 48);
+  const a = { x: 200, z: 0 }, b = { x: -200, z: 0 };
+  assert.deepEqual(TRAJET.trajet(a, { x: 200, z: 100 }, [pouf], bornes), [{ x: 200, z: 100 }]);
+  const autour = TRAJET.trajet(a, b, [pouf], bornes);
+  suit(a, autour, [pouf]);
+  assert.deepEqual(autour.at(-1), b);
+  assert.ok(autour.length === 3 && TRAJET.longueur(a, autour) < 470, "au plus court, par deux coins");
+  // Dans le pouf : juste au bord, du côté le plus proche du point visé.
+  assert.deepEqual(TRAJET.trajet(a, { x: 60, z: 0 }, [pouf], bornes), [{ x: 78 + TRAJET.MARGE, z: 0 }]);
+  // Une cloison d'un mur à l'autre : il s'en approche, sans la traverser.
+  const cloison = [-20, 20, -500, 500];
+  const contre = TRAJET.trajet(a, b, [cloison], bornes);
+  suit(a, contre, [cloison]);
+  assert.ok(contre.every((p) => p.x >= 20), "cloison");
+  let graine = 7;
+  const hasard = () => (graine = graine * 16807 % 2147483647) / 2147483647;
+  let detours = 0;
+  for (let i = 0; i < 300; i++) {
+    const point = () => ({ x: -372 + 774 * hasard(), z: -372 + 774 * hasard() });
+    const rects = Array.from({ length: 12 }, () => { const p = point(); return TRAJET.elargir([p.x, p.x + 60 * hasard(), p.z, p.z + 60 * hasard()], 48); });
+    let depart = point();
+    while (rects.some((r) => dedans(depart, r))) depart = point();
+    const points = TRAJET.trajet(depart, point(), rects, bornes);
+    suit(depart, points, rects);
+    if (points.length > 1) detours++;
+  }
+  assert.ok(detours > 50, "les pièces au hasard doivent demander des détours");
+});
+
 console.log(`État de l'atelier : ${n} cas OK`);

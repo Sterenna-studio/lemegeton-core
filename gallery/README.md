@@ -226,6 +226,14 @@ l’appui (`appui: [début, fin]` dans le catalogue), le bouton s’enfonce et s
 (classe `lmg3-appui`). Le contrôle des collisions suit le bras plié ; seul le bout des doigts
 peut toucher la tête. Le geste est dans la pièce v2 (touche 8) et le studio.
 
+## Trajets (pièce v2)
+
+`espace/trajet.js` calcule le plus court chemin autour des meubles et des objets, à pied, sur roues
+comme en vol : chaque meuble est un rectangle élargi de l’encombrement du robot, et le chemin passe
+par ses coins. Un point visé dans un meuble, ou enfermé, devient l’endroit accessible le plus proche
+(l’anneau bleu s’y place). Le trajet est refait si un objet bouge ou si l’élan écarte Lemegéton de
+sa route. Au clavier, rien ne change : il va où on le mène.
+
 ## Roulettes (pièce v2, issue #48)
 
 « Roulettes » (ou **P**, qui passe aux pieds suivants) : les roulettes sortent sous les semelles, puis les jambes se rétractent

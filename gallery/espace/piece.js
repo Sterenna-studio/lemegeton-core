@@ -65,6 +65,7 @@ import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from
 import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=536a6c861c";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
 import { FORCE, LUNE, PLAFONNIER, decoupes, dessiner as dessinerOmbre, eclaireParEcran, eclaireParLune, surfaces, trace as traceOmbre } from "./ombres.js?v=a224e38e95";
+import { elargir, libre as voieLibre, longueur, trajet } from "./trajet.js?v=6b85610f58";
 import { PIEDS, piedsDe } from "../catalogues/pieds.js?v=70b074007e";
 import { ancre, codePiece, lireCode } from "./partage.js?v=25633610a2";
 import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=3b41a80b49";
@@ -1218,14 +1219,38 @@ ${styleEnergie()}
   }
   marquerDeCote();
 
+  const route = { but: null, objects: null, rects: [], points: [] };
   function direction() {
     const clavier = directionClavier(state.keys, CAM.yaw);
-    if (clavier) return { ...clavier, dist: Infinity };
+    if (clavier) return { ...clavier, dist: Infinity, pas: Infinity };
     if (!state.target) return null;
-    const dx = state.target.x - state.x, dz = state.target.z - state.z;
+    // Trajet (trajet.js) : recalculé pour une nouvelle destination, si un objet a bougé ou si
+    // l'élan l'a écarté de sa route. Une destination hors d'atteinte devient la plus proche possible.
+    const ici = { x: state.x, z: state.z };
+    if (route.objects !== objects) Object.assign(route, { objects, but: null, rects: objects.map((o) => elargir(o.solid, BODY)) });
+    if (route.but !== state.target || !voieLibre(ici, route.points[0], route.rects)) {
+      const memeBut = route.but === state.target;
+      route.points = trajet(ici, state.target, route.rects, [-R + BODY, R - BODY + 30]);
+      if (!route.points.length) { state.target = null; route.but = null; return null; }
+      const nouveau = { ...route.points.at(-1) };
+      if (!memeBut && !state.garde && !transport && Math.hypot(nouveau.x - state.target.x, nouveau.z - state.target.z) > 2 * BODY) tell("Pas de passage jusque-là : Lemegéton s’approche au plus près.");
+      // Même destination recalculée : le compteur d'abandon (visait) continue.
+      if (memeBut && state.visait === state.target) state.visait = nouveau;
+      state.target = route.but = nouveau;
+    }
+    // Il coupe dès qu'il voit le point suivant.
+    const { points } = route;
+    while (points.length > 1 && (voieLibre(ici, points[1], route.rects) || Math.hypot(points[0].x - ici.x, points[0].z - ici.z) < 2)) points.shift();
+    const dx = points[0].x - state.x, dz = points[0].z - state.z;
     const dist = Math.hypot(dx, dz);
-    if (dist < 6) { state.target = null; return null; }
-    return { dx: dx / dist, dz: dz / dist, dist };
+    if (points.length === 1 && dist < 6) { state.target = null; return null; }
+    // Pour freiner : jusqu'au bout si la route est droite, au prochain coin s'il faut y tourner.
+    let suite = 0;
+    if (points.length > 1) {
+      const ex = points[1].x - points[0].x, ez = points[1].z - points[0].z;
+      suite = Math.max(0, (dx * ex + dz * ez) / ((dist * Math.hypot(ex, ez)) || 1)) * longueur(points[0], points.slice(1)) + 12;
+    }
+    return { dx: dx / (dist || 1), dz: dz / (dist || 1), dist: dist + suite, pas: dist };
   }
 
   let raf = 0;
@@ -1296,7 +1321,7 @@ ${styleEnergie()}
       state.heading += Math.sign(gap) * Math.min(Math.abs(gap), dt * 420);
       if (Math.abs(gap) < 70) {
         const pace = (crouching() ? SNEAK : 1 + (RUN - 1) * state.run) * vitesseEnergie(state.energie);
-        const stepLength = Math.min(dir.dist, SPEED * pace * dt * (1 - Math.abs(gap) / 140));
+        const stepLength = Math.min(dir.pas, SPEED * pace * dt * (1 - Math.abs(gap) / 140));
         const nx = state.x + dir.dx * stepLength, nz = state.z + dir.dz * stepLength;
         if (!blocked(nx, nz)) { state.x = nx; state.z = nz; moving = true; }
         else if (!blocked(nx, state.z)) { state.x = nx; moving = true; }
@@ -1315,11 +1340,11 @@ ${styleEnergie()}
     }
     state.penche += (elanRoues - state.penche) * Math.min(1, dt * 7);
     if (Math.abs(state.penche) < .02) state.penche = 0;
-    // Point hors d'atteinte (dans un meuble) : on abandonne après un moment sans approcher.
+    // Sécurité : s'il n'avance plus sur son trajet, on abandonne après un moment.
     // Une nouvelle destination repart de zéro (elle peut être plus loin que la précédente).
     if (state.target !== state.visait) { state.visait = state.target; state.best = Infinity; state.stall = 0; }
     if (state.target && !state.keys.size) {
-      const left = Math.hypot(state.target.x - state.x, state.target.z - state.z);
+      const left = longueur(state, route.points);
       if (left < (state.best ?? Infinity) - 1) { state.best = left; state.stall = 0; } else state.stall = (state.stall ?? 0) + dt;
       if (state.stall > .5) state.target = null;
     }
