@@ -1,0 +1,21 @@
+partdown 2
+// Turns the head left and right. Origin: the neck pivot.
+part "Neck" {
+  material "6061-T6"
+  color "#5a5752"
+  made by machine
+  or made by print, material "PLA"
+
+  sketch table_plan on xy(-9.4) { table = circle(d: 34) }
+  turntable = extrude(table_plan, 8, down: true)
+  sketch post_plan on xy(-10) { post = rect(30, 13, corner: 3) }
+  post = extrude(post_plan, 8)
+  // Hinge the head nods on.
+  sketch barrel_plan on yz { barrel = circle(d: 16) }
+  barrel = extrude(barrel_plan, 44, both: true)
+  soft_ends = fillet(edges(barrel.start + barrel.end), 1.5)
+
+  frame yaw = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame nod = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

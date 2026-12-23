@@ -1,0 +1,16 @@
+partdown 2
+// Function keys, in the keyboard's axes.
+part "Yellow keys" {
+  material "ABS"
+  color "#ffc400"
+  made by injection_mold
+  or made by print, material "PLA"
+  param pitch_x: length = 16.5 in 15..18 "Key pitch across"
+  param pitch_y: length = 15.5 in 14..17 "Key pitch down"
+  param key_h: length = 4 in 2..6 "Key height"
+  let kx = -7 * pitch_x / 2
+  let ky = 23.5
+  sketch plan on xy(2) { caps = rect(13, 11.5, center: [kx + 7 * pitch_x, ky - 0 * pitch_y], corner: 2.5) + rect(13, 11.5, center: [kx + 7 * pitch_x, ky - 1 * pitch_y], corner: 2.5) }
+  keys = extrude(plan, key_h, draft: 8 deg)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

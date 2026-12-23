@@ -1,0 +1,169 @@
+// Lemegéton en vraie 3D : le modèle articulé (gallery/modeles/lemegeton-rig.glb, un nœud par os),
+// son visage dessiné sur la vitre, sa foulée et ses gestes. Les gestes sont ceux du catalogue
+// commun (catalogues/emotes.js), ramenés aux butées du modèle : ses bras ne traversent pas sa tête.
+//
+// Repère du modèle : x à droite de l'image, y en haut, z vers l'avant ; unités : millimètres.
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { borne, foulee, permise, portee } from "./pose.js?v=66039b2a15";
+import { fil, imageSvg, texture, toile } from "./textures.js?v=842f951d7b";
+
+const RAD = Math.PI / 180;
+const VUE = { l: 150, h: 112 }; // repère des yeux dans le SVG de la v3
+const TOILE = { l: 512, h: 384 };
+
+// --- visage ---
+/** Visages tirés du SVG de la v3 : { id: { label, svg } }. */
+export function lireVisages(svg) {
+  return Object.fromEntries([...svg.matchAll(/<g class="lmg-face [^"]*" data-emotion="([^"]+)" data-label="([^"]+)">([\s\S]*?)<\/g>/g)].map(([, id, label, d]) => [id, { label, svg: d }]));
+}
+
+class Visage {
+  constructor(visages) {
+    this.visages = visages;
+    this.canvas = toile(TOILE.l, TOILE.h);
+    this.tampon = toile(TOILE.l, TOILE.h);
+    this.texture = texture(this.canvas);
+    this.texture.flipY = false; // convention du GLB : v descend
+    this.masques = {};
+    this.cle = "";
+  }
+
+  async preparer() {
+    await Promise.all(Object.entries(this.visages).map(async ([id, { svg }]) => {
+      this.masques[id] = await imageSvg(`<g fill="#fff" stroke="none">${svg}</g>`, TOILE.l, TOILE.h, `0 0 ${VUE.l} ${VUE.h}`);
+    }));
+  }
+
+  /** Redessine si quelque chose a changé. regard : [x, y] en pixels d'œil, de −1 à 1. */
+  peindre(emotion, ecran, { cligne = false, regard = [0, 0], parole = 0 } = {}) {
+    const rx = Math.round(regard[0] * 2) / 2, ry = Math.round(regard[1] * 2) / 2, bouche = Math.round(parole * 4);
+    const cle = [emotion, ecran.id, cligne, rx, ry, bouche].join("|");
+    if (cle === this.cle) return;
+    this.cle = cle;
+    const c = this.canvas.getContext("2d"), t = this.tampon.getContext("2d"), { l, h } = TOILE;
+    if (ecran.fond) { c.fillStyle = ecran.fond; c.fillRect(0, 0, l, h); } else {
+      const g = c.createRadialGradient(l / 2, h * .45, 20, l / 2, h / 2, l * .62);
+      g.addColorStop(0, "#0d2f33"); g.addColorStop(1, "#030a0c");
+      c.fillStyle = g; c.fillRect(0, 0, l, h);
+    }
+    const teinte = typeof ecran.yeux === "string" ? ecran.yeux : ecran.yeux ? ecran.yeux[emotion] ?? ecran.yeux.defaut : { love: "#ff3dff", anger: "#ff4a3d", excitement: "#ffd400", sadness: "#5aa8ff" }[emotion] ?? "#00e5ff";
+    const masque = this.masques[cligne && emotion !== "sleepy" ? "blink" : emotion] ?? this.masques.joy;
+    t.globalCompositeOperation = "source-over";
+    t.clearRect(0, 0, l, h);
+    const k = l / VUE.l, dy = bouche ? -5 * k : 0;
+    if (masque) t.drawImage(masque, rx * 6 * k, ry * 6 * k + dy, l, h);
+    if (bouche) { t.fillStyle = "#fff"; t.fillRect((75 - 15) * k, 92 * k, 30 * k, bouche * 3 * k); }
+    t.globalCompositeOperation = "source-in";
+    t.fillStyle = teinte; t.fillRect(0, 0, l, h);
+    c.save();
+    if (ecran.lueur) { c.shadowColor = teinte; c.shadowBlur = 26; }
+    c.drawImage(this.tampon, 0, 0);
+    c.restore();
+    if (ecran.grille) {
+      c.fillStyle = "rgba(0,0,0,.35)";
+      for (let x = 0; x < l; x += 12 * k) c.fillRect(x, 0, 1.5, h);
+      for (let y = 0; y < h; y += 18 * k) c.fillRect(0, y, l, 1.5);
+    }
+    if (ecran.bandeau) {
+      c.fillStyle = ecran.bandeau.fond; c.fillRect(0, 14, l, 34);
+      c.fillStyle = ecran.bandeau.couleur; c.font = "700 24px 'Courier New', monospace"; c.textAlign = "center";
+      c.fillText(ecran.bandeau.texte, l / 2, 39);
+    }
+    const lignes = ecran.lignes ?? .3;
+    if (lignes) { c.fillStyle = `rgba(0,0,0,${lignes})`; for (let y = 0; y < h; y += 5) c.fillRect(0, y, l, 2); }
+    // Coins éteints du tube.
+    const v = c.createRadialGradient(l / 2, h / 2, h * .5, l / 2, h / 2, l * .66);
+    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.75)");
+    if (ecran.id !== "lampe") { c.fillStyle = v; c.fillRect(0, 0, l, h); }
+    this.texture.needsUpdate = true;
+  }
+}
+
+/** Charge Lemegéton ; rend l'objet à poser dans la scène et ses commandes. */
+export async function chargerRobot(url, svgV3) {
+  const visages = lireVisages(svgV3);
+  const visage = new Visage(visages);
+  const [gltf] = await Promise.all([new GLTFLoader().loadAsync(url), visage.preparer()]);
+  const modele = gltf.scene;
+  modele.scale.setScalar(1000); // le GLB est en mètres, la salle compte en millimètres du robot
+  const { map, bumpMap } = fil();
+  const os = {}, neutre = {}, matieres = {};
+  modele.traverse((n) => {
+    if (n.isMesh) {
+      n.castShadow = n.receiveShadow = true;
+      matieres[n.material.name] = n.material;
+    } else if (n.userData && (n.userData.axe || n.userData.glisse || n.name === "torse")) {
+      os[n.name] = n;
+      n.userData.v = n.userData.axe && new THREE.Vector3(...n.userData.axe);
+      neutre[n.name] = n.position.clone();
+    }
+  });
+  for (const nom of ["bois", "bois_sombre"]) Object.assign(matieres[nom], { map, bumpMap, bumpScale: .6 });
+  const verre = matieres.verre;
+  Object.assign(verre, { emissive: new THREE.Color("#ffffff"), emissiveMap: visage.texture, emissiveIntensity: 1.25, roughness: .12 });
+  matieres.orange.emissive = new THREE.Color("#ff8a00"); matieres.orange.emissiveIntensity = .55;
+  matieres.magenta.emissive = new THREE.Color("#ff3dff"); matieres.magenta.emissiveIntensity = .5;
+  matieres.touche_verte.emissive = new THREE.Color("#69d400"); matieres.touche_verte.emissiveIntensity = .5;
+
+  const groupe = new THREE.Group();
+  groupe.add(modele);
+  // L'écran éclaire devant lui, pas dans son dos.
+  const lampe = new THREE.SpotLight("#00e5ff", 0, 900, 1.15, .8, 1.25);
+  lampe.position.set(-12, 290, 74);
+  lampe.target.position.set(-12, 150, 400);
+  groupe.add(lampe, lampe.target);
+
+  const tourner = (nom, degres) => { const o = os[nom]; o.quaternion.setFromAxisAngle(o.userData.v, degres * RAD); };
+  const glisser = (nom, d) => { const o = os[nom], [x, y, z] = o.userData.glisse; o.position.copy(neutre[nom]).add(new THREE.Vector3(x * d, y * d, z * d)); };
+
+  // État affiché, qui rejoint la pose voulue en douceur.
+  const vu = { lacet: 0, tangage: 0, bras: [{ pitch: 0, roll: 9, stretch: 0, coude: 0 }, { pitch: 0, roll: 9, stretch: 0, coude: 0 }], pli: 0, marche: 0, antenne: 0, vAntenne: 0, doigts: 12 };
+  const vers = (a, b, k) => a + (b - a) * k;
+
+  return {
+    groupe, os, visages, matieres, lampe, visage,
+    emotions: Object.keys(visages).filter((id) => id !== "blink"),
+    /**
+     * Applique une pose. dt : secondes ; phase et ampleur : la foulée ; pli : 0 debout, 1
+     * accroupi ; vol : jambes pendantes ; accel : à-coups, pour le balancement de l'antenne ;
+     * vif : 1 suit la pose sans retard (gestes déjà adoucis par le catalogue).
+     */
+    poser(dt, { lacet = 0, tangage = 0, bras = [{}, {}], pli = 0, phase = 0, ampleur = 0, vol = 0, accel = 0, appui = 0, doigts = 12, vif = 0, balance = 1 }) {
+      const k = 1 - Math.exp(-dt * (vif ? 24 : 9));
+      const but = permise({ lacet, tangage, bras });
+      vu.lacet = vers(vu.lacet, but.lacet, k); vu.tangage = vers(vu.tangage, but.tangage, k);
+      vu.pli = vers(vu.pli, pli, k); vu.marche = vers(vu.marche, ampleur, 1 - Math.exp(-dt * 10)); vu.doigts = vers(vu.doigts, doigts, k);
+      tourner("cou", vu.lacet); tourner("tete", vu.tangage);
+      const jambes = [["d", 0], ["g", Math.PI]].map(([s, d]) => {
+        const f = foulee(phase + d, vu.marche);
+        const j = { hanche: borne(f.hanche + vu.pli * 42 + vol * (s === "d" ? 12 : -8), -30, 45), genou: borne(f.genou + vu.pli * 48 + vol * 26, 0, 50) };
+        j.cheville = borne(vol ? -10 * vol : f.cheville + (j.genou - f.genou) - (j.hanche - f.hanche), -20, 25);
+        tourner(`cuisse_${s}`, j.hanche); tourner(`tibia_${s}`, j.genou); tourner(`pied_${s}`, j.cheville);
+        return portee(j);
+      });
+      // La semelle la plus basse touche le sol : le bassin monte et descend avec la foulée.
+      os.torse.position.y = Math.max(...jambes) - 90;
+      const roulis = vu.marche * .1 * Math.sin(phase);
+      os.torse.rotation.set((vu.pli * 7 + vu.marche * .12) * RAD, vu.marche * .16 * Math.cos(phase) * RAD, roulis * RAD);
+      ["d", "g"].forEach((s, i) => {
+        const b = vu.bras[i], v = but.bras[i];
+        for (const c of ["pitch", "roll", "stretch", "coude"]) b[c] = vers(b[c], v[c], k);
+        const swing = balance * vu.marche * .95 * Math.sin(phase + (i ? 0 : Math.PI));
+        tourner(`epaule_${s}`, borne(b.pitch + swing, -60, 180));
+        tourner(`bras_${s}`, b.roll);
+        tourner(`coude_${s}`, borne(b.coude + balance * vu.marche * .5, 0, 100));
+        const e = b.stretch * 110;
+        glisser(`avantbras_${s}`, e); glisser(`tuyau1_${s}`, e * .25); glisser(`tuyau2_${s}`, e * .5); glisser(`tuyau3_${s}`, e * .75);
+        tourner(`doigts_${s}`, borne(vu.doigts, 0, 70));
+      });
+      glisser("bouton_rouge", appui * 3);
+      // Antenne : un ressort amorti, excité par les à-coups de la marche.
+      const h = Math.min(dt, .04);
+      vu.vAntenne += (-160 * vu.antenne - 7 * vu.vAntenne - accel * 30) * h;
+      vu.antenne = borne(vu.antenne + vu.vAntenne * h, -15, 15);
+      tourner("antenne", vu.antenne);
+    },
+    main(cote, cible = new THREE.Vector3()) { return os[`main_${cote}`].getWorldPosition(cible); },
+  };
+}

@@ -1,0 +1,12 @@
+partdown 2
+// Rubber sole, wider than the shoe, in the foot's axes.
+part "Sole" {
+  material "TPU"
+  color "#4a4844"
+  made by print
+  param ankle_h: length = 34 in 30..40 "Ankle height"
+  sketch sole_plan on xy(-ankle_h) { sole = rect(64, 78, center: [0, -9], corner: 6) }
+  sole = extrude(sole_plan, 8)
+  soft_sole = fillet(edges(sole.top, sole.sides), 1.5)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -43,3 +43,15 @@ for (const button of document.querySelectorAll("[data-untexture]")) {
     }
   });
 }
+
+// Modèle articulé : ses deux animations d'exemple.
+const animes = [...document.querySelectorAll("[data-anime]")];
+for (const button of animes) {
+  button.addEventListener("click", () => {
+    const viewer = document.getElementById("mv-rig");
+    viewer.animationName = button.dataset.anime;
+    viewer.play();
+    for (const b of animes) b.setAttribute("aria-pressed", String(b === button));
+  });
+}
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("mv-rig")?.removeAttribute("autoplay");

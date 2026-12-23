@@ -1,0 +1,11 @@
+partdown 2
+// In the head's axes.
+part "Blue button" {
+  material "ABS"
+  color "#007bff"
+  made by injection_mold
+  or made by print, material "PLA"
+  sketch button_view on xz(70) { button = rect(16, 13, center: [85, 57.5], corner: 3) }
+  button = extrude(button_view, 3.6, draft: 6 deg)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

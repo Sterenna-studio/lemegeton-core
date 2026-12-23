@@ -1,0 +1,17 @@
+partdown 2
+// Origin: the knee pivot.
+part "Shin" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by cnc_router
+  or made by print, material "PLA"
+  param ankle: length = 21 in 20..26 "Knee to ankle"
+  sketch panel_view on yz { panel = polygon([[-7, -4], [7, -4], [13, -8.5], [13, -ankle + 9], [7, -ankle + 5], [-7, -ankle + 5], [-13, -ankle + 9], [-13, -8.5]]) }
+  panel = extrude(panel_view, 34, both: true)
+  // Seats of the knee and ankle barrels.
+  sketch barrels_view on yz { seats = circle(d: 16) + circle(d: 16, center: [0, -ankle]) }
+  barrel_seats = cut(barrels_view)
+  frame knee_pin = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame ankle_pin = place(origin: [0, 0, -ankle], z: [-1, 0, 0], x: [0, 1, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

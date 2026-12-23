@@ -1,0 +1,13 @@
+partdown 2
+// In the shin's axes.
+part "Knee and ankle barrels" {
+  material "6061-T6"
+  color "#5a5752"
+  made by turn
+  or made by print, material "PLA"
+  param ankle: length = 21 in 20..26 "Knee to ankle"
+  sketch barrels_view on yz { barrels = circle(d: 16) + circle(d: 16, center: [0, -ankle]) }
+  barrels = extrude(barrels_view, 38, both: true)
+  soft_ends = fillet(edges(barrels.start + barrels.end, barrels.sides), 1.2)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

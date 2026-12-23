@@ -5,6 +5,7 @@
 //   node tools/check-espace.mjs
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -17,7 +18,7 @@ const { FAMILLES } = await charger("catalogues/decors.js");
 const { OBJETS, CASE } = await charger("catalogues/objets.js");
 const OBJ = await charger("espace/objets.js");
 const INV = await charger("espace/inventaire.js");
-const { GENE, LECTURE } = await charger("catalogues/emotes.js");
+const { EMOTES, GENE, LECTURE } = await charger("catalogues/emotes.js");
 const MOTEUR = await charger("moteur/geometrie.js");
 const { K } = await charger("robots/v3bis.js");
 
@@ -252,6 +253,47 @@ cas("trajets : contourner, viser un meuble, être enfermé, pièces au hasard", 
     if (points.length > 1) detours++;
   }
   assert.ok(detours > 50, "les pièces au hasard doivent demander des détours");
+});
+
+const GESTE = await charger("espace/emotes.js");
+const PLAN = await charger("salle3d/plan.js");
+const POSE = await charger("salle3d/pose.js");
+cas("salle 3D : chaque endroit s'atteint de partout, sans traverser meubles ni vide", () => {
+  const rects = [...PLAN.VIDES, ...PLAN.MEUBLES, ...PLAN.MEUBLES_PONT].map((r) => TRAJET.elargir(r, PLAN.CORPS));
+  const dans = (p) => rects.some((r) => p.x > r[0] + .5 && p.x < r[1] - .5 && p.z > r[2] + .5 && p.z < r[3] - .5);
+  const lieux = [{ id: "départ", x: 0, z: 40 }, ...PLAN.LIEUX];
+  for (const l of lieux) assert.ok(!dans(l), `${l.id} est dans un meuble ou dans le vide`);
+  for (const a of lieux) for (const b of lieux) {
+    if (a === b) continue;
+    const points = TRAJET.trajet(a, b, rects, PLAN.BORNES);
+    assert.ok(points.length && Math.hypot(points.at(-1).x - b.x, points.at(-1).z - b.z) < 1e-6, `${a.id} → ${b.id} : pas de chemin`);
+    let p = a;
+    for (const q of points) {
+      for (let k = 0; k <= 200; k++) assert.ok(!dans({ x: p.x + (q.x - p.x) * k / 200, z: p.z + (q.z - p.z) * k / 200 }), `${a.id} → ${b.id} : traverse`);
+      p = q;
+    }
+  }
+});
+cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
+  const glb = readFileSync(join(gallery, "modeles", "lemegeton-rig.glb"));
+  assert.equal(glb.toString("ascii", 0, 4), "glTF");
+  const { nodes, animations } = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
+  const os = Object.fromEntries(nodes.filter((x) => x.extras).map((x) => [x.name, x.extras]));
+  for (const nom of ["cou", "tete", "antenne", "bouton_rouge", ...["g", "d"].flatMap((s) => ["epaule", "bras", "coude", "avantbras", "main", "doigts", "cuisse", "tibia", "pied"].map((o) => `${o}_${s}`))]) assert.ok(os[nom], `os ${nom} manquant`);
+  assert.deepEqual(animations.map((a) => a.name), ["marche", "salut"]);
+  const tient = (nom, v) => assert.ok(v >= os[nom].min - 1e-9 && v <= os[nom].max + 1e-9, `${nom} : ${v} hors de ${os[nom].min} à ${os[nom].max}`);
+  for (const e of EMOTES) for (let t = 0; t <= e.duree; t += .05) {
+    const p = GESTE.pose(e, t), q = POSE.permise({ lacet: p.headYaw, tangage: p.headPitch, bras: p.armPoses });
+    tient("cou", q.lacet); tient("tete", q.tangage);
+    for (const b of q.bras) { tient("epaule_g", b.pitch); tient("coude_g", b.coude); assert.ok(b.roll >= -6 && b.roll <= 126); if (b.pitch >= 140) assert.ok(b.roll >= 40, "bras levé trop près de la tête"); }
+  }
+  for (const ampleur of [0, 10, 20, 30]) for (let a = 0; a < 6.3; a += .1) {
+    const j = POSE.foulee(a, ampleur);
+    tient("cuisse_g", j.hanche); tient("tibia_g", j.genou); tient("pied_g", j.cheville);
+    const h = POSE.portee(j);
+    assert.ok(h > 60 && h < 105, `hauteur du bassin ${h}`);
+  }
+  assert.equal(POSE.portee({ hanche: 0, genou: 0, cheville: 0 }), 90);
 });
 
 console.log(`État de l'atelier : ${n} cas OK`);

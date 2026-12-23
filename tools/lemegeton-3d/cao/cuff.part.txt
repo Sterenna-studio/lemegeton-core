@@ -1,0 +1,11 @@
+partdown 2
+// In the forearm's axes.
+part "Wrist cuff" {
+  material "ABS"
+  color "#4a4844"
+  made by injection_mold
+  or made by print, material "PLA"
+  sketch cuff_plan on xy(-34) { cuff = circle(d: 25) - circle(d: 20) }
+  cuff = extrude(cuff_plan, 3.6, down: true)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

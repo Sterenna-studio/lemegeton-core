@@ -1,0 +1,21 @@
+partdown 2
+// Letter keys and space bar, in the keyboard's axes.
+part "Letter keys" {
+  material "ABS"
+  color "#77736b"
+  made by injection_mold
+  or made by print, material "PLA"
+  param pitch_x: length = 16.5 in 15..18 "Key pitch across"
+  param pitch_y: length = 15.5 in 14..17 "Key pitch down"
+  param key_h: length = 4 in 2..6 "Key height"
+  let kx = -7 * pitch_x / 2
+  let ky = 23.5
+  sketch letters_plan on xy(2) {
+    cap = rect(13, 11.5, corner: 2.5)
+    row_1 = repeat(cap, at: row(from: [kx, ky], to: [kx + 5 * pitch_x, ky], count: 6))
+    rows = repeat(cap, at: grid(center: [kx + 3 * pitch_x, ky - 2 * pitch_y], count: [7, 3], step: [pitch_x, pitch_y]))
+    space_row = rect(13, 11.5, center: [kx + 0 * pitch_x, ky - 4 * pitch_y], corner: 2.5) + rect(62.5, 11.5, center: [kx + 2.5 * pitch_x, ky - 4 * pitch_y], corner: 2.5) + rect(13, 11.5, center: [kx + 5 * pitch_x, ky - 4 * pitch_y], corner: 2.5) + rect(13, 11.5, center: [kx + 6 * pitch_x, ky - 4 * pitch_y], corner: 2.5) + rect(13, 11.5, center: [kx + 7 * pitch_x, ky - 4 * pitch_y], corner: 2.5)
+  }
+  caps = extrude(letters_plan, key_h, draft: 8 deg)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

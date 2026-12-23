@@ -1,0 +1,22 @@
+partdown 2
+// Palm and thumb. Origin: the wrist, on the arm's axis.
+part "Hand" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by carve
+  or made by print, material "PLA"
+  sketch palm_plan on xy { palm = rect(30, 26, corner: 5) }
+  palm = extrude(palm_plan, 18, down: true)
+  soft_palm = fillet(edges(palm.top + palm.bottom, palm.sides), 1.8)
+  // The arm's tubes end inside the palm.
+  sketch bore_plan on xy(1) { bore = circle(d: 20.4) }
+  bore = cut(bore_plan, depth: 14)
+  // Thumb, on the front.
+  sketch thumb_view on xz(12) { thumb = slot(from: [0, -4.5], to: [0, -13.5], width: 9) }
+  thumb = extrude(thumb_view, 8)
+  soft_thumb = fillet(edges(thumb.front, thumb.sides), 2)
+  frame wrist = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame knuckle_l = place(origin: [0, 0, -23], z: [0, 1, 0], x: [1, 0, 0])
+  frame knuckle_r = place(origin: [0, 0, -23], z: [0, -1, 0], x: [1, 0, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

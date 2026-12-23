@@ -1,0 +1,13 @@
+partdown 2
+// Green line round the tube, in the head's axes.
+part "Green rim" {
+  material "ABS"
+  color "#5fae66"
+  made by injection_mold
+  or made by print, material "PLA"
+  let sx = -12
+  let sz = 88
+  sketch rim_view on xz(74) { rim = rect(156, 120, center: [sx, sz], corner: 13) - rect(150, 114, center: [sx, sz], corner: 11) }
+  rim = extrude(rim_view, 1.4)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

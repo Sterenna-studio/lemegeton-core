@@ -1,0 +1,17 @@
+partdown 2
+// Three fingers that curl together. Origin: the knuckle pivot.
+part "Fingers" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by carve
+  or made by print, material "PLA"
+  sketch knuckle_view on xz { pin = circle(d: 9.2) }
+  knuckle = extrude(knuckle_view, 24.5, both: true)
+  sketch finger_view on xz { finger = slot(from: [0, -2], to: [0, -11.5], width: 11, end_width: 9) }
+  middle = extrude(finger_view, 7.2, both: true)
+  soft_middle = fillet(edges(middle.start + middle.end, middle.sides), 1.6)
+  others = repeat(middle, at: [[0, 0, 0], [0, 9, 0], [0, -9, 0]])
+  frame curl_l = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame curl_r = place(origin: [0, 0, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

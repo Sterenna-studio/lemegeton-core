@@ -1,0 +1,21 @@
+partdown 2
+// Joyful pixel arch. Swap this body for another expression, or scale it for a blink.
+part "Eye" {
+  material "PLA"
+  color "#00e5ff"
+  made by print
+
+  param side: ratio = 1 in -1..1 "Side, 1 or -1"
+  param px: length = 6 in 4..7 "Pixel width"
+  param py: length = 5.5 in 4..7 "Pixel height"
+
+  sketch arch_plan on xy {
+    arch = rect(4 * px, py, center: [0, 1.5 * py]) + rect(6 * px, py, center: [0, 0.5 * py]) + rect(3 * px, py, center: [-2.5 * px, -0.5 * py]) + rect(3 * px, py, center: [2.5 * px, -0.5 * py]) + rect(2 * px, py, center: [-3 * px, -1.5 * py]) + rect(2 * px, py, center: [3 * px, -1.5 * py])
+  }
+  arch = extrude(arch_plan, 11.4)
+  // Follows the bulge of the glass.
+  sketch glass_view on xz { cap = path([-33 * side, -20], line([-33 * side + 130, -20]), line([-33 * side + 130, -10.6]), arc([-33 * side, 10.05], radius: 420, way: ccw)) }
+  glass_side = cut(glass_view, axis: y, at: -33 * side)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,67 @@
+partdown 2
+// The terminal's CRT case. Origin: the neck pivot, at the bottom of the head.
+part "Head" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by cnc_router then glue
+  or made by print, material "PLA"
+
+  param half_width: length = 100 in 90..110 "Half width"
+  let sx = -12
+  let sz = 88
+
+  // Flat face, tall top, tube case that narrows at the back.
+  sketch side_view on yz {
+    case = polygon([[-70, 0], [-70, 170], [74, 170], [100, 146], [100, 46], [58, 0]], corner: [8, 8, 12, 12, 12, 10])
+  }
+  case = extrude(side_view, 2 * half_width, both: true)
+  soft_cheeks = fillet(edges(case.start + case.end, case.sides), 6)
+
+  // Hinge pocket for the neck.
+  sketch hinge_view on yz { pocket = circle(r: 8.6) }
+  hinge_pocket = cut(hinge_view, depth: 46, both: true)
+
+  // Shadow gap behind the front frame.
+  sketch gap_view on xz(48) {
+    ring = rect(240, 200, center: [0, 85]) - rect(2 * half_width - 3.2, 166.8, center: [0, 85], corner: 7)
+  }
+  front_gap = cut(gap_view, depth: 1.8)
+  color front_gap "#4a2f17"
+
+  // Seat for the tube and its dark liner.
+  sketch tube_view on xz(70) { mouth = rect(154, 118, center: [sx, sz], corner: 12) }
+  tube_seat = cut(tube_view, depth: 10.6)
+  color tube_seat "#262b28"
+
+  // Well of the red button.
+  sketch red_well_view on xz(70) { well = rect(17.4, 14.4, center: [85, 38.5], corner: 3.5) }
+  red_well = cut(red_well_view, depth: 6)
+  color red_well "#262b28"
+
+  // Cooling slots on both cheeks.
+  sketch vents_view on yz { vents = repeat(slot(from: [53, 0], to: [79, 0], width: 4.5), at: row(from: [0, 128], to: [0, 47], count: 10)) }
+  right_vents = cut(vents_view, depth: 5, from: half_width - 5)
+  left_vents = mirror(right_vents, across: yz)
+  color right_vents "#3a2512"
+  color left_vents "#3a2512"
+
+  // Carry handle, scooped out of the top.
+  sketch handle_view on xy(170) { scoop = rect(96, 38, center: [0, 42], corner: 10) }
+  handle = cut(handle_view, depth: 14, draft: 10 deg)
+  color handle "#7a4d22"
+
+  // Rear grille.
+  sketch grille_view on xz(-100) { panel = rect(124, 76, center: [0, 96], corner: 9) }
+  grille_panel = cut(grille_view, depth: 5, both: true)
+  color grille_panel "#7a4d22"
+  sketch louvre_view on xz(-99) { louvres = repeat(slot(from: [-48, 0], to: [48, 0], width: 5.6), at: row(from: [0, 124.5], to: [0, 67.5], count: 6)) }
+  louvres = cut(louvre_view, depth: 13, both: true)
+  color louvres "#1c1c1c"
+
+  frame nod = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame screen_seat = place(origin: [sx, -60, sz], z: [0, -1, 0], x: [1, 0, 0])
+  // Presses inward.
+  frame red_seat = place(origin: [85, -70, 38.5], z: [0, 1, 0], x: [1, 0, 0])
+  frame antenna_seat = place(origin: [0, 2, 177], z: [-1, 0, 0], x: [0, 1, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

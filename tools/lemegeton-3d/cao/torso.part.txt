@@ -1,0 +1,60 @@
+partdown 2
+// Root bone. Every part here is drawn around its own pivot, so an exported body has its origin on its joint.
+// This one keeps the robot's own axes: feet on z = 0, front toward -Y.
+part "Torso" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by cnc_router then glue
+  or made by print, material "PLA"
+
+  param half_width: length = 80 in 70..90 "Half width"
+  param shoulder_x: length = 93 in 90..100 "Shoulder pivot, from the middle"
+  param shoulder_z: length = 176 in 170..180 "Shoulder pivot height"
+  param neck_z: length = 206 in 206..212 "Neck pivot height"
+  param hip_x: length = 40 in 36..44 "Hip pivot, from the middle"
+  param hip_z: length = 90 in 88..92 "Hip pivot height"
+
+  // Minitel wedge: upright chin, sloped keyboard, narrow top.
+  sketch side_view on yz {
+    wedge = polygon([[-54, 86], [-54, 104], [-18, 196], [20, 196], [50, 178], [50, 86]], corner: [5, 5, 7, 7, 7, 5])
+  }
+  body = extrude(side_view, 2 * half_width, both: true)
+  // Softens both cheeks.
+  soft_cheeks = fillet(edges(body.start + body.end, body.sides), 3.5)
+
+  // Round sockets so the shoulder balls turn without touching.
+  sketch socket_right on xz { half = path([shoulder_x, shoulder_z - 21], line([shoulder_x, shoulder_z + 21]), arc([shoulder_x, shoulder_z - 21], through: [shoulder_x - 21, shoulder_z])) }
+  right_socket = cut(socket_right, axis: y, at: shoulder_x)
+  left_socket = mirror(right_socket, across: yz)
+
+  // Well for the neck turntable.
+  sketch neck_well on xy(196) { well = circle(d: 35) }
+  neck_socket = cut(neck_well, depth: 8.5)
+
+  // Hip pockets, flared so the thighs swing.
+  sketch hip_view on yz { pocket = circle(r: 15.6, center: [0, hip_z]) + polygon([[-27, 84], [27, 84], [13, 98], [-13, 98]]) }
+  hip_pockets = cut(hip_view, depth: 2 * (hip_x + 22), both: true)
+  // Leaves a bridge between the two pockets.
+  sketch bridge_view on yz { web = polygon([[-35, 88], [35, 88], [20, 108], [-20, 108]]) }
+  hip_bridge = extrude(bridge_view, 2 * (hip_x - 22), both: true)
+
+  // Vent slot on the chin.
+  sketch chin_slot on xz(54) { slot_line = slot(from: [-46, 95], to: [46, 95], width: 6) }
+  chin_vent = cut(chin_slot, depth: 5)
+  color chin_vent "#3b3936"
+
+  // Shadow gap where the back shell meets the front, as on the terminal.
+  sketch seam_view on yz { seam = rect(1.6, 140, center: [34, 140]) }
+  back_seam_a = cut(seam_view, depth: 1.6, from: half_width - 1.6)
+  back_seam_b = mirror(back_seam_a, across: yz)
+
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame neck = place(origin: [0, 0, neck_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame shoulder_l = place(origin: [shoulder_x, 0, shoulder_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame shoulder_r = place(origin: [-shoulder_x, 0, shoulder_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame hip_l = place(origin: [hip_x, 0, hip_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame hip_r = place(origin: [-hip_x, 0, hip_z], z: [-1, 0, 0], x: [0, 1, 0])
+  // Middle of the sloped front.
+  frame keyboard_seat = place(origin: [0, -36, 150], z: [0, -0.9312, 0.3644], x: [1, 0, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -362,3 +362,23 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .anim-carte__actions { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
 @media (max-width: 760px) { .anim-postes { grid-template-columns: 1fr; } .anim-poste__scene { max-height: 52vh; margin: 0 auto; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .espaces__lien, .studio-tuile, .studio-stage { transition: none; } .espaces__lien:hover { transform: none; } }
+
+/* Salle en vraie 3D (espace/3d/). */
+.espaces { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .espaces { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .espaces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .espaces { grid-template-columns: 1fr; } }
+.salle3d-vue { aspect-ratio: 16 / 10; max-height: 82vh; width: 100%; background: #05060d; }
+.salle3d-toile { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; cursor: grab; touch-action: none; }
+.salle3d-toile:active { cursor: grabbing; }
+.salle3d-toile:focus-visible { outline: 2px solid var(--acid); outline-offset: -4px; }
+.salle3d-attente { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; color: var(--muted); }
+.salle3d figcaption .page-card__mood { margin: 0 0 16px; }
+.salle3d-groupe { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.salle3d-groupe h2 { margin: 0; padding-top: 8px; color: var(--muted); font: 500 12px/1.2 var(--sans); }
+.salle3d-groupe .page-card__row { margin: 0; justify-content: flex-start; flex-wrap: wrap; }
+.salle3d .robot-chip { font-size: 12px; min-height: 32px; }
+.salle3d-label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.salle3d-choix { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #1c1f1c; color: var(--ink); font: inherit; }
+.salle3d-aide { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+@media (max-width: 600px) { .salle3d-vue { aspect-ratio: 4 / 5; } .salle3d-groupe { grid-template-columns: 1fr; gap: 6px; } .salle3d-groupe h2 { padding-top: 0; } .salle3d .robot-chip { min-height: 40px; } }

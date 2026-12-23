@@ -1,0 +1,17 @@
+partdown 2
+// Slides out along the tubes. Origin: the elbow pivot when drawn in.
+part "Forearm" {
+  material "Walnut" (density: 0.00064 g/mm3)
+  color "#b0743b"
+  made by cnc_router
+  or made by print, material "PLA"
+  sketch sleeve_plan on xy(-14) { sleeve = rect(28, 28, corner: 4) }
+  sleeve = extrude(sleeve_plan, 20, down: true)
+  soft_rims = fillet(edges(sleeve.top + sleeve.bottom, sleeve.sides), 1.5)
+  sketch bore_plan on xy { bore = circle(d: 20) }
+  bore = cut(bore_plan)
+  color bore "#262b28"
+  frame rail = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame wrist = place(origin: [0, 0, -38], z: [0, 0, 1], x: [1, 0, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

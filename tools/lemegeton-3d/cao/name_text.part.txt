@@ -1,0 +1,12 @@
+partdown 2
+// Raised lettering on the back plate, in the torso's axes.
+part "Name" {
+  material "ABS"
+  color "#d9d9d9"
+  made by injection_mold
+  or made by print, material "PLA"
+  frame plate_face = place(origin: [0, 52, 0], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch name_view on plate_face { name = text("LEMEGETON", height: 8.5, font: bold, at: [0, 155], align: center) + text("MINITEL BOT", height: 5.5, font: sans, at: [0, 143.5], align: center) }
+  letters = extrude(name_view, 0.6)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
