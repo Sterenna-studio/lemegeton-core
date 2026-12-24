@@ -9,7 +9,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { ETAPES, MODELES, PIECES } from "./donnees.js?v=357c63be3c";
 import { NOMS, PROCEDES, TEXTES } from "./etapes.js?v=bdba7ca6ec";
-import * as sons from "./sons.js?v=6b28a000b6";
+import * as sons from "./sons.js?v=a822f64096";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const calme = matchMedia("(prefers-reduced-motion: reduce)");
@@ -231,22 +231,22 @@ function demander(a, v) {
   if (m) { const autre = `${m[1] === "epaule" ? "coude" : "epaule"}_${m[2]}`; if (but[a] + but[autre] > 110) but[autre] = 110 - but[a]; }
 }
 function pasEssai(dt) {
-  if (!suite.length && repos <= 0 && route === roule && lueur === Number(onglet === "bureau" && route > 0) && Object.keys(AXES).every((a) => angle[a] === but[a])) { sons.ronfler(0); return; }
-  let vite = 0, note = 330, fini = true;
+  if (!suite.length && repos <= 0 && route === roule && lueur === Number(onglet === "bureau" && route > 0) && Object.keys(AXES).every((a) => angle[a] === but[a])) { sons.taire(); return; }
+  let fini = true;
   for (const [a, d] of Object.entries(AXES)) {
-    const reste = but[a] - angle[a]; if (!reste) continue;
+    const reste = but[a] - angle[a], type = d[4] < 50 ? "gros" : "petit"; if (!reste) { sons.tourner(a, type, 0); continue; }
     const pas = Math.min(Math.abs(reste), d[4] * dt * borne(Math.abs(reste) / 8 + .25, .25, 1)); angle[a] += Math.sign(reste) * pas; if (Math.abs(but[a] - angle[a]) < .02) angle[a] = but[a]; else fini = false;
-    vite = Math.max(vite, pas / dt / d[4]); if (d[4] < 50) note = 210;
+    sons.tourner(a, type, pas / dt / d[4], /^epaule/.test(a) ? (reste > 0 ? 1.25 : .85) : 1); // lever le bras force plus que le baisser
     os[d[0]].quaternion.setFromAxisAngle(V(d[1]), d[2] * (angle[a] - d[3]) * RAD);
   }
   const eclat = Number(onglet === "bureau" && route > 0); if (lueur !== eclat) allumer(eclat > lueur ? Math.min(1, lueur + dt / .3) : Math.max(0, lueur - dt / .3));
-  if (route !== roule) { const r = route - roule, pas = Math.min(Math.abs(r), (r > 0 ? 80 : 50) * dt); roule += Math.sign(r) * pas; fini = false; vite = Math.max(vite, .7); note = 120; robot.position.z = roule; for (const n of ["wheel_l", "wheel_r"]) P[n].g.rotation.x = roule / 16; }
-  sons.ronfler(vite, note);
+  if (route !== roule) { const r = route - roule, pas = Math.min(Math.abs(r), (r > 0 ? 80 : 50) * dt); roule += Math.sign(r) * pas; fini = false; for (const c of ["wheel_l", "wheel_r"]) sons.tourner(c, "roue", pas / dt / 80); robot.position.z = roule; for (const n of ["wheel_l", "wheel_r"]) P[n].g.rotation.x = roule / 16; }
+  else for (const c of ["wheel_l", "wheel_r"]) sons.tourner(c, "roue", 0);
   if (fini) { if (repos > 0) repos -= dt; else if (suite.length) { const { pause = 0, ...pas } = suite.shift(); for (const [a, v] of Object.entries(pas)) a === "route" ? route = v : demander(a, v); boutonsRoute(); repos = .2 + pause; } }
   for (const i of $$("[data-fab-axe]")) { const a = i.dataset.fabAxe; if (document.activeElement !== i || suite.length) i.value = but[a]; i.nextElementSibling.textContent = `${Math.round(angle[a])}°`; }
   sale = true;
 }
-function calmerEssai() { suite = []; repos = 0; route = roule = 0; robot.position.z = 0; allumer(0); boutonsRoute(); for (const [a, d] of Object.entries(AXES)) { angle[a] = but[a] = d[3]; os[d[0]].quaternion.identity(); } sons.ronfler(0); }
+function calmerEssai() { suite = []; repos = 0; route = roule = 0; robot.position.z = 0; allumer(0); boutonsRoute(); for (const [a, d] of Object.entries(AXES)) { angle[a] = but[a] = d[3]; os[d[0]].quaternion.identity(); } sons.taire(); }
 
 // --- onglets ---
 function montrer(nom, { vite = false } = {}) {
@@ -265,13 +265,13 @@ function lecture(oui) { enchaine = oui; const b = $("[data-fab-lecture]"); b.set
 // --- boucle ---
 let avant = 0, dansVue = true; new IntersectionObserver(([e]) => { dansVue = e.isIntersecting; }).observe(cadre);
 function image(ms) {
-  requestAnimationFrame(image); const dt = Math.min(.05, (ms - avant) / 1000); avant = ms; if (!dansVue || !dt) return;
+  requestAnimationFrame(image); const dt = Math.min(.05, (ms - avant) / 1000); avant = ms; if (!dansVue) sons.taire(); if (!dansVue || !dt) return;
   if (vol) { vol.t = Math.min(1, vol.t + dt / .9); const u = doux(vol.t); camera.position.lerpVectors(vol.p0, vol.p, u); orbite.target.lerpVectors(vol.c0, vol.c, u); if (vol.t === 1) vol = null; sale = true; }
   if (onglet === "montage") {
     const plan = plans[etape];
     if (joue) {
       horloge += dt; poserEtape(horloge); if (horloge >= plan.duree) joue = false;
-      plan.mouvements.forEach((m, i) => { if (m.vis && !faits.has(`v${i}`) && horloge > m.t0 + .4) { faits.add(`v${i}`); sons.visser(); } if (!m.vis && !faits.has(i) && horloge > m.t0 + m.d * .93) { faits.add(i); sons.poser(m.taille); } });
+      plan.mouvements.forEach((m, i) => { if (m.vis && !faits.has(`v${i}`) && horloge > m.t0 + .4) { faits.add(`v${i}`); sons.visser(); } if (!m.vis && !faits.has(i) && horloge > m.t0 + m.d * .93) { faits.add(i); sons.poser(m.taille, /^(scie|vis)$/.test(MODELES[PIECES[m.p[0]].m].fait)); } });
       for (const f of fils.children) if (!faits.has(f.userData.t0) && horloge > f.userData.t0 + .85) { faits.add(f.userData.t0); sons.brancher(); }
     } else if (enchaine) { attente += dt; if (attente > (calme.matches ? 3.5 : 1.6)) { if (etape < ETAPES.length - 1) ouvrirEtape(etape + 1); else lecture(false); } }
   } else if (onglet === "pieces" && rangement !== null && rangement < 1) { rangement = Math.min(1, rangement + dt / 2.2); poserRangement(rangement); } else if (onglet === "essais" || onglet === "bureau") pasEssai(dt);
@@ -300,6 +300,7 @@ function preparerPage() {
   }));
   $("[data-fab-axes]").replaceChildren(...Object.entries(AXES).map(([a, d]) => { const l = document.createElement("label"), s = document.createElement("span"), i = document.createElement("input"), o = document.createElement("output"); s.textContent = d[7]; Object.assign(i, { type: "range", min: d[5], max: d[6], value: d[3] }); i.dataset.fabAxe = a; o.textContent = `${d[3]}°`; i.addEventListener("input", () => { suite = []; repos = 0; demander(a, Number(i.value)); }); l.append(s, i, o); return l; }));
   for (const b of $$("[data-fab-geste]")) b.addEventListener("click", () => { suite = b.dataset.fabGeste === "repos" ? [{ ...Object.fromEntries(Object.entries(AXES).map(([a, d]) => [a, d[3]])), route: 0 }] : [...GESTES[b.dataset.fabGeste]]; repos = 0; });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) sons.taire(); });
   addEventListener("hashchange", () => suivreLien());
 }
 function suivreLien(vite) {

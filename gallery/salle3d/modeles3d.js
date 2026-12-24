@@ -1,19 +1,17 @@
-// Les autres corps de Lemegéton pour la salle en 3D : le vrai robot (modeles/lemegeton-reel.glb) et deux
-// anciens modèles d'une seule pièce. Chacun se commande comme le personnage de robot3d.js : même visage,
+// L'autre corps de Lemegéton pour la salle en 3D : le vrai robot (modeles/lemegeton-reel.glb).
+// Il se commande comme le personnage de robot3d.js : même visage,
 // même poser(). Le personnage reste chargé : ses têtes garnissent la garde-robe.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { borne, membres } from "./butees.js?v=72fed09e33";
+import { membres } from "./butees.js?v=72fed09e33";
 
-const RAD = Math.PI / 180, HAUT = 435; // mm, du sol à l'antenne
+const RAD = Math.PI / 180;
 const vers = (a, b, k) => a + (b - a) * k;
 
 /** cle : dans l'adresse de la page (?robot=…) ; fichier : à côté du GLB du personnage. */
 export const MODELES = [
   { cle: "personnage", label: "Le personnage", texte: "Le personnage : il marche, s’accroupit et fait tous ses gestes." },
   { cle: "vrai", label: "Le vrai robot", fichier: "lemegeton-reel.glb", texte: "Le vrai robot : il roule, sans marcher ni sauter, et ses bras gardent leurs limites." },
-  { cle: "texture", label: "Le modèle texturé", fichier: "texture.glb", texte: "Le modèle texturé : une seule pièce, il se dandine sans bouger les bras ni le visage." },
-  { cle: "silhouette", label: "L’autre silhouette", fichier: "generation-0410.glb", texte: "L’autre silhouette : une seule pièce, elle se dandine sans bouger les bras ni le visage." },
 ];
 
 function lampeDe(groupe) {
@@ -54,25 +52,7 @@ function vraiRobot(modele, perso) {
   };
 }
 
-function figurine(modele) {
-  const groupe = new THREE.Group(), pivot = new THREE.Group(), tete = new THREE.Object3D();
-  const b = new THREE.Box3().setFromObject(modele), t = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), e = HAUT / t.y;
-  modele.scale.multiplyScalar(e); modele.position.sub(new THREE.Vector3(c.x, b.min.y, c.z)).multiplyScalar(e);
-  ombres(modele); tete.position.y = 240; pivot.add(modele, tete); groupe.add(pivot);
-  const vu = { lacet: 0, tangage: 0, marche: 0 };
-  return {
-    groupe, os: { tete }, lampe: lampeDe(groupe), roule: true, bloc: true,
-    poser(dt, { lacet = 0, tangage = 0, ampleur = 0, phase = 0 }) {
-      const k = 1 - Math.exp(-dt * 9);
-      vu.lacet = vers(vu.lacet, borne(lacet, -60, 60), k); vu.tangage = vers(vu.tangage, borne(tangage, -20, 25), k); vu.marche = vers(vu.marche, ampleur, k);
-      const penche = Math.sin(phase) * vu.marche * .28;
-      pivot.rotation.set(-vu.tangage * .35 * RAD, vu.lacet * .5 * RAD, penche * RAD);
-      pivot.position.y = 45 * Math.abs(Math.sin(penche * RAD)); // il pivote sur le pied qui porte
-    },
-  };
-}
-
-export async function chargerModele({ cle, fichier }, base, perso) {
+export async function chargerModele({ fichier }, base, perso) {
   const { scene } = await new GLTFLoader().loadAsync(new URL(fichier, new URL(base, document.baseURI)).href);
-  return cle === "vrai" ? vraiRobot(scene, perso) : figurine(scene);
+  return vraiRobot(scene, perso);
 }
