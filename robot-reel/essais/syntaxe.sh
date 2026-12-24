@@ -19,8 +19,8 @@ P
 mkdir "$T/robot" && cp -r commun corps visage "$T/robot/"
 printf '#pragma once\n#include <stdint.h>\nstatic const uint8_t CLE[16] = {1};\n' > "$T/robot/commun/cle.h"
 R=$T; command -v cygpath > /dev/null && R=$(cygpath -m "$T")
-verifie() { "$X" "@$R/inc" -std=gnu++17 -fsyntax-only -Wall -Werror=return-type -mlongcalls -DHAVE_CONFIG_H '-DMBEDTLS_CONFIG_FILE="mbedtls/esp_config.h"' -D_GNU_SOURCE -DESP_PLATFORM -DARDUINO_ARCH_ESP32 -DESP32 -DF_CPU=240000000L -DARDUINO=10812 '-DARDUINO_VARIANT="esp32s3"' '-DARDUINO_BOARD="s3"' -DARDUINO_USB_MODE=1 -DARDUINO_RUNNING_CORE=1 -DARDUINO_EVENT_RUNNING_CORE=1 "$R/robot/$1/src/main.cpp"; }
-verifie corps & a=$!; verifie visage & b=$!
-e=0; wait $a || e=1; wait $b || e=1
-[ $e = 0 ] && echo "Types vérifiés : corps et visage." || echo "ERREURS de types."
+verifie() { local p=$1; shift; "$X" "$@" "@$R/inc" -std=gnu++17 -fsyntax-only -Wall -Werror=return-type -mlongcalls -DHAVE_CONFIG_H '-DMBEDTLS_CONFIG_FILE="mbedtls/esp_config.h"' -D_GNU_SOURCE -DESP_PLATFORM -DARDUINO_ARCH_ESP32 -DESP32 -DF_CPU=240000000L -DARDUINO=10812 '-DARDUINO_VARIANT="esp32s3"' '-DARDUINO_BOARD="s3"' -DARDUINO_USB_MODE=1 -DARDUINO_RUNNING_CORE=1 -DARDUINO_EVENT_RUNNING_CORE=1 "$R/robot/$p/src/main.cpp"; }
+verifie corps & a=$!; verifie visage & b=$!; verifie visage -DESSAI_SEUL & c=$!
+e=0; wait $a || e=1; wait $b || e=1; wait $c || e=1
+[ $e = 0 ] && echo "Types vérifiés : corps, visage et écran seul." || echo "ERREURS de types."
 exit $e

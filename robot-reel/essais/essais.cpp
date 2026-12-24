@@ -5,6 +5,7 @@
 #include <random>
 #include <vector>
 #include "../commun/lmg_dessin.h"
+#include "../commun/lmg_vie.h"
 #include "../commun/lmg_lumieres.h"
 using namespace lmg;
 
@@ -189,7 +190,33 @@ static void lumieres() {
   VERIFIE(rangDe(NOMS_ANTENNE, "arc") == ANTENNE_ARC && rangDe(NOMS_CLAVIER, "rvb") == CLAVIER_RVB && rangDe(NOMS_CLAVIER, "x") < 0, "noms");
 }
 
+/** Le visage seul : des heures avec un doigt au hasard, puis les réactions promises. */
+static void vieSeule() {
+  std::mt19937 h(7);
+  for (uint32_t debut : {0u, 0xFFFFFFFFu - 600000u}) { // le second passe par le retour à zéro de millis()
+    VieSeule vie(h()); Doigt d; bool vues[NB_EMOTIONS] = {}; int dodo = 0;
+    for (uint32_t t = 0; t < 3600000; t += 15) {
+      if (h() % 400 == 0) d = {!d.pose, static_cast<int>(h() % 1200) - 200, static_cast<int>(h() % 800) - 160};
+      if (t % 600000 > 450000) d.pose = false;
+      const Vue v = vie.pas(debut + t, d);
+      VERIFIE(v.emotion < NB_EMOTIONS && abs(v.regardX) <= 100 && abs(v.regardY) <= 100 && v.bouche == 0, "visage impossible");
+      vues[v.emotion] = true; dodo += vie.dort();
+    }
+    for (int e : {JOIE, SURPRISE, CONFUSION, AMOUR, SOMMEIL, EXCITATION}) VERIFIE(vues[e], "humeur %d jamais vue", e);
+    VERIFIE(dodo > 1000, "il ne dort jamais");
+  }
+  VieSeule vie(3); Doigt d; uint32_t t = 0; Vue v;
+  const auto vit = [&](uint32_t ms) { for (uint32_t f = t + ms; t < f; t += 15) v = vie.pas(t, d); };
+  vit(3000); d = {true, 780, 240}; vit(1000);
+  VERIFIE(v.emotion == AMOUR && v.regardX > 80, "caresse : humeur %d, regard %d", v.emotion, v.regardX);
+  d.pose = false; vit(4000);
+  for (int i = 0; i < 9; i++) { d.pose = true; vit(90); d.pose = false; vit(90); }
+  VERIFIE(v.emotion == COLERE, "trop de tapes : humeur %d", v.emotion);
+  vit(120000); VERIFIE(vie.dort() && v.emotion == SOMMEIL, "il devrait dormir");
+  d.pose = true; vit(100); VERIFIE(!vie.dort() && v.emotion == SURPRISE, "il devrait s'éveiller surpris");
+}
+
 int main(int n, char** a) {
-  lumieres(); touches(); radio(); visages(n > 1 ? a[1] : nullptr); roues(); gestes();
+  vieSeule(); lumieres(); touches(); radio(); visages(n > 1 ? a[1] : nullptr); roues(); gestes();
   printf("Essais : %d vérifications passées. Bord : arrêt au plus %.1f mm après la pointe. Vitesse simulée au plus %.0f mm/s.\n", faits, pireArret, pireVitesse);
 }

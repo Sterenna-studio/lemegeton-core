@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { SOLS, MURS, TAPIS } from "../catalogues/decors.js?v=8ebd8ed847";
 import { mur as dessinMur, sol as dessinSol, tapis as dessinTapis } from "../espace/decors.js?v=6c1feeb620";
 import { OBJETS, CASE } from "../catalogues/objets.js?v=b9e9aab0da";
-import { origine } from "./memoire.js?v=cbe6e90c5d";
+import { origine } from "./memoire.js?v=42eee63ac0";
 import { couleur, emprise, pieces } from "../espace/objets.js?v=1997f7978b";
 import { box, frame } from "../moteur/geometrie.js?v=d755555dd4";
 import { BUREAU, MINITEL, PLATEAU, EPAIS, MUR, PORTE, R, SOCLE } from "./plan.js?v=b493b8a484";

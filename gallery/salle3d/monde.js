@@ -10,7 +10,8 @@
 // - flèches ou ZQSD, Maj, C, Espace, L, E, chiffres : comme dans la pièce v2 ;
 // - la porte du fond mène au pont d'observation (pont.js) ;
 // - LMG-A02 a de vraies mains : il porte les objets, lance un ballon, change de tête (manip.js),
-//   et sort roulettes, patins ou réacteurs (pieds3d.js, P pour le suivant).
+//   et sort roulettes, patins ou réacteurs (pieds3d.js, P pour le suivant) ;
+// - il vit sa vie quand on le laisse faire (vie.js), et tout se règle dans le panneau « i » (panneau.js).
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ECRANS } from "../catalogues/ecrans.js?v=1415bc02b3";
@@ -34,15 +35,17 @@ import { ENERGIE, jauge, niveauApres, vitesse as vitesseEnergie } from "../espac
 import { mainsDuGeste } from "./mains3d.js?v=3a9d2fea3c";
 import { RAYON } from "./pieds3d.js?v=fcf436f736";
 import { manipulations } from "./manip.js?v=b89137d690";
-import { departSalle, ecrireSalle, lireSalle, oublierSalle, texteSalle } from "./memoire.js?v=cbe6e90c5d";
+import { departSalle, ecrireSalle, lireSalle, oublierSalle, texteSalle } from "./memoire.js?v=42eee63ac0";
+import { ENVIES, creerVie } from "./vie.js?v=7eec0cbb04";
+import { construirePanneau } from "./panneau.js?v=f0447dc0ef";
 import { fondre, mobilesDuCorps } from "./fusion.js?v=0cdbc6fee4";
 import { PALIERS, depart as departAllure, suivreAllure } from "./allure.js?v=0dff9ff5b0";
 import { chargerRobot } from "./robot3d.js?v=2aef5ed2c8";
 import { BOUTON, BOUTON_A02 } from "./pose.js?v=a4669d48cf";
 import { MODELES, chargerModele } from "./modeles3d.js?v=eef059c996";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, MINITEL, PLATEAU, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
-import { construireSalle } from "./salle.js?v=79086070ee";
-import { construireCiel, construirePont } from "./pont.js?v=e73e3bb855";
+import { construireSalle } from "./salle.js?v=bbb916a5d7";
+import { construireCiel, construirePont } from "./pont.js?v=9547f71872";
 import { fixerDefs, matiereSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const ECHELLE = .75; // comme dans la pièce v2 : le robot à 75 %
@@ -190,6 +193,11 @@ export async function demarrer(figure, { svg, modele }) {
   if (robot.emotions.includes(memoire.humeur)) L.humeur = memoire.humeur;
   if (memoire.robot) Object.assign(L, { x: borne(memoire.robot.x, BORNES[0], BORNES[1]), z: borne(memoire.robot.z, -R + CORPS, R - CORPS), cap: memoire.robot.r });
   const touches = new Set();
+  // Sa vie : vie.js décide, agir() exécute. soi : c'est lui qui agit, pas le visiteur.
+  const vie = creerVie({ libre: memoire.vie?.libre ?? !reduit.matches, besoins: memoire.vie?.besoins });
+  let soi = false, piedsChoisis = L.pieds, vuA = performance.now();
+  /** Le visiteur commande : Lemegéton lui laisse la main un moment. */
+  const joueur = () => { vuA = performance.now(); dire?.setAttribute("aria-live", "polite"); vie.commande(); };
   const pointeur = { actif: 0, x: 0, y: 0 };
 
   /** Sort de l'encombrement d'un meuble (objet posé depuis, place enregistrée ailleurs). */
@@ -240,6 +248,7 @@ export async function demarrer(figure, { svg, modele }) {
     if (manip.occupe()) { demande = choisi; boutons(); return; }
     if (manip.tenu()) refaireSalle(); // ce qu'il portait retourne à sa place
     manip.oublier();
+    piedsChoisis = PIEDS[0].id;
     Object.assign(L, { pieds: PIEDS[0].id, roues: 0, patins: 0, jets: 0, dir: null, foulee: 0, penche: 0, poussee: 0, gaz: 0, vole: false, y: 0, vy: 0 });
     corps.rotation.x = 0;
     corps.remove(actif.groupe);
@@ -252,12 +261,12 @@ export async function demarrer(figure, { svg, modele }) {
     history.replaceState(null, "", lien);
     ombresFines(); boutons(); majObjets(); annoncer(m.texte);
   }
-  function humeur(id) { L.humeur = id; annoncer(`Humeur : ${robot.visages[id].label.toLowerCase()}.`); }
+  function humeur(id) { L.humeur = id; vie.imposerHumeur(id); annoncer(`Humeur : ${robot.visages[id].label.toLowerCase()}.`); }
   /** Roulettes, patins, réacteurs ; un second choix du même rend ses jambes. */
   function chausser(id) {
     if (!actif.complet) { annoncer("Seul LMG-A02 a de quoi rouler et voler."); return; }
     const p = piedsDe(id === L.pieds ? PIEDS[0].id : id);
-    L.pieds = p.id; L.repos = 0; L.panne = false; annoncer(p.texte);
+    L.pieds = p.id; if (!soi) piedsChoisis = p.id; L.repos = 0; L.panne = false; annoncer(p.texte);
   }
   function sauter() {
     if (pris()) return;
@@ -314,6 +323,7 @@ export async function demarrer(figure, { svg, modele }) {
   function lumiere(on) {
     allume = on; boutons();
     annoncer(on ? "Lumière allumée." : "Lumière éteinte : l’écran, le socle et la table éclairent.");
+    vie.evenement(on ? "jour" : "nuit");
   }
   function accroupir() { if (actif.roule) annoncer("Ce modèle ne plie pas les jambes."); else L.accroupi = !L.accroupi; }
   function gravite() {
@@ -327,6 +337,7 @@ export async function demarrer(figure, { svg, modele }) {
     manip.oublier();
     decor = d;
     refaireSalle();
+    vie.evenement("decor");
   }
   /** Les objets, là où ils ont été posés (celui qu'il porte : sa dernière place). */
   const placesObjets = () => salle.objets.map((o) => ({ origine: o.origine, place: o.place ?? null, coupes: o.lampes.map((l) => l.coupe === true) }));
@@ -355,7 +366,9 @@ export async function demarrer(figure, { svg, modele }) {
   const texteActuel = () => texteSalle(etat, {
     decor, ecran: ecran.id, lumiere: allume, clavier: { mode: clavier.mode, auto: clavier.auto }, objets: placesObjets(),
     ballon: { x: Math.round(manip.balle.p.x), z: Math.round(manip.balle.p.z), r: 0 }, robot: { x: Math.round(L.x), z: Math.round(L.z), r: Math.round(angle(L.cap)) },
-    pieds: L.pieds, humeur: L.humeur, antenne: { ...antenne },
+    pieds: piedsChoisis, humeur: L.humeur, antenne: { ...antenne },
+    vie: { libre: vie.libre, besoins: Object.fromEntries(Object.entries(vie.besoins).map(([k, v]) => [k, Math.round(v / 10) * 10])) },
+    panneau: { ouvert: panneau.etat.ouvert, avance: panneau.etat.avance },
   });
   let retenu = "", oublie = !ecriture;
   function retenir() {
@@ -386,33 +399,92 @@ export async function demarrer(figure, { svg, modele }) {
     }
   }
 
-  // Sur téléphone, un seul groupe de commandes à la fois, choisi par un onglet (styles.css) ; ailleurs,
-  // la barre d'onglets est cachée et tous les groupes sont là.
-  {
-    const groupes = [...figure.querySelectorAll(".salle3d-groupe")], barre = Object.assign(document.createElement("div"), { className: "salle3d-onglets" });
-    barre.setAttribute("role", "group"); barre.setAttribute("aria-label", "Commandes à afficher");
-    const ouvrir = (choisi) => groupes.forEach((g, i) => { g.classList.toggle("est-ouvert", g === choisi); barre.children[i].setAttribute("aria-pressed", String(g === choisi)); });
-    for (const g of groupes) {
-      const b = Object.assign(document.createElement("button"), { type: "button", textContent: g.querySelector("h2").textContent });
-      b.addEventListener("click", () => ouvrir(g));
-      barre.append(b);
+  // --- sa vie : ce qu'il peut faire de lui-même ---
+  const surLePont = () => L.x > R;
+  function flaner() {
+    for (let i = 0; i < 30; i += 1) {
+      const [x, z] = surLePont() ? [PONT.x0 + 60 + Math.random() * 500, PONT.z0 + 60 + Math.random() * 500] : [(Math.random() - .5) * 2 * (R - 70), (Math.random() - .5) * 2 * (R - 70)];
+      if (Math.hypot(x - L.x, z - L.z) < 130 || rects.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3])) continue;
+      aller(x, z); return;
     }
-    groupes[0].before(barre);
-    ouvrir(groupes.find((g) => g.querySelector('[data-salle="gestes"]')) ?? groupes[0]);
   }
+  /** Il s'approche de vous : du côté de la caméra, tourné vers elle. */
+  function venir() {
+    const a = Math.atan2(camera.position.x - orbite.target.x, camera.position.z - orbite.target.z), [cx, cz, r] = surLePont() ? [830, -20, 190] : [0, 0, 240];
+    const x = cx + r * Math.sin(a), z = cz + r * Math.cos(a);
+    aller(x, z, { id: "visiteur", label: "Vous voir", x, z, cap: a / RAD, texte: "Il est venu vous voir." });
+    if (!L.route.length) { L.arrive = L.lieu; L.lieu = null; L.te = 0; }
+  }
+  const lampadaires = () => salle.objets.filter((o) => o.lampes.length);
+  function agir({ faire, id }, deLui = true) {
+    soi = deLui; L.accroupi = false;
+    if (deLui) dire?.setAttribute("aria-live", "off"); // un lecteur d'écran n'annonce que ce que vous demandez
+    const lieu = faire === "lieu" && LIEUX.find((l) => l.id === id);
+    if (lieu) aller(lieu.x, lieu.z, lieu);
+    else if (faire === "geste") jouer([...GESTES, ...(actif.complet ? GESTES_MAINS : [])].find((g) => g.id === id));
+    else if (faire === "livre") jouer(LECTURE);
+    else if (faire === "venir") venir();
+    else if (faire === "flaner") flaner();
+    else if (faire === "arret") { L.route = []; L.lieu = L.arrive = null; }
+    else if (actif.complet) {
+      if (faire === "ballon") manip.ramasser();
+      else if (faire === "lancer") manip.lancer((Math.random() - .5) * 560 + (surLePont() ? 830 : 0), (Math.random() - .5) * 460);
+      else if (faire === "poser") { if (!manip.poserIci()) flaner(); }
+      else if (faire === "lampe") { const o = lampadaires()[0]; if (o) manip.lampe(o); }
+      else if (faire === "pieds" && (id ?? piedsChoisis) !== L.pieds) chausser(id ?? piedsChoisis);
+    }
+    soi = false; boutons();
+  }
+  const alentour = () => ({
+    pret: !L.route.length && !L.emote && !manip.tache() && !L.flotte && (L.vole || L.y < .5) && L.vitesse < 5 && !touches.size && !longueVue,
+    batterie: L.batterie, lumiere: allume, lampe: lampadaires().some((o) => o.lampes.some((l) => l.coupe)), present: performance.now() - vuA < 45000,
+    complet: Boolean(actif.complet), tenu: Boolean(manip.tenu()), balle: manip.balle.tenue,
+  });
+  /** Une envie soufflée depuis le panneau ; s'il ne vit pas sa vie, seulement sa première étape. */
+  const souffler = (id) => { const m = alentour(); if (vie.libre) vie.souffler(id, m); else agir(ENVIES.find((e) => e.id === id).plan(m)[0], false); };
+  // Ce qu'il pense, dans une bulle au-dessus de sa tête, quelques secondes.
+  const bulle = Object.assign(document.createElement("div"), { className: "salle3d-bulle", hidden: true }), placeBulle = new THREE.Vector3();
+  bulle.setAttribute("aria-hidden", "true");
+  let penseeVue = "", bulleFin = 0;
+  function vivre(dt) {
+    vie.vivre(dt, alentour(), agir);
+    const h = vie.humeur({ batterie: L.batterie });
+    if (h && h !== L.humeur && robot.emotions.includes(h)) { L.humeur = h; boutons(); }
+    if (vie.pensee !== penseeVue) { penseeVue = vie.pensee; if (penseeVue) { bulle.textContent = penseeVue; bulleFin = temps + 4.5; } }
+    panneau.vivre({ besoins: { energie: L.batterie, ...vie.besoins }, pensee: vie.pensee || (vie.libre ? "…" : "Il attend vos ordres."), etat: vie.libre ? "Il fait ce qu’il veut, et réagit à ce que vous faites." : "Il ne bouge que si vous le demandez." });
+  }
+  function montrerBulle() {
+    placeBulle.copy(tete); placeBulle.y += 45; placeBulle.project(camera);
+    const oui = temps < bulleFin && placeBulle.z < 1 && Math.abs(placeBulle.x) < 1 && !longueVue;
+    if (bulle.hidden === oui) bulle.hidden = !oui;
+    if (!oui) return;
+    const l = scene3.clientWidth, marge = Math.min(l / 2, bulle.offsetWidth / 2 + 8);
+    bulle.style.transform = `translate(${borne((placeBulle.x + 1) / 2 * l, marge, l - marge)}px, ${Math.max(bulle.offsetHeight + 8, (1 - placeBulle.y) / 2 * scene3.clientHeight)}px) translate(-50%, -100%)`;
+  }
+  const panneau = construirePanneau(figure, memoire.panneau, () => cadrer());
 
   // --- boutons de la page ---
+  // Ces groupes-là lui donnent un ordre ; les autres règlent la salle sans l'interrompre.
+  const ORDRES = ["simple", "modeles", "lieux", "pieds", "objets", "gestes", "ecrans", "mouvements"].map((n) => figure.querySelector(`[data-salle="${n}"]`));
   const zone = (nom) => figure.querySelector(`[data-salle="${nom}"]`);
   const bouton = (dans, texte, action, etatDe) => {
     if (!dans) return;
     const b = document.createElement("button");
     b.type = "button"; b.className = "robot-chip"; b.textContent = texte;
-    b.addEventListener("click", () => { action(); boutons(); });
+    b.addEventListener("click", () => { if (ORDRES.includes(dans)) joueur(); action(); boutons(); });
     if (etatDe) suivis.push([b, etatDe]);
     dans.append(b);
   };
   const suivis = [];
   function boutons() { for (const [b, f] of suivis) b.setAttribute("aria-pressed", String(!!f())); }
+  bouton(zone("vie"), "Il vit sa vie", () => { vie.libre = !vie.libre; annoncer(vie.libre ? "Lemegéton vit sa vie. Vous pouvez toujours lui demander quelque chose." : "Lemegéton attend vos ordres."); }, () => vie.libre);
+  bouton(zone("simple"), "Viens me voir", () => { venir(); });
+  bouton(zone("simple"), "Salue-moi", () => jouer(GESTES.find((g) => g.id === "salut")));
+  bouton(zone("simple"), "Joue un peu", () => souffler(actif.complet ? "ballon" : "danse"));
+  bouton(zone("simple"), "Regarde les étoiles", () => souffler("hublot"));
+  bouton(zone("simple"), "Repose-toi", () => souffler("sieste"));
+  bouton(zone("simple"), "Surprends-moi", () => { const g = [...GESTES, ...(actif.complet ? GESTES_MAINS : [])]; jouer(g[Math.floor(Math.random() * g.length)]); });
+  bouton(zone("simple"), "Lumière", () => lumiere(!allume), () => allume);
   for (const m of MODELES) bouton(zone("modeles"), m.label, () => changerModele(m), () => demande === m.cle);
   for (const l of LIEUX) bouton(zone("lieux"), l.label, () => aller(l.x, l.z, l));
   for (const e of GESTES) bouton(zone("gestes"), e.label, () => jouer(e));
@@ -456,17 +528,17 @@ export async function demarrer(figure, { svg, modele }) {
   });
   // Deux clics : le premier prévient.
   let sur = -Infinity; // l'heure de la page : celle de la salle s'arrête hors de l'écran
-  bouton(zone("ambiance"), "Tout remettre comme au départ", () => {
+  bouton(zone("memoire"), "Tout remettre comme au départ", () => {
     if (performance.now() - sur > 6000) { sur = performance.now(); annoncer("Cliquez encore pour oublier vos changements et repartir de la pièce v2."); return; }
     oublie = true; oublierSalle(); location.reload();
   });
   bouton(zone("ambiance"), "Lumière", () => lumiere(!allume), () => allume);
   bouton(zone("ambiance"), "Couper la gravité", gravite, () => L.flotte > 0);
-  bouton(zone("ambiance"), "S’accroupir", accroupir, () => L.accroupi);
-  bouton(zone("ambiance"), "Sauter", sauter);
+  bouton(zone("mouvements"), "S’accroupir", accroupir, () => L.accroupi);
+  bouton(zone("mouvements"), "Sauter", sauter);
   let suivi = true;
-  bouton(zone("ambiance"), "Caméra qui le suit", () => { suivi = !suivi; }, () => suivi);
-  bouton(zone("ambiance"), "Vue de départ", () => { orbite.minDistance = 260; camera.position.set(orbite.target.x + 760, 690, orbite.target.z + 1060); });
+  bouton(zone("vue"), "Caméra qui le suit", () => { suivi = !suivi; }, () => suivi);
+  bouton(zone("vue"), "Vue de départ", () => { orbite.minDistance = 260; camera.position.set(orbite.target.x + 760, 690, orbite.target.z + 1060); });
   choisirEcran(ecran, false);
   degager(); majObjets(); ombresFines();
   retenu = texteActuel(); // rien n'est écrit tant que rien n'a changé
@@ -480,12 +552,13 @@ export async function demarrer(figure, { svg, modele }) {
   };
   let appui = null;
   toile3.addEventListener("pointerdown", (e) => { appui = { x: e.clientX, y: e.clientY }; });
-  toile3.addEventListener("pointermove", (e) => { viser(e); pointeur.actif = 4; pointeur.x = souris.x; pointeur.y = souris.y; });
+  toile3.addEventListener("pointermove", (e) => { viser(e); pointeur.actif = 4; vuA = performance.now(); pointeur.x = souris.x; pointeur.y = souris.y; });
   toile3.addEventListener("pointerup", (e) => {
     if (!appui || Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 6 || e.button) { appui = null; return; }
     appui = null;
     viser(e);
     const vise = rayon.intersectObject(actif.groupe, true);
+    if (!vise.length) joueur();
     // Un objet, le ballon : LMG-A02 va le chercher (sauf s'il a déjà les mains prises).
     if (actif.complet && !manip.tenu() && !manip.balle.tenue) {
       const touches3 = [manip.balle.g, ...salle.objets.map((o) => o.groupe)].map((g, i) => [rayon.intersectObject(g, true)[0]?.distance ?? Infinity, i]).sort((a, b) => a[0] - b[0])[0];
@@ -495,6 +568,9 @@ export async function demarrer(figure, { svg, modele }) {
       if (manip.occupe()) return;
       if (actif.clavier.appuyer(vise[0].object)) { annoncer("Clic ! Une touche de son clavier."); return; }
       if (L.emote === LECTURE) { L.emote = null; jouer(GESTES.find((x) => x.id === "haussement")); annoncer("Pris sur le fait ! Ce n’était qu’un vieux catalogue d’ordinateurs."); return; }
+      vuA = performance.now(); dire?.setAttribute("aria-live", "polite");
+      const dit = vie.evenement("caresse"); // il vit sa vie : une caresse ; sinon, l'humeur suivante
+      if (dit) { annoncer(dit); return; }
       const i = robot.emotions.indexOf(L.humeur);
       humeur(robot.emotions[(i + 1) % robot.emotions.length]); boutons();
       return;
@@ -511,6 +587,8 @@ export async function demarrer(figure, { svg, modele }) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.shiftKey) touches.add("run"); else touches.delete("run");
     const c = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (c === "i") { if (!e.repeat) panneau.ouvrir(true); e.preventDefault(); return; }
+    if (!e.repeat && (c === " " || /^[cep1-9]$/.test(c) || TOUCHES[c])) joueur();
     if (e.key === " ") sauter();
     else if (c === "c") { if (!e.repeat) accroupir(); }
     else if (c === "l") { if (!e.repeat) lumiere(!allume); }
@@ -614,6 +692,7 @@ export async function demarrer(figure, { svg, modele }) {
 
   function image(dt) {
     temps += dt;
+    vivre(dt);
     const accel = deplacer(dt);
     const p = { lacet: 0, tangage: 0, bras: [{}, {}], pli: L.accroupi ? 1 : 0, ampleur: 0, phase: 0, accel };
     if (L.vitesse > 2) {
@@ -692,7 +771,7 @@ export async function demarrer(figure, { svg, modele }) {
         o.position.y = o.userData.y0 + k * (34 + 16 * Math.sin(f * .9 + i * 1.7) + (i % 3) * 14);
         o.rotation.set(Math.sin(f * .6 + i) * .13 * k, o.userData.r0 + Math.sin(f * .3 + i * 2) * .3 * k, Math.cos(f * .5 + i) * .13 * k);
       });
-      if (f > 12.7) { L.flotte = 0; L.y = 0; corps.rotation.x = corps.rotation.z = 0; annoncer("La gravité revient. Rien de cassé."); boutons(); }
+      if (f > 12.7) { L.flotte = 0; L.y = 0; corps.rotation.x = corps.rotation.z = 0; annoncer("La gravité revient. Rien de cassé."); vie.evenement("pesanteur"); boutons(); }
     } else if (L.vole || (L.jets >= 1 && L.y > .1)) {
       // En vol : il tient son altitude ; quand il se pose, il descend doucement.
       const { hauteur, coup } = PIEDS.find((x) => x.vol).vol, but = L.vole ? ECHELLE * (hauteur * (L.accroupi ? .4 : 1) + coup * Math.sin(Math.PI / 2 * L.gaz)) + (reduit.matches ? 0 : Math.sin(temps * 2.3) * 3) : 0;
@@ -718,7 +797,7 @@ export async function demarrer(figure, { svg, modele }) {
       p.lacet = l * .8 * pres; p.tangage = t * .7 * pres;
       rx = borne(l / 40, -1, 1) * pres; ry = borne(-t / 40, -1, 1) * pres;
       if (L.immobile > 6 && !manip.balle.tenue) p.bras = [{ pitch: 3 * Math.sin(temps * 1.2) }, { pitch: 3 * Math.sin(temps * 1.2 + 1) }];
-      if (L.immobile > 32 && !document.hidden && !manip.tenu() && !manip.balle.tenue) { L.immobile = -40; jouer(LECTURE); }
+      if (L.immobile > 32 && !vie.libre && !document.hidden && !manip.tenu() && !manip.balle.tenue) { L.immobile = -40; jouer(LECTURE); }
     }
     L.regard = [vers(L.regard[0], rx, .15), vers(L.regard[1], ry, .15)];
     L.cligne -= dt;
@@ -789,6 +868,7 @@ export async function demarrer(figure, { svg, modele }) {
     tic = (tic + 1) % palier().ombres;
     rendu.shadowMap.needsUpdate = tic === 0;
     rendu.render(scene, camera);
+    montrerBulle();
   }
 
   // --- taille, visibilité, boucle ---
@@ -797,9 +877,12 @@ export async function demarrer(figure, { svg, modele }) {
     if (!l || !h) return;
     rendu.setSize(l, h, false);
     camera.aspect = l / h;
+    // Panneau ouvert : la vue se recentre dans la place qui reste, à gauche ou au-dessus.
+    const p = figure.querySelector("[data-panneau]"), feuille = p.clientWidth > l * .8;
+    if (panneau.etat.ouvert) camera.setViewOffset(l, h, feuille ? 0 : p.clientWidth / 2, feuille ? p.clientHeight / 2 : 0, l, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };
-  scene3.append(toile3, cadran);
+  scene3.prepend(toile3, cadran, bulle);
   scene3.querySelector("[data-salle-attente]")?.remove();
   new ResizeObserver(cadrer).observe(scene3);
   cadrer();
@@ -807,7 +890,11 @@ export async function demarrer(figure, { svg, modele }) {
   if (camera.aspect < 1) camera.position.multiplyScalar(1.35);
   let vue = true, avant = 0, garde = 0;
   window.addEventListener("pagehide", retenir);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) retenir(); });
+  let partiA = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { retenir(); partiA = performance.now(); } else if (performance.now() - partiA > 20000) { vuA = performance.now(); vie.evenement("retour"); }
+  });
+  if (memo) vie.evenement("retour");
   // ?mesure dans l'adresse : le temps par image, pour essayer sur un vrai téléphone.
   const releve = new URLSearchParams(location.search).has("mesure") && Object.assign(document.createElement("output"), { className: "salle3d-mesure", textContent: "mesure…" });
   if (releve) scene3.append(releve);
@@ -827,10 +914,11 @@ export async function demarrer(figure, { svg, modele }) {
     if (t - garde > 1000) { garde = t; retenir(); }
   });
   boutons(); majObjets();
-  annoncer("Cliquez sur le sol : Lemegéton y va. Glissez pour tourner autour de lui.");
+  annoncer("Lemegéton vit sa vie. Cliquez sur le sol pour l’appeler, sur lui pour le caresser ; le « i » ouvre ses réglages.");
+  if (!vie.libre) annoncer("Cliquez sur le sol : Lemegéton y va. Le « i » ouvre ses réglages.");
   const voulu = MODELES.find((m) => m.cle === new URLSearchParams(location.search).get("robot"));
   if (voulu && voulu.cle !== choisi) changerModele(voulu);
-  return { L, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, allure: etatAllure, adapter, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
+  return { L, vie, panneau, agir, alentour, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, allure: etatAllure, adapter, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.

@@ -237,9 +237,11 @@ l’atelier des animations ne changent pas.
   tout objet animé ou caché à part doit être donné dans `mobiles`. `salle3d/allure.js` tient les paliers de
   finesse (ombres, définition, petites lampes) : un appareil lent descend tout seul, un écran tactile part
   du palier 1. `?mesure` dans l’adresse affiche les images par seconde, le palier et le nombre de dessins.
-- **Téléphone** : la salle et ses commandes tiennent dans l’écran ; un onglet par groupe (`.salle3d-onglets`),
-  créé depuis les titres des `.salle3d-groupe`. Sur ordinateur, tous les groupes restent visibles.
-- **Contrôles** : `.github/workflows/controles.yml` lance les trois contrôles sur chaque PR.
+- **Sa vie** (`salle3d/vie.js`) : trois besoins et sa batterie ; il choisit ses envies (`ENVIES`), et `agir()`
+  dans `monde.js` les exécute avec les gestes des boutons. Le visiteur passe toujours avant. De lui-même, il ne
+  déplace pas les objets et ne change ni la tête, ni le décor, ni la lumière. Coupée au départ si le mouvement réduit est demandé.
+- **Panneau « i »** (`salle3d/panneau.js`, contenu dans `espace/3d/index.html`) : simple (ses besoins, quelques
+  demandes) ou avancé (tous les réglages, un onglet par `data-page`). À droite, ou en bas sur téléphone debout.
 - **Clavier du torse** (`salle3d/clavier3d.js`) : les modes de la pièce v2 (lettres, RVB, pixel art, votre
   clavier, auto) sur les 27 touches de lettres et les 5 de fonction des deux corps, un maillage par touche
   (`touche_lettres_0`…). Un clic sur une touche l’enfonce ; les lettres de LMG-R01 s’allument sans bouger.
