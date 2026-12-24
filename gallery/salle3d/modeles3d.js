@@ -3,6 +3,9 @@
 // même poser(). Le personnage reste chargé : ses têtes garnissent la garde-robe.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { antenne3d } from "./antenne3d.js?v=b2efd0dce9";
+import { clavier3d } from "./clavier3d.js?v=3c0bd3b624";
+import { lueurTorse } from "./robot3d.js?v=43e19b8593";
 import { membres } from "./butees.js?v=72fed09e33";
 
 const RAD = Math.PI / 180;
@@ -39,7 +42,7 @@ function vraiRobot(modele, perso) {
   const cotes = [["d", -1], ["g", 1]].map(([s, k]) => ({ s, k, coude: new THREE.Vector3(Math.cos(6 * RAD), k * Math.sin(6 * RAD), 0) }));
   const vu = { lacet: 0, tangage: 0, bras: [{ leve: 0, ecart: 6, coude: 0 }, { leve: 0, ecart: 6, coude: 0 }] };
   return {
-    groupe, os, lampe: lampeDe(groupe), roule: true,
+    groupe, os, lampe: lampeDe(groupe), clavier: clavier3d(modele), antenne: antenne3d(modele, os.tete), lueur: lueurTorse(groupe), roule: true,
     poser(dt, { lacet = 0, tangage = 0, bras = [{}, {}], vif = 0 }) {
       const k = 1 - Math.exp(-dt * (vif ? 24 : 9)), but = membres({ lacet, tangage, bras });
       vu.lacet = vers(vu.lacet, but.lacet, k); vu.tangage = vers(vu.tangage, but.tangage, k);

@@ -163,6 +163,13 @@ assembly "Lemegéton robot" {
   use neck_bolt_high = part("screw.part", length: 35)
   use neck_nut = part("nut.part")
   use neck_nut_high = part("nut.part")
+  // The antenna, with its light
+  use antenna_globe = part("antenna_globe.part")
+  use antenna_led = part("antenna_led.part")
+  use antenna_washer_top = part("antenna_washer.part")
+  use antenna_washer_low = part("antenna_washer.part")
+  use antenna_nut_top = part("antenna_nut.part")
+  use antenna_nut_low = part("antenna_nut.part")
 
   // The torso case stands in the robot's own axes.
   joint root = fixed(world, torso_front.axes, same_way: true)
@@ -232,6 +239,12 @@ assembly "Lemegéton robot" {
   joint bezel_fix = fixed(nod_frame.axes, bezel.axes, same_way: true)
   joint rim_fix = fixed(nod_frame.axes, rim.axes, same_way: true)
   joint antenna_fix = fixed(head_shell.antenna_seat, antenna.axes, same_way: true)
+  joint antenna_globe_fix = fixed(antenna.axes, antenna_globe.axes, same_way: true)
+  joint antenna_led_fix = fixed(antenna.light, antenna_led.seat, same_way: true)
+  joint antenna_washer_top_fix = fixed(antenna.washer_top, antenna_washer_top.seat, same_way: true)
+  joint antenna_washer_low_fix = fixed(antenna.washer_low, antenna_washer_low.seat, same_way: true)
+  joint antenna_nut_top_fix = fixed(antenna.nut_top, antenna_nut_top.seat, same_way: true)
+  joint antenna_nut_low_fix = fixed(antenna.nut_low, antenna_nut_low.seat, same_way: true)
   joint display_fix = fixed(screen_clamp.screen_seat, display.seat, same_way: true)
   joint eyes_fix = fixed(window.eyes_seat, eyes.seat, same_way: true)
   joint volume_pot_fix = fixed(head_shell.pot_seat, volume_pot.seat, same_way: true)

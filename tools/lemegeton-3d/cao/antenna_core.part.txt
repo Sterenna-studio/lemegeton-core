@@ -1,0 +1,12 @@
+partdown 2
+// Small light on top of the stem, inside the clear ball. In the antenna's axes.
+part "Antenna light" {
+  material "ABS"
+  color "#ff3dff"
+  made by injection_mold
+  or made by print, material "PLA"
+  // Flat underneath, where it rests on the stem
+  sketch core_view on xz { half = path([0, 37], line([2, 37]), arc([0, 45.472], through: [4.472, 41]), line([0, 37])) }
+  core = revolve(core_view, axis: y)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

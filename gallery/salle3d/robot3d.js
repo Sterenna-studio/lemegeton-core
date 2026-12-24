@@ -6,7 +6,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { allure, borne, jambes, permise, semelles } from "./pose.js?v=dd9e1ee4b6";
-import { clavier3d } from "./clavier3d.js?v=b9c42d50ea";
+import { antenne3d } from "./antenne3d.js?v=b2efd0dce9";
+import { clavier3d } from "./clavier3d.js?v=3c0bd3b624";
 import { fil, imageSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const RAD = Math.PI / 180;
@@ -81,6 +82,14 @@ class Visage {
   }
 }
 
+/** Clavier allumé : une lueur devant le torse, réglée par la salle. */
+export function lueurTorse(groupe) {
+  const lueur = new THREE.PointLight("#00e5ff", 0, 330, 1.4);
+  lueur.position.set(0, 168, 112);
+  groupe.add(lueur);
+  return lueur;
+}
+
 /** Charge Lemegéton ; rend l'objet à poser dans la scène et ses commandes. */
 export async function chargerRobot(url, svgV3) {
   const visages = lireVisages(svgV3);
@@ -104,7 +113,6 @@ export async function chargerRobot(url, svgV3) {
   const verre = matieres.verre;
   Object.assign(verre, { emissive: new THREE.Color("#ffffff"), emissiveMap: visage.texture, emissiveIntensity: 1.25, roughness: .12 });
   matieres.orange.emissive = new THREE.Color("#ff8a00"); matieres.orange.emissiveIntensity = .55;
-  matieres.magenta.emissive = new THREE.Color("#ff3dff"); matieres.magenta.emissiveIntensity = .5;
   matieres.touche_verte.emissive = new THREE.Color("#69d400"); matieres.touche_verte.emissiveIntensity = .5;
 
   const groupe = new THREE.Group();
@@ -115,11 +123,8 @@ export async function chargerRobot(url, svgV3) {
   lampe.target.position.set(-12, 150, 400);
   groupe.add(lampe, lampe.target);
 
-  const clavier = clavier3d(modele);
-  // Clavier allumé : une lueur devant le torse, réglée par la salle.
-  const lueur = new THREE.PointLight("#00e5ff", 0, 330, 1.4);
-  lueur.position.set(0, 168, 112);
-  groupe.add(lueur);
+  const clavier = clavier3d(modele), antenne = antenne3d(modele, os.antenne);
+  const lueur = lueurTorse(groupe);
 
   const tourner = (nom, degres) => { const o = os[nom]; o.quaternion.setFromAxisAngle(o.userData.v, degres * RAD); };
   const glisser = (nom, d) => { const o = os[nom], [x, y, z] = o.userData.glisse; o.position.copy(neutre[nom]).add(new THREE.Vector3(x * d, y * d, z * d)); };
@@ -129,7 +134,7 @@ export async function chargerRobot(url, svgV3) {
   const vers = (a, b, k) => a + (b - a) * k;
 
   return {
-    groupe, os, visages, matieres, lampe, visage, clavier, lueur,
+    groupe, os, visages, matieres, lampe, visage, clavier, antenne, lueur,
     emotions: Object.keys(visages).filter((id) => id !== "blink"),
     /**
      * Applique une pose. dt : secondes ; phase et ampleur : la foulée ; pli : 0 debout, 1

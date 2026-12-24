@@ -44,7 +44,7 @@ part "Head shell" {
   sketch pot_view on yz(110) { bush = circle(d: 7.3, center: [-26, 288]) }
   pot_hole = cut(pot_view, depth: 60)
   // Seat of the antenna
-  sketch antenna_plan on xy(380) { stem = circle(d: 8.3, center: [0, 2]) }
+  sketch antenna_plan on xy(380) { stem = circle(d: 6.5, center: [0, 2]) }
   antenna_hole = cut(antenna_plan, depth: 6)
 
   frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])

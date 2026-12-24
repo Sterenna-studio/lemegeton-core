@@ -1,4 +1,4 @@
-// Textes de la page Fabrication : résumés des 54 étapes du guide (robot-reel/conception/), dans le même ordre
+// Textes de la page Fabrication : résumés des 56 étapes du guide (robot-reel/conception/), dans le même ordre
 // que ETAPES (donnees.js). Une ligne : [titre, résumé, mise en garde éventuelle].
 export const TEXTES = [
   ["Poser les inserts filetés", "Au fer, à environ 240 °C, enfoncer doucement les 82 inserts M3 et l’insert M4 dans les pièces imprimées.", "Le fer brûle."],
@@ -30,7 +30,7 @@ export const TEXTES = [
   ["Alimenter les cartes", "La petite alimentation 5 V nourrit l’ordinateur, le son et les lumières. Les masses se rejoignent, jamais les deux 5 V."],
   ["Relier le pilote des servos", "Deux fils de données depuis l’ordinateur, puis un signal par servo jusqu’à la carte des fusibles."],
   ["Relier le pilote des roues", "Quatre commandes et un fil de veille, qui garde les roues à l’arrêt tant que le programme n’a pas démarré."],
-  ["Relier le son et les lumières", "Trois fils vers l’amplificateur, un vers la première bande lumineuse."],
+  ["Relier le son et les lumières", "Trois fils vers l’amplificateur, un vers la première bande lumineuse, un autre qui montera jusqu’à l’antenne."],
   ["Relier les touches", "Un fil partagé et la masse : chaque touche donne sa propre tension."],
   ["Brancher les pieds", "Moteurs, codeurs et capteurs de bord.", "Capteurs en 3,3 V seulement : 5 V abîmeraient l’ordinateur."],
   ["Placer les servos des bras", "Un servo pour écarter le bras, un pour plier le coude, dans chaque bras."],
@@ -44,9 +44,11 @@ export const TEXTES = [
   ["Assembler la façade de la tête", "La vitre fumée, l’écran, puis la bride.", "Serrer à peine : trop fort, l’écran casse."],
   ["Ajouter les boutons du visage", "Six boutons et leur plaquette, câblés comme le clavier."],
   ["Coller le tour de l’écran", "Le liseré vert sur le cadre, puis le cadre autour de la vitre."],
-  ["Préparer la coque de la tête", "Le volume et son bouton, l’antenne, le petit roulement et le cadre qui porte la tête."],
+  ["Câbler la lumière de l’antenne", "Trois fils sur une petite LED de couleur, passés dans la tige creuse.", "Aucun fil ne doit toucher la tige : elle est en métal."],
+  ["Visser la boule transparente", "Essayer d’abord les trois couleurs, puis visser et coller la boule claire, et la laisser sécher un jour.", "Tirer et tordre fort ensuite : si la boule bouge, ne pas s’en servir. Détachée, elle peut étouffer un jeune enfant."],
+  ["Préparer la coque de la tête", "Le volume et son bouton, l’antenne serrée entre deux rondelles, le petit roulement et le cadre qui porte la tête."],
   ["Poser la tête sur le cou", "D’abord les fils dans le tube, puis la tête sur le cou, bien à plat."],
-  ["Relier la tête au corps", "Boutons, volume et alimentation de l’écran, avec du mou. Tourner la tête à la main : rien ne doit tirer."],
+  ["Relier la tête au corps", "Boutons, volume, antenne et alimentation de l’écran, avec du mou. Tourner la tête à la main : rien ne doit tirer."],
   ["Charger les deux programmes", "Un pour le corps, un pour le visage. Ils se parlent par radio, sans Internet."],
   ["Essayer chaque articulation", "Roues en l’air, un servo à la fois, quelques degrés d’abord.", "Doigts et cheveux loin des articulations. Couper à la moindre odeur, chaleur ou vibration."],
   ["Fermer la tête", "Brancher l’écran et les boutons, puis quatre vis aux coins."],
@@ -61,11 +63,11 @@ export const TEXTES = [
 export const PROCEDES = {
   PETG: { court: "Imprimé, PETG", titre: "Impression 3D, PETG", texte: "Le corps, les membres, les touches : solide et un peu souple." },
   PLA: { court: "Imprimé, PLA", titre: "Impression 3D, PLA", texte: "La tête, la plus grande pièce." },
-  TPU: { court: "TPU", titre: "Impression 3D, TPU", texte: "Souple : l’antenne et les bandes d’épaule." },
+  TPU: { court: "TPU", titre: "Impression 3D, TPU", texte: "Souple : les bandes d’épaule." },
   laser: { court: "Laser", titre: "Découpe laser", texte: "Acrylique fumé de 2 mm." },
-  scie: { court: "Scie", titre: "Scie et perceuse", texte: "Tube d’aluminium et barres d’acier." },
+  scie: { court: "Scie", titre: "Scie et perceuse", texte: "Tubes d’aluminium et barres d’acier." },
   achat: { court: "À acheter", titre: "Électronique et mécanique", texte: "À acheter tout fait." },
-  vis: { court: "Vis", titre: "Visserie", texte: "M3, en inox. Les inserts et les toutes petites vis ne sont pas dessinés." },
+  vis: { court: "Vis", titre: "Visserie", texte: "M3, en inox, et M6 pour l’antenne. Les inserts et les toutes petites vis ne sont pas dessinés." },
 };
 
 export const NOMS = {
@@ -74,7 +76,7 @@ export const NOMS = {
   key_green: "Touche verte", key_yellow: "Touche jaune", key_orange: "Touche orange", key_grey: "Touche grise", neck: "Berceau du cou", neck_cup: "Coupleur du cou", nod_frame: "Cadre du hochement",
   bezel: "Cadre de l’écran", rim: "Liseré vert", knob: "Bouton du volume", button_grey: "Bouton gris", button_blue: "Bouton bleu", button_red: "Bouton rouge", shoulder_hub: "Moyeu d’épaule",
   upper_arm: "Bras", arm_cover: "Capot du bras", forearm: "Avant-bras", cuff: "Poignet", hand: "Main", leg: "Jambe", leg_ring: "Bague de jambe", foot: "Pied", sole: "Semelle", toe_marks: "Marques du pied",
-  motor_clamp: "Bride du moteur", rock_pad: "Patin", head_shell: "Coque de la tête", head_front: "Façade de la tête", screen_clamp: "Bride de l’écran", window: "Vitre fumée", antenna: "Antenne",
+  motor_clamp: "Bride du moteur", rock_pad: "Patin", head_shell: "Coque de la tête", head_front: "Façade de la tête", screen_clamp: "Bride de l’écran", window: "Vitre fumée", antenna: "Tige de l’antenne", antenna_globe: "Boule de l’antenne", antenna_led: "Lumière de l’antenne", antenna_nut: "Écrou M6", antenna_washer: "Rondelle M6 large",
   shoulder_band: "Bande d’épaule", neck_tube: "Tube du cou", ballast: "Barre de lest", power_bank: "Batterie externe", speaker: "Haut-parleur", rocker: "Interrupteur", usb_socket: "Prise de charge",
   servo_std: "Gros servo", servo_micro: "Petit servo", pd_trigger: "Carte USB-C", fuse_board: "Carte des fusibles", bearing: "Roulement du cou", bearing_petit: "Petit roulement", perfboard: "Plaquette à souder",
   tact: "Interrupteur de touche", led_strip: "Bande lumineuse", body_computer: "Ordinateur du corps", servo_driver: "Pilote des servos", buck_servo: "Alimentation des servos", buck_5v: "Alimentation des cartes",

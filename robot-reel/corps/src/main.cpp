@@ -11,6 +11,7 @@
 #include <esp_now.h>
 #include <esp_task_wdt.h>
 #include <mbedtls/md.h>
+#include "../../commun/lmg_lumieres.h"
 #include "../../commun/lmg_regles.h"
 #if __has_include("../../commun/cle.h")
 #include "../../commun/cle.h"
@@ -25,9 +26,9 @@ constexpr adc1_channel_t CANAL_CAPT[NB_CAPT] = {ADC1_CHANNEL_0, ADC1_CHANNEL_1, 
 esp_adc_cal_characteristics_t etalon;
 constexpr int B_SDA = 8, B_SCL = 9, B_OE = 47;
 constexpr int B_MOT[4] = {11, 12, 13, 14}, B_SLP = 21, B_CODEUR[4] = {15, 16, 17, 18};
-constexpr int B_BCLK = 39, B_LRC = 40, B_DIN = 41, B_LUM = 42;
+constexpr int B_BCLK = 39, B_LRC = 40, B_DIN = 41, B_LUM = 42, B_ANT = 48;  // 48 : sur une DevKitC-1 v1.0, la LED de la carte suit l'antenne
 constexpr uint8_t PCA = 0x40;
-constexpr int NB_LUM = 34;       // 6 + 4 × 7
+constexpr bool ANTENNE_RVB = false;  // true si le rouge et le vert de l'antenne sont échangés : cela dépend du fabricant
 constexpr uint8_t LUM_MAX = 40;  // sur 255, soit moins de 20 %
 
 Gestes gestes;
@@ -177,25 +178,49 @@ void tacheSon(void*) {
   }
 }
 
-// ── Lumières ──
-rmt_obj_t* rmt; rmt_data_t bits[NB_LUM * 24];
-void lumieres(uint8_t r, uint8_t v, uint8_t b) {
-  if (!rmt) return;
-  auto k = [](uint8_t c) { return static_cast<uint32_t>(c) * LUM_MAX / 255; };
-  const uint32_t mot = k(v) << 16 | k(r) << 8 | k(b);
-  for (int i = 0; i < NB_LUM * 24; i++) {
-    const bool un = mot >> (23 - i % 24) & 1;
-    bits[i].level0 = 1; bits[i].duration0 = un ? 8 : 4; bits[i].level1 = 0; bits[i].duration1 = un ? 4 : 8;
+uint32_t finApercu = 0;  // endormi, un réglage de lumière se montre 20 s
+bool apercu(uint32_t t) { return finApercu && static_cast<int32_t>(finApercu - t) > 0; }
+
+// ── Lumières : 34 sous le clavier, une dans la boule de l'antenne ──
+struct Bande { rmt_obj_t* rmt = nullptr; rmt_data_t* bits; int n; };
+rmt_data_t bitsClavier[NB_LUM * 24], bitsAntenne[24];
+Bande bandeClavier{nullptr, bitsClavier, NB_LUM}, bandeAntenne{nullptr, bitsAntenne, 1};
+uint8_t modeClavier = CLAVIER_ETAT; Antenne antenne;
+void montre(Bande& l, const Rvb* c) {  // LUM_MAX borne tout, quel que soit le mode
+  if (!l.rmt) return;
+  auto k = [](uint8_t v) { return static_cast<uint32_t>(v) * LUM_MAX / 255; };
+  for (int j = 0; j < l.n; j++) {
+    const uint32_t mot = k(c[j].v) << 16 | k(c[j].r) << 8 | k(c[j].b);
+    for (int i = 0; i < 24; i++) {
+      const bool un = mot >> (23 - i) & 1;
+      rmt_data_t& q = l.bits[j * 24 + i];
+      q.level0 = 1; q.duration0 = un ? 8 : 4; q.level1 = 0; q.duration1 = un ? 4 : 8;
+    }
   }
-  rmtWrite(rmt, bits, NB_LUM * 24);
+  rmtWrite(l.rmt, l.bits, l.n * 24);
+}
+void montreAntenne(Rvb c) { if (ANTENNE_RVB) c = {c.v, c.r, c.b}; montre(bandeAntenne, &c); }
+void unies(Rvb c) { Rvb t[NB_LUM]; for (auto& x : t) x = c; montre(bandeClavier, t); montreAntenne(c); }
+Rvb couleurHumeur() {
+  switch (emotion) {
+    case AMOUR: return {255, 61, 255}; case COLERE: return {255, 42, 26}; case TRISTESSE: return {47, 123, 255};
+    case EXCITATION: return {255, 212, 0}; default: return {0, 229, 255};
+  }
 }
 void lumieresEtat() {
   const uint32_t t = millis();
-  if (etat == ARRET) { const uint8_t c = t / 400 % 2 ? 255 : 30; lumieres(c, 0, 0); return; }
-  if (etat == EVEIL) { const uint8_t c = t / 200 % 2 ? 255 : 40; lumieres(c, c / 2, 0); return; }  // prudence : il va bouger
-  if (etat == DORT) { lumieres(12, 10, 6); return; }
-  const uint8_t c = 170 + 60 * sinf(t / 900.f);
-  if (emotion == AMOUR) lumieres(c, c / 4, c); else lumieres(c, c, c * 3 / 4);
+  // L'arrêt et le réveil passent avant tout réglage : ils préviennent.
+  if (etat == ARRET) { unies({static_cast<uint8_t>(t / 400 % 2 ? 255 : 30), 0, 0}); return; }
+  if (etat == EVEIL) { const uint8_t c = t / 200 % 2 ? 255 : 40; unies({c, static_cast<uint8_t>(c / 2), 0}); return; }  // prudence : il va bouger
+  Rvb l[NB_LUM], a = {0, 0, 0};
+  if (etat == DORT && !apercu(t)) clavierCouleurs(CLAVIER_ETAT, 0, {12, 10, 6}, l);
+  else {
+    const uint8_t c = 170 + 60 * sinf(t / 900.f), d = c / 4, e = c * 3 / 4;
+    const float s = (t % 3600000) * .001f;
+    clavierCouleurs(modeClavier, s, emotion == AMOUR ? Rvb{c, d, c} : Rvb{c, c, e}, l);
+    a = antenneCouleur(antenne, s, couleurHumeur());
+  }
+  montre(bandeClavier, l); montreAntenne(a);
 }
 
 // ── Radio ──
@@ -226,12 +251,18 @@ void gardeReglages() {
   memoire.putBytes("reg", reg, sizeof reg); memoire.putBytes("roue", sensRoue, 2); memoire.putBytes("codeur", sensCodeur, 2);
   memoire.putUShort("seuil", seuilVide);
 }
+void gardeLumieres() {
+  memoire.putUChar("clavier", modeClavier); memoire.putBytes("antenne", &antenne, sizeof antenne);
+}
 void chargeReglages() {
   for (int i = 0; i < NB_ART; i++) reg[i] = {ARTS[i].grand ? 1500.f : 710.f, 1, 0};
   Reglage l[NB_ART];
   if (memoire.getBytes("reg", l, sizeof l) == sizeof l) memcpy(reg, l, sizeof l);
   memoire.getBytes("roue", sensRoue, 2); memoire.getBytes("codeur", sensCodeur, 2);
   seuilVide = memoire.getUShort("seuil", seuilVide);
+  modeClavier = memoire.getUChar("clavier", CLAVIER_ETAT); if (modeClavier >= NB_CLAVIER) modeClavier = CLAVIER_ETAT;
+  Antenne n;
+  if (memoire.getBytes("antenne", &n, sizeof n) == sizeof n && n.mode < NB_ANTENNE && n.lum <= 100) antenne = n;
   float p[NB_ART];
   if (memoire.getBytes("pose", p, sizeof p) == sizeof p) for (int i = 0; i < NB_ART; i++) gestes.suppose(i, p[i]);
 }
@@ -307,6 +338,20 @@ void commande(String l) {
     Serial.printf("  capteurs (mV) pointe_g %u talon_g %u pointe_d %u talon_d %u, seuil %u\n", capteurMv[0], capteurMv[1], capteurMv[2], capteurMv[3], seuilVide);
     return;
   }
+  // Lumières : elles se règlent aussi pendant qu'il est réveillé.
+  if (m == "clavier") {
+    const int r = rangDe(NOMS_CLAVIER, a.c_str()); if (r < 0) { Serial.println("clavier etat|lettres|rvb|coeur|visage"); return; }
+    modeClavier = r; gardeLumieres(); finApercu = millis() + 20000; return;
+  }
+  if (m == "antenne") {
+    const int r = rangDe(NOMS_ANTENNE, a.c_str()); Rvb c = antenne.c;
+    if (r < 0 || (b.length() && !lisCouleur(b.c_str(), c))) { Serial.println("antenne eteinte|fixe|souffle|arc|humeur [ff3dff]"); return; }
+    antenne.mode = r; antenne.c = c; gardeLumieres(); finApercu = millis() + 20000; return;
+  }
+  if (m == "lueur") {
+    const int v = a.toInt(); if (!a.length() || !isDigit(a[0]) || v > 100) { Serial.println("lueur 0 à 100"); return; }
+    antenne.lum = v; gardeLumieres(); finApercu = millis() + 20000; return;
+  }
   if (etat != DORT) { Serial.println("D'abord l'endormir (touche verte) ou « stop »."); return; }
   if (m == "seuil") { const int v = a.toInt(); if (v >= 300 && v <= 2900) { seuilVide = v; gardeReglages(); } else Serial.println("Entre 300 et 2900 mV."); return; }
   if (m == "roue" || m == "codeur") {  // roue g : inverse le sens
@@ -320,7 +365,7 @@ void commande(String l) {
     return;
   }
   const int i = article(a);
-  if (i < 0) { Serial.println("Commandes : etat, stop, tourne g|d, cran <art> <us>, zero <art>, sens <art>, seuil <mV>, roue g|d, codeur g|d"); return; }
+  if (i < 0) { Serial.println("Commandes : etat, stop, clavier <mode>, antenne <mode> [couleur], lueur 0-100, tourne g|d, cran <art> <us>, zero <art>, sens <art>, seuil <mV>, roue g|d, codeur g|d"); return; }
   if (m == "cran") {  // au plus 30 µs à la fois, soit environ 3°
     const float d = borne(b.toFloat(), -30, 30);
     if (enReglage != i) { if (enReglage >= 0) impulsion(enReglage, 0); enReglage = i; usReglage = reg[i].us0; }
@@ -351,7 +396,8 @@ void setup() {
   if (!demarrePca()) { etat = ARRET; Serial.println("Carte des servos absente."); }
   codeur(0); codeur(1);
   notes = xQueueCreate(24, sizeof(Note));
-  rmt = rmtInit(B_LUM, RMT_TX_MODE, RMT_MEM_128); if (rmt) rmtSetTick(rmt, 100);
+  bandeClavier.rmt = rmtInit(B_LUM, RMT_TX_MODE, RMT_MEM_128); bandeAntenne.rmt = rmtInit(B_ANT, RMT_TX_MODE, RMT_MEM_64);
+  for (Bande* l : {&bandeClavier, &bandeAntenne}) if (l->rmt) rmtSetTick(l->rmt, 100); else Serial.println("Une bande de lumières ne répond pas.");
   seance = esp_random();
   WiFi.mode(WIFI_STA); WiFi.disconnect();  // radio allumée, aucun réseau
   esp_now_peer_info_t p = {}; memcpy(p.peer_addr, TOUS, 6);

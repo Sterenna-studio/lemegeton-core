@@ -80,5 +80,5 @@ rows:[
 {name:"Bouton rouge",parts:["red_button"],value:"{red_press as length:1}",look:"front",note:"Il s’enfonce de 3 mm quand son doigt appuie, au geste 9."},
 {name:"Corps",value:"{corps_haut as length:0} en hauteur",note:"Sur le site seulement. Le saut n’a pas d’articulation : tout le robot monte."},
 {name:"Poignets",parts:["hand_l","hand_r"],value:"aucun geste",note:"Ils tournent de -90° à 90°, mais aucun geste du site ne s’en sert."},
-{name:"Antenne",parts:["antenna","antenna_tip"],value:"aucun geste",look:"right",note:"Sur le site, elle se balance toute seule avec les à-coups. Elle reste droite ici."}]};
+{name:"Antenne",parts:["antenna","antenna_tip","antenna_core"],value:"aucun geste",look:"right",note:"Sur le site, elle se balance toute seule avec les à-coups. Elle reste droite ici."}]};
 writeFileSync(new URL("map_motions.tab.txt",CAO),JSON.stringify(tab));

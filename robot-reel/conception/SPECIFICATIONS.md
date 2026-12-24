@@ -8,7 +8,7 @@
 
 | Fichier | Contenu |
 | --- | --- |
-| [GUIDE_MONTAGE.md](GUIDE_MONTAGE.md) | Achats, outils et les 54 étapes de montage, de câblage et d’essai |
+| [GUIDE_MONTAGE.md](GUIDE_MONTAGE.md) | Achats, outils et les 56 étapes de montage, de câblage et d’essai |
 | [lemegeton-robot.step](lemegeton-robot.step) | Le robot entier, à ouvrir dans un logiciel de CAO (FreeCAD, Fusion…) |
 | [projet/](projet/) | Les sources du modèle 3D Builds : une page de texte par pièce, l’assemblage, les essais |
 | [../README.md](../README.md) | Les programmes, le réglage et les touches |
@@ -50,6 +50,7 @@
 | 1 | Rallonge USB-C de façade, 20 cm | Charge |
 | 1 | Adafruit 3006, MAX98357A, et haut-parleur Adafruit 1669 | Son |
 | 34 | Lumières WS2812B, 60 par mètre (6 + 4 × 7) | Clavier |
+| 1 | Lumière WS2812D-F5, 5 mm, laiteuse, 4 pattes | Boule de l’antenne |
 | 12 | Touches Omron B3F-4055 | Clavier et boutons |
 | 1 | Potentiomètre Alpha 16 mm, 10 kΩ linéaire | Volume |
 | 2 + 1 | Roulements 20 × 32 × 7 mm et 4 × 13 × 5 mm | Cou et hochement |
@@ -58,7 +59,7 @@
 Visserie du modèle : M3 à tête bombée × 6 (8), × 8 (34), × 10 (12), × 12 (12), × 20 (4), × 30 (1), × 35 (1) ;
 M3 fraisées × 10 (8) ; 2 écrous M3. Le reste est dans le guide.
 
-Pièces imprimées en PETG et PLA, antenne en TPU souple, vitre en acrylique fumé 2 mm découpée au laser, tube du
+Pièces imprimées en PETG et PLA, antenne en tube d’aluminium 6 × 1,5 mm (48,5 mm) et boule d’acrylique clair de 25 mm, vitre en acrylique fumé 2 mm découpée au laser, tube du
 cou en aluminium 20 × 2 mm (76 mm), quatre lests en acier 30 × 10 × 50 mm.
 
 ## Énergie et protections
@@ -83,7 +84,8 @@ cou en aluminium 20 × 2 mm (76 mm), quatre lests en acier 30 × 10 × 50 mm.
 | Roues : AIN1, AIN2, BIN1, BIN2, SLP | 11, 12, 13, 14, 21 |
 | Codeurs : gauche, droite | 15 et 16, 17 et 18 |
 | Son : BCLK, LRC, DIN | 39, 40, 41 |
-| Lumières, par un 74AHCT125 et 330 Ω | 42 |
+| Lumières du clavier, par un 74AHCT125 et 330 Ω | 42 |
+| Lumière de l’antenne, par une deuxième porte du 74AHCT125 et 330 Ω | 48 |
 
 | Visage (Waveshare) | GPIO |
 | --- | --- |
@@ -121,6 +123,7 @@ Un gros servo à la fois, ou deux petits, jamais avec les roues. Roues : 80 mm/s
 
 ## Ce qui ne l’a pas été
 
+- Les sept essais de solidité n’ont pas été refaits depuis la nouvelle antenne (environ 23 g, elle n’y porte rien).
 - Rien de réel : ni pièce imprimée, ni carte, ni moteur, ni batterie.
 - Chocs répétés sur les butées, tenue des vis et des inserts, chaleur d’un fusible déclenché ou d’un servo.
 - Dans la simulation, le moteur du hochement signale encore un blocage : à surveiller au premier essai.
@@ -132,5 +135,8 @@ Un gros servo à la fois, ou deux petits, jamais avec les roues. Roues : 80 mm/s
 
 - Se pincer les doigts aux épaules, aux coudes et sous la tête.
 - Chute d’une table : le premier essai se fait au sol, et jamais sans surveillance.
-- La boule de l’antenne peut étouffer un petit enfant si l’antenne se déchire : la jeter si elle s’abîme.
+- La boule de l’antenne peut étouffer un petit enfant si elle se détache. Elle est vissée et collée pour tenir, mais
+  aucun essai de traction n’a été fait : tirer dessus de temps en temps, ne plus s’en servir si elle bouge.
+- L’antenne est rigide : on peut s’y cogner, et un fil abîmé peut toucher sa tige en métal.
+- Une boule claire peut concentrer le soleil : pas de plein soleil près d’un rideau ou de papier.
 - Une batterie au lithium abîmée peut prendre feu.

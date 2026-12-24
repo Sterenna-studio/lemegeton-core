@@ -5,6 +5,7 @@
 #include <random>
 #include <vector>
 #include "../commun/lmg_dessin.h"
+#include "../commun/lmg_lumieres.h"
 using namespace lmg;
 
 static int faits = 0;
@@ -164,7 +165,31 @@ static void visages(const char* dossier) {
   }
 }
 
+static void lumieres() {
+  for (const char* const* im : {COEUR, VISAGE}) for (int k = 0; k < 2; k++) VERIFIE(strlen(im[k]) == NB_LETTRES, "image de %zu cases", strlen(im[k]));
+  const Rvb base = {9, 8, 7};
+  for (int m = 0; m <= NB_CLAVIER; m++) for (int k = 0; k < 4000; k++) {
+    Rvb l[NB_LUM + 1]; l[NB_LUM] = {1, 2, 3};
+    clavierCouleurs(static_cast<uint8_t>(m), k * .9f, base, l);
+    VERIFIE(l[NB_LUM].r == 1 && l[NB_LUM].v == 2 && l[NB_LUM].b == 3, "débordement");
+    for (int i = NB_LETTRES; i < NB_LUM; i++) VERIFIE(l[i].r == 9, "la rangée du bas a changé");
+    int allumees = 0; for (int i = 0; i < NB_LETTRES; i++) allumees += (l[i].r | l[i].v | l[i].b) != 0;
+    VERIFIE(allumees > 4, "mode %d : %d touches allumées", m, allumees);
+  }
+  for (int m = 0; m <= NB_ANTENNE; m++) for (int lum = 0; lum <= 100; lum++) for (int k = 0; k < 60; k++) {
+    Antenne a; a.mode = static_cast<uint8_t>(m); a.c = {200, 100, 50}; a.lum = static_cast<uint8_t>(lum);
+    const Rvb c = antenneCouleur(a, k * .37f, {0, 229, 255});
+    const int plus = c.r > c.v ? (c.r > c.b ? c.r : c.b) : (c.v > c.b ? c.v : c.b);
+    VERIFIE(plus <= 255 * lum / 100 + 1, "plus fort que demandé");
+    if (m == ANTENNE_ETEINTE || lum == 0) VERIFIE(plus == 0, "allumée alors qu'elle est éteinte");
+  }
+  Rvb c = {1, 2, 3};
+  VERIFIE(lisCouleur("#ff3dff", c) && c.r == 255 && c.v == 61 && c.b == 255, "couleur mal lue");
+  for (const char* s : {"", "#", "ff3df", "ff3dfff", "gg0000", "rouge"}) VERIFIE(!lisCouleur(s, c) && c.v == 61, "« %s » acceptée", s);
+  VERIFIE(rangDe(NOMS_ANTENNE, "arc") == ANTENNE_ARC && rangDe(NOMS_CLAVIER, "rvb") == CLAVIER_RVB && rangDe(NOMS_CLAVIER, "x") < 0, "noms");
+}
+
 int main(int n, char** a) {
-  touches(); radio(); visages(n > 1 ? a[1] : nullptr); roues(); gestes();
+  lumieres(); touches(); radio(); visages(n > 1 ? a[1] : nullptr); roues(); gestes();
   printf("Essais : %d vérifications passées. Bord : arrêt au plus %.1f mm après la pointe. Vitesse simulée au plus %.0f mm/s.\n", faits, pireArret, pireVitesse);
 }

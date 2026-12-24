@@ -9,7 +9,7 @@ Présentation et modèle 3D : [sterenna.fr/lemegeton/reel](https://sterenna.fr/l
 
 | Dossier | Contenu |
 | --- | --- |
-| `commun/` | Limites des articulations, ordre des gestes, roues, touches, radio, dessin du visage. Aucune dépendance. |
+| `commun/` | Limites des articulations, ordre des gestes, roues, touches, radio, dessin du visage, couleurs des lumières. Aucune dépendance. |
 | `corps/` | ESP32-S3-DevKitC-1 : servos (PCA9685), roues (DRV8833), capteurs de bord, touches, lumières, son. |
 | `visage/` | Waveshare ESP32-S3-Touch-LCD-7 (800 × 480) : l’écran. |
 | [`conception/`](conception/SPECIFICATIONS.md) | Spécifications, guide de montage, assemblage STEP et sources du modèle 3D. |
@@ -75,6 +75,21 @@ Noms : `tete hoche epaule_g epaule_d ecart_g coude_g ecart_d coude_d`. `stop` co
 | 5 | Reculer un peu | 6 | Peur |
 
 N’importe quelle touche du clavier arrête un mouvement en cours.
+
+## Lumières
+
+Par USB, à tout moment ; gardé en mémoire. Endormi, il montre le réglage pendant 20 secondes.
+
+| Commande | Effet |
+| --- | --- |
+| `clavier etat`, `lettres`, `rvb`, `coeur` ou `visage` | Les 27 touches de lettres, une par une. `etat` : la couleur de l’humeur, partout. |
+| `antenne fixe ff3dff` | Mode (`eteinte`, `fixe`, `souffle`, `arc`, `humeur`), puis la couleur si on veut la changer. |
+| `lueur 60` | Luminosité de l’antenne, de 0 à 100. |
+
+L’orange du réveil et le rouge de l’arrêt passent avant ces réglages. À 100, la lumière reste sous 20 % de ce
+que la LED sait faire. Si le rouge et le vert de l’antenne sont échangés, passer `ANTENNE_RVB` à `true` dans
+`corps/src/main.cpp` : cela dépend du fabricant ; l’essayer avant de coller la boule. Les lettres ne s’enfoncent pas : elles sont d’une seule feuille ; `lettres` les éclaire
+en bleu, leurs signes restent à marquer dessus (gravure ou autocollants).
 
 ## Essais sur PC
 

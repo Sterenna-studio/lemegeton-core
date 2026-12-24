@@ -17,15 +17,17 @@ import { EMOTES, LECTURE } from "../catalogues/emotes.js?v=09103b2be0";
 import { pose as poseEmote } from "../espace/emotes.js?v=7f59ede212";
 import { charger } from "../espace/etat.js?v=3b41a80b49";
 import { decorDeGraine, nouvelleGraine } from "../espace/graine.js?v=8aacf2ff8c";
+import { ANTENNES, ANTENNE_DEFAUT, HUMEURS } from "../catalogues/antennes.js?v=5e8015ea94";
 import { AUTO, CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
 import { auto as clavierAuto, lueur as lueurClavier, toucheDe, touches as etatTouches } from "../espace/claviers.js?v=b171356f2c";
-import { couleur } from "./clavier3d.js?v=b9c42d50ea";
+import { etatAntenne } from "./antenne.js?v=6f1f565ed3";
+import { couleur } from "./clavier3d.js?v=3c0bd3b624";
 import { TOUCHES, directionClavier } from "../espace/controles.js?v=30b4e13895";
 import { LIVRE_18, etatLecture } from "../espace/livre-volume.js?v=a4f9f5fe4e";
 import { elargir, longueur, trajet } from "../espace/trajet.js?v=6b85610f58";
-import { chargerRobot } from "./robot3d.js?v=e9aa5f216c";
+import { chargerRobot } from "./robot3d.js?v=43e19b8593";
 import { BOUTON } from "./pose.js?v=dd9e1ee4b6";
-import { MODELES, chargerModele } from "./modeles3d.js?v=e7de9da324";
+import { MODELES, chargerModele } from "./modeles3d.js?v=f8e3f13a1c";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
 import { construireSalle } from "./salle.js?v=a91405e345";
 import { construireCiel, construirePont } from "./pont.js?v=6a8d3638cb";
@@ -137,6 +139,9 @@ export async function demarrer(figure, { svg, modele }) {
   const teteDe = (e) => {
     const t = robot.os.tete.clone(true);
     t.position.set(0, 0, 0); t.quaternion.identity();
+    // Les têtes de la garde-robe gardent une antenne éteinte.
+    t.getObjectByName("antenne_lueur")?.removeFromParent();
+    t.traverse((n) => { if (n.isMesh && /^antenne_/.test(n.material.name)) { n.material = n.material.clone(); n.material.emissiveIntensity = 0; } });
     const c = robot.visage, garde = c.canvas, v = Object.assign(Object.create(Object.getPrototypeOf(c)), { visages: c.visages, masques: c.masques, tampon: c.tampon, canvas: toile(garde.width, garde.height), cle: "" });
     v.texture = texture(v.canvas);
     v.texture.flipY = false;
@@ -215,20 +220,19 @@ export async function demarrer(figure, { svg, modele }) {
     boutons();
     if (bavard) annoncer(e.texte);
   }
-  // --- clavier du torse : les modes de la pièce v2, sur les vraies touches de LMG-A ---
+  // --- clavier du torse : les modes de la pièce v2, sur les vraies touches des deux corps ---
   const modeDe = (id) => MODES.find((m) => m.id === id) ?? MODES.find((m) => m.id === CLAVIER_DEFAUT);
   const clavier = { mode: modeDe(etat.robot.clavier?.mode).id, auto: etat.robot.clavier?.auto === true, prochain: 0, respecte: 0 };
   const frappes = { lettres: new Map(), fonction: new Map() };
-  const sansClavier = () => (actif.roule ? " Le clavier de LMG-R01, lui, est d’un seul bloc : à voir sur LMG-A01." : "");
   function choisirClavier(m) {
     clavier.mode = m.id;
     if (clavier.auto) clavier.respecte = temps + AUTO.respect;
     frappes.lettres.clear(); frappes.fonction.clear();
-    annoncer(`${m.texte}${clavier.auto ? ` Il garde votre choix ${AUTO.respect} s, puis reprend la main.` : ""}${sansClavier()}`);
+    annoncer(`${m.texte}${clavier.auto ? ` Il garde votre choix ${AUTO.respect} s, puis reprend la main.` : ""}`);
   }
   function basculerAuto() {
     clavier.auto = !clavier.auto; clavier.prochain = temps + 2; clavier.respecte = 0;
-    annoncer((clavier.auto ? "Clavier en mode auto : Lemegéton choisit lui-même." : "Mode auto coupé : le clavier garde son mode.") + sansClavier());
+    annoncer(clavier.auto ? "Clavier en mode auto : Lemegéton choisit lui-même." : "Mode auto coupé : le clavier garde son mode.");
   }
   // « Votre clavier » : seuls le rang de la touche et l'instant sont gardés, le temps de l'animation.
   document.addEventListener("keydown", (e) => {
@@ -243,9 +247,16 @@ export async function demarrer(figure, { svg, modele }) {
       if (clavier.mode !== avant) boutons();
     }
     const m = modeDe(clavier.mode), t = reduit.matches && m.type !== "simulation" ? 0 : temps, l = lueurClavier(m, t);
-    robot.clavier.peindre(dt, etatTouches(m, t, frappes));
-    if (l) couleur(robot.lueur.color, l);
-    robot.lueur.intensity = l ? 60 + 900 * (1 - energie) : 0;
+    actif.clavier.peindre(dt, etatTouches(m, t, frappes));
+    if (l) couleur(actif.lueur.color, l);
+    actif.lueur.intensity = l ? 60 + 900 * (1 - energie) : 0;
+  }
+
+  // --- antenne : sa boule de verre, en mode, couleur et force ---
+  const antenne = { ...ANTENNE_DEFAUT }, modeAntenne = () => ANTENNES.find((m) => m.id === antenne.mode);
+  function animerAntenne(humeur) {
+    const m = modeAntenne();
+    actif.antenne.peindre(etatAntenne(m, reduit.matches ? 0 : temps, { ...antenne, humeur, humeurs: HUMEURS }), 1 - energie);
   }
 
   function lumiere(on) {
@@ -289,6 +300,22 @@ export async function demarrer(figure, { svg, modele }) {
   for (const e of ECRANS) bouton(zone("ecrans"), e.label, () => choisirEcran(e), () => ecran.id === e.id);
   for (const m of MODES) bouton(zone("claviers"), m.label, () => choisirClavier(m), () => clavier.mode === m.id);
   bouton(zone("claviers"), "Auto", basculerAuto, () => clavier.auto);
+  for (const m of ANTENNES) bouton(zone("antenne"), m.label, () => { antenne.mode = m.id; annoncer(m.texte); }, () => antenne.mode === m.id);
+  const reglage = (texte, type, cle, plus = {}) => {
+    const z = zone("antenne");
+    if (!z) return;
+    const i = Object.assign(document.createElement("input"), { type, ...plus, value: antenne[cle] }), l = document.createElement("label");
+    i.className = `salle3d-${type}`; l.className = "salle3d-label"; l.append(texte, i); z.append(l);
+    i.addEventListener("input", () => {
+      antenne[cle] = type === "range" ? +i.value : i.value;
+      // Choisir une couleur alors que le mode n'en tient pas compte : on passe en « Fixe ».
+      if (cle === "couleur" && !["fixe", "souffle"].includes(antenne.mode)) antenne.mode = "fixe";
+      if (cle === "force" && antenne.mode === "eteinte") antenne.mode = "fixe";
+      boutons();
+    });
+  };
+  reglage("Couleur", "color", "couleur");
+  reglage("Luminosité", "range", "force", { min: 0, max: 100, step: 1 });
   for (const f of FAMILLES) {
     const z = zone("decor");
     if (!z) break;
@@ -330,7 +357,7 @@ export async function demarrer(figure, { svg, modele }) {
     viser(e);
     const vise = rayon.intersectObject(actif.groupe, true);
     if (vise.length) {
-      if (!actif.roule && robot.clavier.appuyer(vise[0].object)) { annoncer("Clic ! Une touche de son clavier."); return; }
+      if (actif.clavier.appuyer(vise[0].object)) { annoncer("Clic ! Une touche de son clavier."); return; }
       if (L.emote === LECTURE) { L.emote = null; jouer(GESTES.find((x) => x.id === "haussement")); annoncer("Pris sur le fait ! Ce n’était qu’un vieux catalogue d’ordinateurs."); return; }
       const i = robot.emotions.indexOf(L.humeur);
       humeur(robot.emotions[(i + 1) % robot.emotions.length]); boutons();
@@ -488,7 +515,7 @@ export async function demarrer(figure, { svg, modele }) {
     const sautE = L.sautEmote ? L.sautEmote * ECHELLE : 0;
     corps.position.set(L.x, L.y + sautE + (Math.hypot(L.x - SOCLE.x, L.z - SOCLE.z) < 62 ? 9 : 0) + (L.x > -230 && L.x < 150 && L.z > -150 && L.z < 210 && decor.tapis !== "aucun" ? 3 : 0), L.z);
     corps.rotation.y = L.cap * RAD;
-    animerClavier(dt);
+    animerClavier(dt); animerAntenne(visage === "blink" ? L.humeur : visage);
     robot.visage.peindre(visage, ecran, { cligne: L.cligne < 0, regard: L.regard, parole });
 
     // Porte : elle coulisse quand il approche.

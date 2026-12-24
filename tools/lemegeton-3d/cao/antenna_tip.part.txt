@@ -1,13 +1,14 @@
 partdown 2
-// Magenta ball, in the antenna's axes.
-part "Antenna tip" {
-  material "ABS"
-  color "#ff3dff"
-  made by injection_mold
-  or made by print, material "PLA"
-  sketch ball_view on xz { half = path([0, 34], arc([0, 52], through: [9, 43]), line([0, 34])) }
+// Clear ball that looks like glass, cast around the stem and the glowing core, with a small gap around the core. In the antenna's axes.
+part "Antenna ball" {
+  material "PMMA"
+  color "#cfeaf2"
+  made by mold
+  sketch ball_view on xz { half = path([0, 30], arc([0, 52], through: [11, 41]), line([0, 30])) }
   ball = revolve(ball_view, axis: y)
-  sketch stem_view on xy(40) { stem = circle(d: 5.3) }
-  stem_hole = cut(stem_view, depth: 20)
+  sketch bore_view on xz { bore = polygon([[0, 29], [2, 29], [2, 38], [0, 38]]) }
+  stem_hole = cut(bore_view, axis: y)
+  sketch room_view on xz { room = path([0, 36], arc([0, 46], through: [5, 41]), line([0, 36])) }
+  core_room = cut(room_view, axis: y)
   frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }

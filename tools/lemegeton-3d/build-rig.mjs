@@ -28,7 +28,7 @@ const MATIERES = {
   tube: { c: "#5b5d58", r: .35, m: .8 }, gorge: { c: "#2b302d", r: .85, m: 0 }, verre: { c: "#06100f", r: .18, m: 0, uv: "ecran" },
   vert: { c: "#5fae66", r: .5, m: 0 }, touche_verte: { c: "#69d400", r: .5, m: 0 }, jaune: { c: "#ffc400", r: .5, m: 0 },
   orange: { c: "#ff8a00", r: .5, m: 0 }, rouge: { c: "#e53935", r: .4, m: 0 }, bleu: { c: "#007bff", r: .4, m: 0 },
-  magenta: { c: "#ff3dff", r: .4, m: 0 }, clair: { c: "#d9d9d9", r: .6, m: 0 }, semelle: { c: "#3c3a37", r: .95, m: 0 },
+  antenne_coeur: { c: "#ff3dff", r: .4, m: 0, lueur: true }, antenne_verre: { c: "#dff6ff", r: .06, m: 0, alpha: .3 }, clair: { c: "#d9d9d9", r: .6, m: 0 }, semelle: { c: "#3c3a37", r: .95, m: 0 },
 };
 
 // --- squelette : pivot dans le repère du parent (CAO, mm), axe (GLB), butées ---
@@ -77,7 +77,7 @@ const pieces = [
   ["keys_yellow", "torse", "jaune", CLAVIER], ["keys_orange", "torse", "orange", CLAVIER], ["badge_text", "torse", "clair", CLAVIER],
   ["neck", "cou", "metal"], ["head", "tete", "bois"], ["head_trim", "tete", "sombre"], ["bezel", "tete", "cadre"], ["rim", "tete", "vert"],
   ["tube_liner", "tete", "gorge"], ["buttons_grey", "tete", "touche"], ["button_blue", "tete", "bleu"], ["dial_mark", "tete", "orange"],
-  ["screen", "tete", "verre", VITRE], ["antenna", "antenne", "metal"], ["antenna_tip", "antenne", "magenta"], ["red_button", "bouton_rouge", "rouge"],
+  ["screen", "tete", "verre", VITRE], ["antenna", "antenne", "metal"], ["antenna_core", "antenne", "antenne_coeur"], ["antenna_tip", "antenne", "antenne_verre"], ["red_button", "bouton_rouge", "rouge"],
 ];
 const paires = [["shoulder_l", "epaule", "metal"], ["shoulder_band_l", "epaule", "orange"], ["upper_arm_l", "bras", "bois"], ["elbow_l", "coude", "metal"],
   ["tube_1_l", "tuyau1", "tube"], ["tube_2_l", "tuyau2", "tube"], ["tube_3_l", "tuyau3", "tube"], ["forearm_l", "avantbras", "bois"], ["cuff_l", "avantbras", "sombre"],
@@ -177,8 +177,8 @@ function ajouter(tableau, type, composant, cible, bornes) {
 const lineaire = (h) => { const c = parseInt(h, 16) / 255; return +(c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).toFixed(4); };
 const nomsMatieres = Object.keys(MATIERES);
 const materials = nomsMatieres.map((nom) => {
-  const { c, r, m } = MATIERES[nom];
-  return { name: nom, pbrMetallicRoughness: { baseColorFactor: [lineaire(c.slice(1, 3)), lineaire(c.slice(3, 5)), lineaire(c.slice(5, 7)), 1], metallicFactor: m, roughnessFactor: r } };
+  const { c, r, m, alpha = 1, lueur } = MATIERES[nom], f = [1, 3, 5].map((i) => lineaire(c.slice(i, i + 2)));
+  return { name: nom, pbrMetallicRoughness: { baseColorFactor: [...f, alpha], metallicFactor: m, roughnessFactor: r }, ...(alpha < 1 && { alphaMode: "BLEND" }), ...(lueur && { emissiveFactor: f }) };
 });
 const meshes = [], nodes = [];
 let triangles = 0;
@@ -217,7 +217,7 @@ for (const [nom, dans, matiere, repere] of pieces) {
   if (nom !== "keys_yellow" && nom !== "keys_orange") accrocher(ajouterMaillage(nom, matiere, repere, reste), nom, dans);
   for (const t of touches ?? []) {
     const [x, y, z] = repere(t.centre);
-    accrocher(ajouterMaillage(nom, matiere, repere, surTouche(t)), `touche_${t.genre}_${t.rang}`, dans, { touche: t.genre, rang: t.rang, centre: [x, z, -y].map((v) => +v.toFixed(3)), glisse_touche: [0, -.3644, -.9312] });
+    accrocher(ajouterMaillage(nom, matiere, repere, surTouche(t)), `touche_${t.genre}_${t.rang}`, dans, { touche: t.genre, rang: t.rang, unite: 1, course: 1, centre: [x, z, -y].map((v) => +v.toFixed(3)), glisse_touche: [0, -.3644, -.9312] });
   }
 }
 for (const [nom, dans, matiere] of paires) {
