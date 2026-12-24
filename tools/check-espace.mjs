@@ -303,6 +303,19 @@ cas("LMG-C03 : antenne en verre, sa couleur, éteinte", () => {
   assert.ok(!eteinte.halo && !eteinte.over.includes("#12ab34"), "éteinte : ni couleur, ni halo, ni ondes");
 });
 
+const ALLURE = await charger("salle3d/allure.js");
+cas("salle 3D : le rendu s'allège sur un appareil lent, et seulement là", () => {
+  for (let i = 1; i < ALLURE.PALIERS.length; i += 1) {
+    const a = ALLURE.PALIERS[i - 1], b = ALLURE.PALIERS[i];
+    assert.ok(b.ombres >= a.ombres && b.carte <= a.carte && b.pixels < a.pixels && a.lampes >= b.lampes, `palier ${i} plus lourd que le précédent`);
+  }
+  const jouer = (doigt, ms, n) => { const e = ALLURE.depart({ doigt, ratio: 3 }), f = ALLURE.suivreAllure(e); for (let i = 0; i < n; i += 1) f(ms(i)); return e; };
+  assert.equal(jouer(false, () => 16.7, 5000).palier, 0, "fluide : on ne touche à rien");
+  assert.equal(jouer(false, (i) => (i % 5 ? 16.7 : 200), 5000).palier, 0, "des accrocs isolés ne comptent pas");
+  assert.equal(jouer(true, () => 16.7, 5000).palier, 1);
+  assert.equal(jouer(true, () => 45, 5000).palier, ALLURE.PALIERS.length - 1, "lent : jusqu'au dernier palier, pas plus loin");
+  assert.equal(ALLURE.depart({ ratio: 3 }).finesse, 1.75);
+});
 const lireModele = (f) => { const b = readFileSync(join(gallery, "modeles", f)); return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12))); };
 const { MAINS, MAINS_DES_GESTES, GESTES_MAINS } = await charger("catalogues/mains.js"), { PRISES, BALLON } = await charger("catalogues/prises.js");
 cas("LMG-A02 : ses os, ses mains et ses équipements", () => {

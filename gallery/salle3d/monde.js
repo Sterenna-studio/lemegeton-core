@@ -33,13 +33,15 @@ import { PRISES } from "../catalogues/prises.js?v=95849f7a87";
 import { ENERGIE, jauge, niveauApres, vitesse as vitesseEnergie } from "../espace/energie.js?v=536a6c861c";
 import { mainsDuGeste } from "./mains3d.js?v=3a9d2fea3c";
 import { RAYON } from "./pieds3d.js?v=fcf436f736";
-import { manipulations } from "./manip.js?v=7e4829030f";
+import { manipulations } from "./manip.js?v=5e89904d97";
+import { fondre, mobilesDuCorps } from "./fusion.js?v=0cdbc6fee4";
+import { PALIERS, depart as departAllure, suivreAllure } from "./allure.js?v=0dff9ff5b0";
 import { chargerRobot } from "./robot3d.js?v=2aef5ed2c8";
 import { BOUTON, BOUTON_A02 } from "./pose.js?v=a4669d48cf";
 import { MODELES, chargerModele } from "./modeles3d.js?v=eef059c996";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, MINITEL, PLATEAU, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
 import { construireSalle } from "./salle.js?v=3f00d863d5";
-import { construireCiel, construirePont } from "./pont.js?v=e118c81831";
+import { construireCiel, construirePont } from "./pont.js?v=b6efbf7a3c";
 import { fixerDefs, matiereSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const ECHELLE = .75; // comme dans la pièce v2 : le robot à 75 %
@@ -87,12 +89,13 @@ export async function demarrer(figure, { svg, modele }) {
   const annoncer = (t) => { if (dire) dire.textContent = t; };
   const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
   const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  // Finesse de l'image : baissée toute seule si l'appareil ne suit pas.
-  let finesse = Math.min(window.devicePixelRatio || 1, 1.75);
-  rendu.setPixelRatio(finesse);
+  // Finesse du rendu : baissée toute seule si l'appareil ne suit pas (allure.js).
+  const etatAllure = departAllure({ doigt: window.matchMedia("(pointer: coarse)").matches, ratio: window.devicePixelRatio || 1 }), lent = suivreAllure(etatAllure);
+  const palier = () => PALIERS[etatAllure.palier];
+  rendu.setPixelRatio(etatAllure.finesse * palier().pixels);
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = THREE.PCFSoftShadowMap;
-  rendu.shadowMap.autoUpdate = false; // les ombres se refont une image sur deux
+  rendu.shadowMap.autoUpdate = false; // elles se refont une image sur deux, ou moins souvent (allure.js)
   rendu.toneMapping = THREE.ACESFilmicToneMapping;
   rendu.toneMappingExposure = 1.12;
   const toile3 = rendu.domElement;
@@ -105,6 +108,7 @@ export async function demarrer(figure, { svg, modele }) {
   fixerDefs(source);
   // robot : le personnage, dont le visage et les têtes servent toujours ; actif : le corps qu'on voit.
   const robot = await chargerRobot(modele, source);
+  fondre(robot.groupe, mobilesDuCorps(robot));
   const corpsPrets = new Map([["a02", Promise.resolve(robot)]]);
   let actif = robot, choisi = "a02", demande = "a02";
 
@@ -122,7 +126,7 @@ export async function demarrer(figure, { svg, modele }) {
   const ambiance = new THREE.HemisphereLight("#cfe0ff", "#6b4a2c", 1);
   const plafonnier = new THREE.DirectionalLight("#fff0d8", 2.2);
   plafonnier.castShadow = true;
-  plafonnier.shadow.mapSize.set(2048, 2048);
+  plafonnier.shadow.mapSize.setScalar(palier().carte);
   Object.assign(plafonnier.shadow.camera, { left: -640, right: 640, top: 640, bottom: -640, near: 100, far: 2600 });
   plafonnier.shadow.bias = -.0006; plafonnier.shadow.normalBias = 1.6;
   scene.add(ciel.groupe, ambiance, plafonnier, plafonnier.target);
@@ -158,8 +162,14 @@ export async function demarrer(figure, { svg, modele }) {
     t.traverse((n) => { if (n.isMesh && n.material.name === "verre") { n.material = n.material.clone(); n.material.emissiveMap = v.texture; n.material.emissiveIntensity = .7; } });
     return t;
   };
-  let salle = construireSalle({ decor, places: etat.objets, ecrans: ECRANS, tete: teteDe });
+  const batir = () => {
+    const s = construireSalle({ decor, places: etat.objets, ecrans: ECRANS, tete: teteDe });
+    fondre(s.racine, [...s.murs.map((m) => m.groupe), ...s.battants, ...s.flottants, ...s.cases.map((c) => c.tete), s.anneau], s.lampes.map((l) => l.matiere).filter(Boolean));
+    return s;
+  };
+  let salle = batir();
   const pont = construirePont();
+  fondre(pont.racine, pont.mobiles);
   scene.add(salle.racine, pont.racine);
   const obstacles = () => [...VIDES, ...MEUBLES, ...MEUBLES_PONT, ...salle.solides].map((r) => elargir(r, CORPS));
   let rects = obstacles();
@@ -215,7 +225,7 @@ export async function demarrer(figure, { svg, modele }) {
   async function changerModele(m) {
     if (pris()) return;
     demande = m.cle; boutons();
-    if (!corpsPrets.has(m.cle)) { annoncer(`${m.label} arrive…`); corpsPrets.set(m.cle, chargerModele(m, modele, robot, source)); }
+    if (!corpsPrets.has(m.cle)) { annoncer(`${m.label} arrive…`); corpsPrets.set(m.cle, chargerModele(m, modele, robot, source).then((c) => { if (m.anime) fondre(c.groupe, mobilesDuCorps(c)); return c; })); }
     let neuf;
     try { neuf = await corpsPrets.get(m.cle); } catch (e) {
       console.error(e); corpsPrets.delete(m.cle);
@@ -236,7 +246,7 @@ export async function demarrer(figure, { svg, modele }) {
     const lien = new URL(location.href);
     if (m.cle === "a02") lien.searchParams.delete("robot"); else lien.searchParams.set("robot", m.cle);
     history.replaceState(null, "", lien);
-    boutons(); majObjets(); annoncer(m.texte);
+    ombresFines(); boutons(); majObjets(); annoncer(m.texte);
   }
   function humeur(id) { L.humeur = id; annoncer(`Humeur : ${robot.visages[id].label.toLowerCase()}.`); }
   /** Roulettes, patins, réacteurs ; un second choix du même rend ses jambes. */
@@ -319,7 +329,7 @@ export async function demarrer(figure, { svg, modele }) {
     const places = salle.objets.filter((o) => o !== manip.tenu()).map((o) => [salle.objets.indexOf(o), o.groupe.position.clone(), o.groupe.rotation.y, o.solide, o.lampes.map((l) => l.coupe)]);
     scene.remove(salle.racine);
     salle.racine.traverse((n) => { if (n.isMesh) { n.geometry.dispose(); n.material.map?.dispose?.(); } });
-    salle = construireSalle({ decor, places: etat.objets, ecrans: ECRANS, tete: teteDe });
+    salle = batir();
     for (const [i, p, r, s, coupes] of places) {
       const o = salle.objets[i];
       salle.solides[salle.solides.indexOf(o.solide)] = s;
@@ -327,7 +337,7 @@ export async function demarrer(figure, { svg, modele }) {
     }
     scene.add(salle.racine);
     rects = obstacles();
-    degager(); majObjets();
+    degager(); majObjets(); ombresFines();
     choisirEcran(ecran, false);
   }
 
@@ -336,6 +346,12 @@ export async function demarrer(figure, { svg, modele }) {
     L, scene, corps, echelle: ECHELLE, actif: () => actif, salle: () => salle, rects: () => rects, refaire: () => { rects = obstacles(); },
     annoncer, aller, ecrans: ECRANS, ecran: () => ecran, mettreEcran: (e) => choisirEcran(e, false), change: () => { majObjets(); boutons(); },
   });
+  /** Touches du clavier et têtes rangées : leur ombre se voit à peine, on s'en passe hors du premier palier. */
+  function ombresFines() {
+    const oui = palier().details, regler = (o) => o.traverse((n) => { if (n.isMesh && (n.userData.ombre ??= n.castShadow)) n.castShadow = oui; });
+    for (const c of salle.cases) regler(c.tete);
+    for (const c of new Set([robot, actif])) for (const t of [...c.clavier.touches.lettres, ...c.clavier.touches.fonction]) if (t) regler(t.n);
+  }
   /** Un autre écran : LMG-A02 va changer de tête, les autres corps en changent d'un coup. */
   const demanderEcran = (e) => (actif.complet ? manip.changerTete(e) : choisirEcran(e));
   function majObjets() {
@@ -414,7 +430,7 @@ export async function demarrer(figure, { svg, modele }) {
   bouton(zone("ambiance"), "Caméra qui le suit", () => { suivi = !suivi; }, () => suivi);
   bouton(zone("ambiance"), "Vue de départ", () => { orbite.minDistance = 260; camera.position.set(orbite.target.x + 760, 690, orbite.target.z + 1060); });
   choisirEcran(ecran, false);
-  degager(); majObjets();
+  degager(); majObjets(); ombresFines();
 
   // --- souris, doigt, clavier ---
   const rayon = new THREE.Raycaster(), souris = new THREE.Vector2(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), touche = new THREE.Vector3();
@@ -471,7 +487,7 @@ export async function demarrer(figure, { svg, modele }) {
 
   // --- une image ---
   const tete = new THREE.Vector3(), cible = new THREE.Vector3(), ecart = new THREE.Vector3(), mainV = new THREE.Vector3();
-  let impair = false, temps = 0, porte = 0, energie = 1, longueVue = 0;
+  let tic = 0, temps = 0, porte = 0, energie = 1, longueVue = 0;
   const depart = new THREE.Vector3(), departCible = new THREE.Vector3();
 
   function deplacer(dt) {
@@ -729,8 +745,10 @@ export async function demarrer(figure, { svg, modele }) {
     // Le tremblement qui précède l'apesanteur (pas avec le mouvement réduit).
     const secoue = L.flotte && L.flotte < 1.8 && !reduit.matches ? 5 * (1 - L.flotte / 1.8) : 0;
     scene.position.set(Math.sin(temps * 61) * secoue, Math.sin(temps * 53) * secoue * .6, 0);
-    impair = !impair;
-    rendu.shadowMap.needsUpdate = impair;
+    // Les petites lampes d'ambiance s'éteignent au dernier palier : chacune se calcule en chaque point.
+    for (const { lumiere: l, veille } of [...salle.lampes, ...pont.lampes]) if (veille) l.visible = palier().lampes;
+    tic = (tic + 1) % palier().ombres;
+    rendu.shadowMap.needsUpdate = tic === 0;
     rendu.render(scene, camera);
   }
 
@@ -748,16 +766,21 @@ export async function demarrer(figure, { svg, modele }) {
   cadrer();
   // Sur un écran étroit, on part de plus loin pour voir toute la pièce.
   if (camera.aspect < 1) camera.position.multiplyScalar(1.35);
-  let vue = true, avant = 0, images = 0, duree = 0;
+  let vue = true, avant = 0;
+  // ?mesure dans l'adresse : le temps par image, pour essayer sur un vrai téléphone.
+  const releve = new URLSearchParams(location.search).has("mesure") && Object.assign(document.createElement("output"), { className: "salle3d-mesure", textContent: "mesure…" });
+  if (releve) scene3.append(releve);
+  function adapter() {
+    const c = palier().carte, o = plafonnier.shadow;
+    rendu.setPixelRatio(etatAllure.finesse * palier().pixels); cadrer(); ombresFines();
+    if (o.mapSize.x !== c) { o.mapSize.setScalar(c); o.map?.dispose(); o.map = null; tic = -1; }
+  }
   new IntersectionObserver(([e]) => { vue = e.isIntersecting; }).observe(scene3);
   rendu.setAnimationLoop((t) => {
     if (!vue || document.hidden) { avant = 0; return; }
     const dt = avant ? Math.min(.05, (t - avant) / 1000) : .016;
-    if (avant) { images += 1; duree += t - avant; }
-    if (images === 90) {
-      if (duree / images > 24 && finesse > .7) { finesse = Math.max(.7, finesse * .8); rendu.setPixelRatio(finesse); cadrer(); }
-      images = duree = 0;
-    }
+    if (avant && lent(t - avant)) adapter();
+    if (releve && etatAllure.ms) releve.textContent = `${Math.round(1000 / etatAllure.ms)} images/s · palier ${etatAllure.palier} · ${rendu.domElement.width}×${rendu.domElement.height} · ${rendu.info.render.calls} dessins`;
     avant = t;
     image(dt);
   });
@@ -765,7 +788,7 @@ export async function demarrer(figure, { svg, modele }) {
   annoncer("Cliquez sur le sol : Lemegéton y va. Glissez pour tourner autour de lui.");
   const voulu = MODELES.find((m) => m.cle === new URLSearchParams(location.search).get("robot"));
   if (voulu && voulu.cle !== choisi) changerModele(voulu);
-  return { L, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
+  return { L, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, allure: etatAllure, adapter, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.

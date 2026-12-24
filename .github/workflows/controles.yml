@@ -1,0 +1,29 @@
+name: Contrôles
+
+# Les mêmes contrôles que le déploiement, plus le canon, avant la fusion. Aucun secret ici.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controles-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controles:
+    name: Galerie, atelier et canon
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fichiers de la galerie
+        run: node tools/check-gallery.mjs
+      - name: Pièces, salle 3D et modèles
+        if: always()
+        run: node tools/check-espace.mjs
+      - name: Canon
+        if: always()
+        run: python3 tools/check_canon.py
