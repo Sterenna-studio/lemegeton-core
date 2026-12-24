@@ -79,6 +79,8 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
 - `reel/` : le projet de vrai robot à servomoteurs (gestes, coque transparente, vue éclatée). Son
   modèle `modeles/lemegeton-reel.glb` vient de `tools/lemegeton-3d/build-reel.mjs`, sa planche de
   visages de `robot-reel/outils/visages.mjs` ; ses programmes sont dans `robot-reel/`.
+- `reel/fabrication/` : son montage en 54 étapes animées, ses pièces par procédé et l’essai des
+  articulations. `montage.glb` et `donnees.js` viennent de `tools/lemegeton-3d/build-fabrication.mjs`.
 - `eyes/` : l’aperçu des moteurs d’yeux.
 
 ## Rotation
