@@ -1,9 +1,9 @@
 // La baie des corps : un socle par corps, son dossier de bois, sa jauge de charge et ses câbles.
 import * as THREE from "three";
 import { boisDe } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, poserMur, sol, tuyau } from "./commun3d.js?v=4c069ac1d7";
-import { BAIE, PUPITRE, SOCLES } from "./plan.js?v=6afd950763";
-import { CHEMIN_HAUT, corpsDe } from "./regles.js?v=9f61337b2b";
+import { CLAIR, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, poserMur, sol, tuyau } from "./commun3d.js?v=1349466fda";
+import { BAIE, PUPITRE, SOCLES } from "./plan.js?v=e05762d971";
+import { CHEMIN_HAUT, corpsDe } from "./regles.js?v=5fb37e83e6";
 
 export function construireBaie() {
   const p = neuve(), g = p.racine, cyan = neonDe(p, "baie", "#35d6ff"), bois = boisDe("#8a5a2c"), fonce = boisDe("#5d3b1b");

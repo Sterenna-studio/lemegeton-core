@@ -3,7 +3,7 @@
 // un cargo d'exploration.
 import * as THREE from "three";
 import { boisDe, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=4c069ac1d7";
+import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=1349466fda";
 
 
 const NUIT = metal("#141d2c", { roughness: .3 }), BLEU = metal("#22324d", { roughness: .28 });
@@ -28,6 +28,9 @@ export function construireCoque() {
   const p = neuve(), g = p.racine, bleu = neon("#1fb6ff", 1.7);
   const pont = [[2050, -300], [1180, 300], [-1420, 300], [-1580, 130], [-1580, -730], [-1420, -900], [1180, -900]];
   g.add(volume(pont, -130, -6, NUIT), volume(pont.map(([x, z]) => [x * .8, -300 + (z + 300) * .72]), -250, -120, BLEU), arete(pont, -62, bleu));
+
+  // Le ventre du jardin, qui dépasse sur le flanc.
+  g.add(volume([[-872, 250], [-8, 250], [-8, 632], [-872, 632]], -90, -5, NUIT, 10), volume([[-800, 250], [-80, 250], [-150, 560], [-730, 560]], -170, -86, BLEU, 10));
 
   // Sa chambre, fermée : du bois et une fenêtre allumée. La passerelle, au nez, sous son verre bleu.
   const ch = [[-1510, -380], [-990, -380], [-990, 160], [-1510, 160]];

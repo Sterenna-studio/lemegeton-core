@@ -1,9 +1,9 @@
 // Le couloir du Gwen Ha Star : il relie les pièces. Au milieu, la colonne et son grand écran, où le
 // vaisseau montre son visage ; à gauche la porte de sa chambre, à droite la passerelle, encore scellée.
 import * as THREE from "three";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=4c069ac1d7";
-import { BAIE, COULOIR, FUITE, HAUT, MACHINES } from "./plan.js?v=6afd950763";
-import { CHEMIN_HAUT } from "./regles.js?v=9f61337b2b";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=1349466fda";
+import { BAIE, COULOIR, FUITE, HAUT, JARDIN, MACHINES } from "./plan.js?v=e05762d971";
+import { CHEMIN_HAUT } from "./regles.js?v=5fb37e83e6";
 
 export function construireCouloir() {
   const p = neuve(), g = p.racine, cyan = neonDe(p, "couloir", "#35d6ff"), { x0, x1, z0, z1 } = COULOIR;
@@ -29,9 +29,11 @@ export function construireCouloir() {
   for (const [y, m] of [[0, CUIVRE], [7, SOMBRE]]) g.add(tuyau([[BAIE.x0, CHEMIN_HAUT + 20 + y, z0], [MACHINES.x1, CHEMIN_HAUT + 20 + y, z0]], 2, m));
   for (const x of [-480, 480]) g.add(tuyau([[x, CHEMIN_HAUT + 20, BAIE.z0], [x, CHEMIN_HAUT + 20, z0]], 2, CUIVRE));
 
-  // Bord avant, et les deux trappes des pièces à venir.
-  g.add(pave(x0, x1, 0, 16, z1, z1 + 14, CLAIR, 3), pave(x0 + 6, x1 - 6, 16, 19, z1 + 4, z1 + 8, cyan, 0));
-  for (const [mot, x] of [["JARDIN", -440], ["SOUTE", 440]]) {
+  // Bord avant : la porte du jardin, et la trappe de la pièce à venir.
+  for (const [a, b] of [[x0, JARDIN.x0], [JARDIN.x1, x1]]) g.add(pave(a, b, 0, 16, z1, z1 + 14, CLAIR, 3), pave(a + 6, b - 6, 16, 19, z1 + 4, z1 + 8, cyan, 0));
+  cloison(p, { x0: JARDIN.x0, x1: JARDIN.x1, z1 }, -440, neonDe(p, "couloir", "#8dff7a"), "jardin");
+  const jardin = plaque("JARDIN", 150, 28, { lumineuse: true, encre: "#c8ffb8" }); jardin.position.set(-440, 334, z1 + 16); g.add(jardin);
+  for (const [mot, x] of [["SOUTE", 440]]) {
     const t = new THREE.Group(), e = plaque(`${mot} · BIENTÔT`, 170, 24, { fond: "#1a2026", encre: "#c7d0d6" });
     e.rotation.x = -Math.PI / 2; e.position.set(0, 1.6, 44);
     const cadre = piece(new THREE.RingGeometry(92, 98, 4, 1, Math.PI / 4), neonDe(p, "couloir", "#ffb14a", .9), 0, 1.2, 96, { ombre: false }); cadre.rotation.x = -Math.PI / 2; cadre.scale.set(1, .62, 1);

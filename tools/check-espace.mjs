@@ -547,7 +547,7 @@ cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
 const PLANV = await charger("vaisseau/plan.js"), BORD = await charger("vaisseau/regles.js"), CHRO = await charger("vaisseau/chroniques.js");
 const { trajet: cheminBord, elargir: elargirBord } = await charger("espace/trajet.js");
 cas("vaisseau : tous les endroits et tous les postes s'atteignent, dans les deux sens", () => {
-  const rects = [...PLANV.VIDES, ...PLANV.MEUBLES].map((r) => elargirBord(r, PLANV.ENCOMBRE)), points = { ...Object.fromEntries(PLANV.LIEUX.map((l) => [l.id, l])), ...PLANV.SOCLES, ...PLANV.POSTES, ...Object.fromEntries(CHRO.TRACES.map((t) => [`trace ${t.id}`, t])) };
+  const rects = [...PLANV.VIDES, ...PLANV.MEUBLES].map((r) => elargirBord(r, PLANV.ENCOMBRE)), points = { ...Object.fromEntries(PLANV.LIEUX.map((l) => [l.id, l])), ...PLANV.SOCLES, ...PLANV.POSTES, lancer: PLANV.LANCER, ...Object.fromEntries(PLANV.BACS.map((b) => [`bac ${b.id}`, { x: b.px, z: b.z }])), ...Object.fromEntries(CHRO.TRACES.map((t) => [`trace ${t.id}`, t])) };
   for (const [a, p] of Object.entries(points)) for (const [b, q] of Object.entries(points)) {
     if (a === b) continue;
     const f = cheminBord({ x: p.x, z: p.z }, { x: q.x, z: q.z }, rects, PLANV.BORNES).at(-1);
@@ -600,6 +600,19 @@ cas("vaisseau : traces et escales, sans doublon, gardées, et l'inconnu ignoré"
   const l = BORD.lire(s); assert.deepEqual([l.escale, [...l.traces], [...l.escales]], ["echo", ["the"], ["large", "echo"]]);
   const p = BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: JSON.stringify({ v: 1, escale: "?", traces: ["the", "zz", 3], escales: "x" }) }));
   assert.deepEqual([p.escale, [...p.traces], [...p.escales]], ["large", ["the"], ["large"]]);
+});
+cas("vaisseau : le jardin pousse à la lumière et à l'eau, attend sinon, et nourrit les bonbonnes", () => {
+  const j = BORD.jardinNeuf(), e = BORD.etatNeuf(); assert.equal(j.bacs.length, PLANV.BACS.length);
+  j.bacs.forEach((b) => { b.pousse = 0; b.eau = 0; });
+  assert.deepEqual(BORD.pousser(j, 60, true), []); assert.equal(j.bacs[0].pousse, 0, "sans eau, il attend");
+  assert.equal(BORD.soignerBac(j, e, 0), "arroser"); BORD.pousser(j, 60, false); assert.equal(j.bacs[0].pousse, 0, "dans le noir, il attend");
+  let t = 0, eaux = 1; while (j.bacs[0].pousse < 1 && t < 2000) { BORD.pousser(j, .5, true); t += .5; if (BORD.besoin(j.bacs[0]) === "arroser") { BORD.soignerBac(j, e, 0); eaux += 1; } }
+  assert.ok(Math.abs(t - BORD.MURIR) < 5 && eaux <= 3, `${t} s, ${eaux} arrosages`);
+  e.cellules = 3; assert.equal(BORD.soignerBac(j, e, 0), "recolter"); assert.equal(e.cellules, 3 + BORD.RECOLTE); assert.equal(j.recoltes, 1); assert.equal(j.bacs[0].pousse, 0);
+  for (const q of ["arroser", "recolter", "balle"]) for (const c of BORD.CORPS) assert.ok(BORD.jardinierPour(q, c.id) && BORD.SOINS[q].duree > 0);
+  const s = memoire(), n = BORD.lire(s); n.jardin.bacs[2].pousse = .42; n.jardin.recoltes = 3; BORD.ecrire(n, s);
+  assert.equal(BORD.lire(s).jardin.bacs[2].pousse, .42); assert.equal(BORD.lire(s).jardin.recoltes, 3);
+  const p = BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: JSON.stringify({ v: 1, jardin: { bacs: [{ pousse: 9, eau: "x" }], recoltes: -2 } }) })); assert.equal(p.jardin.bacs[0].pousse, 1); assert.equal(p.jardin.bacs.length, 4); assert.equal(p.jardin.recoltes, 0);
 });
 cas("vaisseau : mémoire gardée, abîmée, hors du sol ou plus récente", () => {
   const s = memoire(), n = BORD.lire(s); n.actif = "d01"; n.corps.r01.x = 300; n.corps.r01.z = 0; n.energie.reparations = 4; BORD.ecrire(n, s);

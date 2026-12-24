@@ -33,7 +33,7 @@ export const NIVEAUX = [
 ];
 
 /** Ce qui rapproche aussi, un point à la fois, jusqu'à JOUR points par jour. */
-export const PETITS_RIENS = ["caresse", "lancer", "poser", "panier", "reparer", "trace", "escale"];
+export const PETITS_RIENS = ["caresse", "lancer", "poser", "panier", "reparer", "trace", "escale", "recolte", "titan"];
 export const JOUR = 10;
 
 export const ANTENNE_CADEAU = { id: "battement", label: "Battement de cœur", texte: "L’antenne bat comme un cœur, dans la couleur choisie.", type: "souffle", periode: .95, bas: .06 };

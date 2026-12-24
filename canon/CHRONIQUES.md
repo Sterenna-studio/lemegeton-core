@@ -18,9 +18,18 @@ mais pas encore jouable), le set BZH01, le wiki `bzh-universe`, `nitro-clicker`.
 | Dr. Sorn, médecin de bord | baie des corps | BZH02_MC005 |
 | Aligax-13, son journal | salle des machines | BZH02_SC003 |
 | Sniky et Mini-Titan, le jardin | couloir | BZH02_SE004, BZH02_CP002 |
+| Mini-Titan en personne, un petit chien robot | jardin | BZH02_CP002, BZH02_SE004 |
+| Champignons lumineux | jardin | BZH01_RT003 (Deep Forest) |
+| Lianes qui murmurent | jardin | BZH01_CT005 (Neon Forest) |
+| Germes technologiques | jardin | BZH01_CO002 (Techseed Core) |
+| Roses de métal | jardin | symbole d’Aligax (motifs du wiki) |
 | Luci le Miroir | baie des corps | BZH02_CP005 |
 | Le virus au biniou | couloir | BZH02_EE002 |
 | Blip le Technognome | couloir | BZH02_RP001 |
+
+Inventés pour le jardin, sans source : la serre vitrée, le menhir au triskel, le pommier, le bassin et ses deux poissons,
+la niche rouge, et l’idée que les récoltes remplissent les bonbonnes. La carte dit Mini-Titan « transformé en tank de
+combat » : ici il est resté un chien de compagnie, **sans aucune arme**.
 
 ## Les escales
 

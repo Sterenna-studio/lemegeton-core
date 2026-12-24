@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { pave, piece } from "../salle3d/salle.js?v=a88842f9d9";
 import { texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { BAS, HAUT, PORTE } from "./plan.js?v=6afd950763";
+import { BAS, HAUT, PORTE } from "./plan.js?v=e05762d971";
 
 export { pave, piece };
 export const uni = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o });

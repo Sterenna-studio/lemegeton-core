@@ -3,9 +3,9 @@
 // ceux qu'on n'a pas encore regardés.
 import * as THREE from "three";
 import { boisDe, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, CUIVRE, SOMBRE, cylindre, metal, neon, pave, piece, tuyau, uni } from "./commun3d.js?v=4c069ac1d7";
+import { CLAIR, CUIVRE, SOMBRE, cylindre, metal, neon, pave, piece, tuyau, uni } from "./commun3d.js?v=1349466fda";
 import { TRACES } from "./chroniques.js?v=e739581cae";
-import { triskel } from "./dehors.js?v=5abea2a610";
+import { triskel } from "./dehors.js?v=6c5aacbccc";
 
 const boule = (r, m, x, y, z) => piece(new THREE.SphereGeometry(r, 22, 16), m, x, y, z);
 const FAIRE = {

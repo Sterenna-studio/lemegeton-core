@@ -13,30 +13,32 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ANTENNES, HUMEURS } from "../catalogues/antennes.js?v=5e8015ea94";
 import { ECRANS } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { EMOTES } from "../catalogues/emotes.js?v=09103b2be0";
-import { NIVEAUX } from "../catalogues/missions.js?v=b7b6e9d869";
+import { NIVEAUX } from "../catalogues/missions.js?v=dc1bf53379";
 import { TOUCHES, directionClavier } from "../espace/controles.js?v=30b4e13895";
 import { pose as poseEmote } from "../espace/emotes.js?v=7f59ede212";
 import { elargir, trajet } from "../espace/trajet.js?v=6b85610f58";
 import { PALIERS, depart as departAllure, suivreAllure } from "../salle3d/allure.js?v=0dff9ff5b0";
 import { etatAntenne } from "../salle3d/antenne.js?v=6f1f565ed3";
 import { fondre, mobilesDuCorps } from "../salle3d/fusion.js?v=0cdbc6fee4";
-import { creerJeu } from "../salle3d/jeu.js?v=62cccc6af8";
+import { creerJeu } from "../salle3d/jeu.js?v=444c1ac664";
 import { mainsDuGeste } from "../salle3d/mains3d.js?v=3a9d2fea3c";
 import { MODELES, chargerModele } from "../salle3d/modeles3d.js?v=eef059c996";
 import { construireCiel } from "../salle3d/pont.js?v=553ba6df17";
 import { chargerRobot } from "../salle3d/robot3d.js?v=2aef5ed2c8";
 import { fixerDefs, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { construireBaie } from "./baie.js?v=77deb89c66";
-import { construireCoque } from "./coque.js?v=5c54cca44b";
+import { construireBaie } from "./baie.js?v=6faa84a664";
+import { construireCoque } from "./coque.js?v=64fbc9d00f";
 import { ESCALES, TRACES, TRAVERSEE, escaleDe } from "./chroniques.js?v=e739581cae";
-import { construireDehors } from "./dehors.js?v=5abea2a610";
-import { construireTraces } from "./traces.js?v=688dd47c02";
-import { construireCouloir } from "./couloir.js?v=b81743e8af";
-import { construireDrone } from "./drone.js?v=47cc1afec4";
-import { construireMachines } from "./machines.js?v=38c9e1f804";
-import { construireTableau } from "./tableau.js?v=ef552cb719";
-import { BAIE, BORNES, CONDUIT, COULOIR, ENCOMBRE, LIEUX, MACHINES, MEUBLES, POSTES, SOCLES, VANNE, VIDES, pieceDe } from "./plan.js?v=6afd950763";
-import { CORPS, PANNES, PHASES, REGIMES, RESEAUX, allure, cables, charger, corpsDe, corpsPour, demande, donne, ecrire, lire, passer, refus, reparer, surSocle } from "./regles.js?v=9f61337b2b";
+import { construireDehors } from "./dehors.js?v=6c5aacbccc";
+import { construireTraces } from "./traces.js?v=ae61b91eaa";
+import { construireCouloir } from "./couloir.js?v=2aa584e812";
+import { construireJardin } from "./jardin.js?v=1149ce54a7";
+import { construireTitan, endroit } from "./titan.js?v=6f76855fc3";
+import { construireDrone } from "./drone.js?v=17971e7981";
+import { construireMachines } from "./machines.js?v=08a8b4874f";
+import { construireTableau } from "./tableau.js?v=a2c659a638";
+import { BACS, BAIE, BORNES, CONDUIT, COULOIR, ENCOMBRE, JARDIN, LANCER, LIEUX, MACHINES, MEUBLES, POSTES, SOCLES, VANNE, VIDES, pieceDe } from "./plan.js?v=e05762d971";
+import { besoin, jardinierPour, pousser, soignerBac, SOINS, CORPS, PANNES, PHASES, REGIMES, RESEAUX, allure, cables, charger, corpsDe, corpsPour, demande, donne, ecrire, lire, passer, refus, reparer, surSocle } from "./regles.js?v=5fb37e83e6";
 
 const ECHELLE = .75, RAD = Math.PI / 180;
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -84,8 +86,9 @@ export async function demarrer(figure, { svg, modele }) {
     }
     scene.environment = pm.fromScene(s, .04).texture; scene.environmentIntensity = .4; pm.dispose();
   }
-  const couloir = construireCouloir(), baie = construireBaie(), machines = construireMachines(), coque = construireCoque();
-  const pieces = [couloir, baie, machines, coque];
+  const couloir = construireCouloir(), baie = construireBaie(), machines = construireMachines(), jardin = construireJardin(), coque = construireCoque();
+  const pieces = [couloir, baie, machines, jardin, coque];
+  const titan = construireTitan(); scene.add(titan.racine, titan.balle);
   for (const p of pieces) { fondre(p.racine, p.mobiles, p.neons.map((n) => n.matiere)); scene.add(p.racine); }
   const dehors3 = construireDehors(); scene.add(dehors3.toit, dehors3.monde);
   const feux = [["#cfe4ff", 2.6, -500, 900, 2600], ["#6fb4ff", 2.2, 2600, 500, -1800], ["#ff9a5a", .8, -2600, -700, 600]].map(([c, i, x, y, z]) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); l.visible = false; scene.add(l); return l; });
@@ -137,13 +140,14 @@ export async function demarrer(figure, { svg, modele }) {
 
   const L = () => C.get(actif); // le corps éveillé, ou rien s'il est dans le vaisseau
   const focus = { x: 0, z: -230 }; // ce que regarde le vaisseau
+  let soin = null; // au jardin : { quoi, bac, t, k }
   let envoi = null, travail = null, eclair = 0, humeur = null, humeurFin = 0, zoom = null, cote = null;
   const touches = new Set(), pointeur = { actif: 0, x: 0, y: 0 };
 
   // --- marcher ---
   const FIXES = [...VIDES, ...MEUBLES].map((r) => elargir(r, ENCOMBRE));
   const dormeurs = () => [...C.values()].filter((c) => c.id !== actif).map((c) => elargir([c.x - 28, c.x + 28, c.z - 28, c.z + 28], ENCOMBRE));
-  const occupe = () => !!(envoi || travail);
+  const occupe = () => !!(envoi || travail || soin);
   function aller(x, z, lieu = null) {
     const c = L();
     if (!c || occupe()) return false;
@@ -160,6 +164,7 @@ export async function demarrer(figure, { svg, modele }) {
     c.arrive = c.lieu; c.lieu = null; c.te = 0;
     if (c.arrive?.texte) annoncer(c.arrive.texte);
     if (c.arrive?.trace) { decouvrir(c.arrive.trace); zoom = 760; cote = (c.arrive.trace.vue ?? 0) * RAD; } // de face : lui d'un côté, l'objet de l'autre
+    if (c.arrive?.soin) { soin = { ...c.arrive.soin, t: 0, k: 0 }; tableau.maj(true); }
     if (c.arrive?.panne && energie.panne === c.arrive.panne) commencer();
   }
   const rentrer = () => { const c = L(); if (!c) return; const s = SOCLES[c.id]; annoncer(`${c.def.ref} retourne sur son socle.`); aller(s.x, s.z, { id: "socle", cap: s.cap, texte: `${c.def.ref} se recharge sur son socle.` }); };
@@ -168,13 +173,13 @@ export async function demarrer(figure, { svg, modele }) {
 
   // --- s'envoyer dans un autre corps ---
   async function envoyer(id, puis = null) {
-    if (envoi || travail) { annoncer("Une seconde : il finit ce qu’il fait."); return; }
+    if (occupe()) { annoncer("Une seconde : il finit ce qu’il fait."); return; }
     const non = refus(energie, actif, id);
     if (non) { annoncer(non); return; }
     if (id !== "navire" && !C.has(id)) {
       annoncer(`${corpsDe(id).ref} arrive…`);
       try { await attendre(id); } catch { annoncer(`${corpsDe(id).ref} n’a pas pu se charger.`); return; }
-      if (envoi || travail || id === actif) return;
+      if (occupe() || id === actif) return;
     }
     const de = L(), la = C.get(id), pts = cables(de ?? null, la ?? null).map((p) => new THREE.Vector3(...p));
     if (de) { de.route = []; de.lieu = de.arrive = null; de.emote = null; }
@@ -291,11 +296,43 @@ export async function demarrer(figure, { svg, modele }) {
   function voirDehors(oui = !dehors) {
     if (oui === dehors) return;
     dehors = oui; zoom = cote = null;
-    dehors3.toit.visible = oui; for (const l of feux) l.visible = oui; scene.environmentIntensity = oui ? 1.1 : .4; for (const p of [couloir, baie, machines]) p.racine.visible = !oui; traces.racine.visible = !oui; for (const c of C.values()) c.groupe.visible = !oui;
+    dehors3.toit.visible = oui; for (const l of feux) l.visible = oui; scene.environmentIntensity = oui ? 1.1 : .4; for (const p of [couloir, baie, machines]) p.racine.visible = !oui; /* le jardin se voit à travers sa serre */ traces.racine.visible = !oui; for (const c of C.values()) c.groupe.visible = !oui || pieceDe(c.x, c.z) === "jardin";
     Object.assign(orbite, oui ? { minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity, minPolarAngle: .35, maxPolarAngle: 2.3, minDistance: 2600, maxDistance: 8000 } : { minAzimuthAngle: -1.25, maxAzimuthAngle: 1.25, minPolarAngle: .12, maxPolarAngle: 1.35, minDistance: 300, maxDistance: 5200 });
     if (oui) { orbite.target.copy(CENTRE); camera.position.set(-1500, 1000, 2700); zoom = camera.aspect < 1 ? 5700 : 4700; } else { const c = L(); orbite.target.set(c?.x ?? focus.x, 150, c ? c.z * .75 - 20 : focus.z); vueDepart(); if (!c) zoom = 2250; }
     annoncer(oui ? `Dehors : ${escaleDe(memo.escale).texte}` : "De retour à bord."); tableau.maj(true);
   }
+
+  // --- le jardin ---
+  /** Soigner le bac i selon ce qu'il demande, ou lancer la balle à Mini-Titan (quoi = « balle »). */
+  function jardiner(quoi, i = 0) {
+    if (dehors) voirDehors(false);
+    if (occupe()) { annoncer("Une seconde : il finit ce qu’il fait."); return; }
+    const b = BACS[i], fait = quoi === "balle" ? "balle" : besoin(memo.jardin.bacs[i]);
+    if (!fait) { if (actif === "navire") { Object.assign(focus, { x: b.x, z: b.z }); zoom = 1100; annoncer(`${b.texte} Il a tout ce qu’il lui faut.`); } else aller(b.px, b.z, { id: "plante", cap: b.cap, texte: `${b.texte} Il a tout ce qu’il lui faut, il pousse.` }); return; }
+    if (fait === "balle" && (!titan.libre || !energie.reseau.jardin)) { annoncer(titan.libre ? "Mini-Titan dort : le jardin est éteint." : "Mini-Titan court déjà après la balle."); return; }
+    const id = jardinierPour(fait, actif);
+    if (id !== actif) { envoyer(id, () => jardiner(quoi, i)); return; }
+    annoncer(fait === "balle" ? "Mini-Titan a vu la balle…" : `${corpsDe(id).ref} s’occupe du jardin.`);
+    if (fait === "balle") aller(LANCER.x, LANCER.z, { id: "soin", cap: 0, soin: { quoi: fait, vers: loinDe(LANCER) } }); else aller(b.px, b.z, { id: "soin", cap: b.cap, soin: { quoi: fait, bac: i } });
+  }
+  const loinDe = (p) => Array.from({ length: 8 }, () => endroit()).sort((a, b) => Math.hypot(b.x - p.x, b.z - p.z) - Math.hypot(a.x - p.x, a.z - p.z))[Math.floor(Math.random() * 3)];
+  function soigner(dt) {
+    for (const i of pousser(memo.jardin, dt, energie.reseau.jardin)) { annoncer(`${BACS[i].nom} : c’est mûr, on peut récolter.`); tableau.maj(true); }
+    if (!soin) return;
+    const c = L(), but = soin.vers ? Math.atan2(soin.vers.x - c.x, soin.vers.z - c.z) / RAD : c.arrive?.cap ?? c.cap;
+    if (soin.vers && c.arrive) c.arrive.cap = but;
+    if (Math.abs(angle(but - c.cap)) > 4) return;
+    soin.t += dt; soin.k = borne(soin.t / SOINS[soin.quoi].duree, 0, 1);
+    if (soin.k < 1) return;
+    const { quoi, bac, vers: la } = soin; soin = null; c.arrive = null;
+    if (quoi === "balle") titan.lancer({ x: c.x + Math.sin(c.cap * RAD) * 50, y: 150, z: c.z + Math.cos(c.cap * RAD) * 50 }, la);
+    else {
+      soignerBac(memo.jardin, energie, bac); annoncer(`${BACS[bac].nom} : ${SOINS[quoi].fini.toLowerCase()}`); sentir("love", 1.8);
+      if (quoi === "recolter") jeu.evenement("recolte");
+    }
+    retenir(); tableau.maj(true);
+  }
+  const caresserTitan = () => { if (titan.caresser()) { annoncer("Mini-Titan annonce : « opération validée »."); jeu.evenement("titan"); } else annoncer("Chut, Mini-Titan dort."); };
 
   // --- commandes ---
   function regler(quoi, id) {
@@ -308,16 +345,16 @@ export async function demarrer(figure, { svg, modele }) {
     retenir(); tableau.maj(true);
   }
   const visiter = (l) => { if (dehors) voirDehors(false); if (actif === "navire") { Object.assign(focus, { x: l.x, z: l.z }); zoom = 1300; annoncer(l.texte); } else if (occupe()) annoncer("Une seconde : il finit ce qu’il fait."); else { annoncer(`En route : ${l.label.toLowerCase()}.`); aller(l.x, l.z, l); } };
-  const versPiece = (id) => { const l = { baie: { x: -480, z: -360 }, machines: { x: 330, z: -300 }, couloir: { x: 0, z: 40 } }[id]; if (l) visiter({ ...l, id, cap: 0, label: { baie: "la baie des corps", machines: "la salle des machines", couloir: "le couloir" }[id], texte: { baie: "La baie des corps : chacun a son socle, où il dort et se recharge.", machines: "La salle des machines : le noyau Nitro et ses dix bonbonnes.", couloir: "Le couloir relie toutes les pièces du bord." }[id] }); };
+  const versPiece = (id) => { const l = { baie: { x: -480, z: -360 }, machines: { x: 330, z: -300 }, jardin: { x: -520, z: 385 }, couloir: { x: 0, z: 40 } }[id]; if (l) visiter({ ...l, id, cap: 0, label: { baie: "la baie des corps", machines: "la salle des machines", jardin: "le jardin", couloir: "le couloir" }[id], texte: { baie: "La baie des corps : chacun a son socle, où il dort et se recharge.", machines: "La salle des machines : le noyau Nitro et ses dix bonbonnes.", jardin: "Le jardin, sous sa serre : ce qui y pousse nourrit les bonbonnes.", couloir: "Le couloir relie toutes les pièces du bord." }[id] }); };
   const vueDepart = () => { zoom = null; camera.position.copy(orbite.target).add(DEPART); if (camera.aspect < 1) camera.position.sub(orbite.target).multiplyScalar(1.35).add(orbite.target); };
   const tableau = construireTableau(figure, {
-    regarder, partir, voirDehors, traces: memo.traces, escales: memo.escales,
-    etat: () => ({ dehors, route, escale: memo.escale, actif, energie, envoi, travail, corps: Object.fromEntries(CORPS.map((c) => [c.id, C.get(c.id) ?? memo.corps[c.id] ?? null])), amitie: NIVEAUX[jeu.niveau()].nom }),
+    jardiner, regarder, partir, voirDehors, traces: memo.traces, escales: memo.escales,
+    etat: () => ({ dehors, route, escale: memo.escale, actif, energie, envoi, travail: travail ?? soin, panneEnCours: !!travail, jardin: memo.jardin, corps: Object.fromEntries(CORPS.map((c) => [c.id, C.get(c.id) ?? memo.corps[c.id] ?? null])), amitie: NIVEAUX[jeu.niveau()].nom }),
     envoyer, intervenir, regler, visiter, versPiece, rentrer, jouer, gestes: GESTES, vueDepart, cadrer: () => cadrer(),
   });
   const retenir = () => {
     if (!memo.ecriture) return;
-    const e = { actif, energie, escale: memo.escale, traces: memo.traces, escales: memo.escales, corps: Object.fromEntries(Object.keys(SOCLES).map((id) => [id, C.get(id) ?? memo.corps[id]])) }, t = JSON.stringify([actif, energie, memo.escale, memo.traces.size, memo.escales.size, Object.values(e.corps).map((c) => [Math.round(c.x), Math.round(c.z), Math.round(c.charge)])]);
+    const e = { actif, energie, jardin: memo.jardin, escale: memo.escale, traces: memo.traces, escales: memo.escales, corps: Object.fromEntries(Object.keys(SOCLES).map((id) => [id, C.get(id) ?? memo.corps[id]])) }, t = JSON.stringify([actif, energie, memo.jardin.recoltes, memo.jardin.bacs.map((b) => [Math.round(b.pousse * 30), Math.round(b.eau * 12)]), memo.escale, memo.traces.size, memo.escales.size, Object.values(e.corps).map((c) => [Math.round(c.x), Math.round(c.z), Math.round(c.charge)])]);
     if (t === retenu) return;
     retenu = t; ecrire(e);
   };
@@ -338,6 +375,8 @@ export async function demarrer(figure, { svg, modele }) {
     if (energie.panne && machines.cibles[energie.panne] && loin(machines.cibles[energie.panne]) < touche1[0]) { intervenir(); return; }
     const vue1 = [...traces.parId].map(([id, o]) => [loin(o.groupe), id]).sort((a, b) => a[0] - b[0])[0];
     if (vue1[0] < touche1[0] && !envoi) { regarder(vue1[1]); return; }
+    const vert = [[loin(titan.racine), caresserTitan], ...jardin.bacs.map((b, i) => [loin(b.groupe), () => jardiner("bac", i)])].sort((a, b) => a[0] - b[0])[0];
+    if (vert[0] < touche1[0] && !envoi) { vert[1](); return; }
     if (touche1[0] < Infinity) {
       if (touche1[1].id !== actif) { envoyer(touche1[1].id); return; }
       sentir("love", 2); annoncer("Il aime bien."); jeu.evenement("caresse"); return;
@@ -348,7 +387,7 @@ export async function demarrer(figure, { svg, modele }) {
     }
     if (rayon.ray.intersectPlane(planSol, touche)) {
       const { x, z } = touche;
-      if (![COULOIR, BAIE, MACHINES].some((r) => dans(r, x, z))) return;
+      if (![COULOIR, BAIE, MACHINES, JARDIN].some((r) => dans(r, x, z))) return;
       if (actif === "navire") { Object.assign(focus, { x, z }); return; }
       if (occupe()) annoncer("Une seconde : il finit ce qu’il fait."); else { aller(x, z); annoncer("Il arrive !"); }
     }
@@ -419,9 +458,12 @@ export async function demarrer(figure, { svg, modele }) {
         if (!c.robot.roule) c.monte = q.jump * ECHELLE;
         if (e.visage) visage = e.visage;
         if (c.te >= e.duree) c.emote = null;
-      } else if (travail) { visage = "confusion"; if (gestePanne(c, p)) vif = 1; } else if (c.arrive) {
+      } else if (travail) { visage = "confusion"; if (gestePanne(c, p)) vif = 1; } else if (soin) {
+        visage = "love"; p.tangage = -5; const lance = soin.quoi === "balle", k = soin.k;
+        p.bras = lance ? [{ pitch: k < .55 ? 170 * k / .55 : 170 - 110 * (k - .55) / .45, roll: 6, coude: k < .55 ? 40 : 0 }, {}] : [{ pitch: 66 + 6 * Math.sin(temps * 3), roll: 4, coude: 12 }, { pitch: 66 + 6 * Math.sin(temps * 3 + 1), roll: 4, coude: 12 }]; p.mains = lance ? ["poing", null] : ["poing", "poing"]; vif = lance ? 1 : 0;
+      } else if (c.arrive) {
         c.te += dt; const id = c.arrive.id;
-        if (id === "socle") { visage = "sleepy"; p.tangage = -7; } else if (id === "pupitre") { p.bras = [{ pitch: 66 + 5 * Math.sin(temps * 3), roll: 6, coude: 30 }, { pitch: 66 + 5 * Math.cos(temps * 2.6), roll: 6, coude: 30 }]; p.tangage = 6; } else if (id === "noyau") { visage = "love"; p.tangage = 14; p.lacet = 12 * Math.sin(temps * .6); } else if (id === "colonne") { visage = "surprise"; p.tangage = 18; } else if (id === "passerelle") visage = "sadness";
+        if (id === "socle") { visage = "sleepy"; p.tangage = -7; } else if (id === "pupitre") { p.bras = [{ pitch: 66 + 5 * Math.sin(temps * 3), roll: 6, coude: 30 }, { pitch: 66 + 5 * Math.cos(temps * 2.6), roll: 6, coude: 30 }]; p.tangage = 6; } else if (id === "noyau") { visage = "love"; p.tangage = 14; p.lacet = 12 * Math.sin(temps * .6); } else if (id === "colonne") { visage = "surprise"; p.tangage = 18; } else if (id === "bassin" || id === "plante") { visage = "love"; p.tangage = -9; } else if (id === "menhir") { visage = "surprise"; p.tangage = 5; } else if (id === "passerelle") visage = "sadness";
       } else if (c.vitesse < 5) {
         // Il regarde le pointeur, sinon vous.
         c.robot.os.tete.getWorldPosition(tete); tete.y += 50;
@@ -478,7 +520,7 @@ export async function demarrer(figure, { svg, modele }) {
     temps += dt; pointeur.actif = Math.max(0, pointeur.actif - dt);
     cligne -= dt; if (cligne < -.13) cligne = 2 + (temps * 7.3 % 3.5);
     if (!envoi && !travail) for (const f of passer(energie, dt)) { annoncer(DIRE[f.id](f)); if (f.id === "panne") sentir("surprise", 2); retenir(); tableau.maj(true); }
-    voyager(dt); travailler(dt); naviguer(dt);
+    voyager(dt); travailler(dt); naviguer(dt); soigner(dt);
     for (const c of C.values()) animerCorps(c, dt);
 
     // L'énergie du bord : chaque réseau s'allume ou s'éteint pour de bon.
@@ -506,6 +548,8 @@ export async function demarrer(figure, { svg, modele }) {
     couloir.animer(temps, { vue: scan });
     baie.animer(temps, { charges: Object.fromEntries([...C.values()].map((x) => [x.id, x.charge])), voyage: !!envoi });
     machines.animer(temps, { e: energie, geste: travail, calme: reduit.matches });
+    { const m = c && pieceDe(c.x, c.z) === "jardin" ? c : null; jardin.animer(temps, { dt, bacs: memo.jardin.bacs, lumiere: force.jardin, dedans: dehors || !!m || (!c && focus.z > 160), soin, calme: reduit.matches });
+      if (titan.animer(temps, dt, { maitre: m, lumiere: force.jardin, calme: reduit.matches }) === "rapportee") { annoncer("Mini-Titan rapporte la balle et annonce : « opération validée »."); jeu.evenement("titan"); } }
     traces.animer(temps, reduit.matches);
     coque.animer(temps, { poussee: force.propulsion, elan, dt, calme: reduit.matches });
 
@@ -569,7 +613,7 @@ export async function demarrer(figure, { svg, modele }) {
   annoncer(energie.panne ? PANNES[energie.panne].texte : "Bienvenue à bord. Cliquez sur un corps endormi : Lemegéton s’y envoie. Le « i » ouvre le tableau de bord.");
   // Les autres corps arrivent ensuite, l'un après l'autre.
   (async () => { for (const id of Object.keys(cles)) await attendre(id).catch(() => {}); tableau.maj(true); })();
-  return { traces, dehors3, regarder, partir, voirDehors, get route() { return route; }, C, energie, memo, envoyer, intervenir, aller, regler, visiter, rentrer, jouer, tableau, scene, camera, orbite, rendu, image, retenir, portes, get actif() { return actif; }, get envoi() { return envoi; }, get travail() { return travail; } };
+  return { titan, jardin, jardiner, get soin() { return soin; }, traces, dehors3, regarder, partir, voirDehors, get route() { return route; }, C, energie, memo, envoyer, intervenir, aller, regler, visiter, rentrer, jouer, tableau, scene, camera, orbite, rendu, image, retenir, portes, get actif() { return actif; }, get envoi() { return envoi; }, get travail() { return travail; } };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.
