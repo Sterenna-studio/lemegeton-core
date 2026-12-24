@@ -116,9 +116,9 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
 }
 {
   const studio = await readFile(join(gallery, "espace", "studio", "index.html"), "utf8");
-  for (const zone of ["vues", "humeurs", "gestes", "ecrans", "clavier", "ambiance", "actions"]) assert.ok(studio.includes(`data-studio="${zone}"`), `studio : zone ${zone} manquante`);
+  for (const zone of ["vues", "humeurs", "gestes", "ecrans", "clavier", "antenne", "antenne-reglages", "ambiance", "actions"]) assert.ok(studio.includes(`data-studio="${zone}"`), `studio : zone ${zone} manquante`);
   assert.ok(/data-robot-volume="\.\.\/studio\.js\?v=[0-9a-f]{10}"/.test(studio), "studio : module non chargé");
-  assert.equal((studio.match(/role="tab"/g) || []).length, 5, "studio : 5 onglets attendus");
+  assert.equal((studio.match(/role="tab"/g) || []).length, 6, "studio : 6 onglets attendus");
   const m = await readFile(join(gallery, "espace", "studio.js"), "utf8");
   for (const name of ["export async function attach", "jouerEmote", "choisirEcran", "lumiere", "../robots/v3bis.js?v="]) assert.ok(m.includes(name), `studio.js : ${name} manquant`);
 }

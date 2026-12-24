@@ -393,7 +393,7 @@ démonstration simple : `espace/studio.js` (chargé par robot.js). On le tourne 
 flèches ou par les vues (Face, Trois-quarts, Profil, Dos, « Tourner seul ») ; un panneau à cinq
 onglets joue ses effets en tuiles : Humeur (les dix visages du canon, et la bouche en test),
 Gestes (les emotes du catalogue, touches 1 à 7, avec leurs effets), Écran (les types d’écran,
-true screen), Clavier (les modes du clavier du torse, dont « Votre clavier ») et Ambiance
+true screen), Clavier (les modes du clavier du torse, dont « Votre clavier »), Antenne et Ambiance
 (lumière ou pénombre, où seul l’écran et le clavier éclairent ; sauter, Espace ; s’accroupir, C).
 Mêmes catalogues et modules que la pièce v2 ; rien n’est enregistré.
 
@@ -483,7 +483,7 @@ Dans le noir (`gallery/espace/lumiere.js`), un voile couvre l'image, percé par 
 une source éclaire, avec une lueur colorée par-dessus :
 - l'écran du robot : sa vitre est découpée exactement dans le voile, donc il reste lisible, avec
   un halo autour et une flaque de lumière au sol dans la direction où il regarde ;
-- l'antenne, en magenta ;
+- l'antenne, à sa couleur et à sa luminosité ;
 - le socle de recharge, la fenêtre (le clair de lune tombe sur le sol) et l'écran du Minitel du
   bureau.
 
@@ -507,6 +507,9 @@ Marcher, sauter, s'accroupir ou cliquer le sol interrompt l'emote ; les bras rev
   une entrée.
 - Lecteur : `gallery/espace/emotes.js` (pose à l'instant t, effets en carrés de pixels, sans
   hasard).
+- La v3bis prend `motion.antenne` = `{ c, k }` (couleur, force de 0 à 1 ; magenta par défaut) : une tige et
+  une boule de verre, réglées dans la pièce v2 (enregistré, version 9 de l'état) et dans l'onglet
+  « Antenne » du studio (`espace/antenne-reglages.js`, mêmes modes que la salle 3D).
 - La v3bis prend `motion.armPoses` = `[droit, gauche]`, chacun `{ roll, pitch, stretch }` :
   écarter, lever devant, allonger.
 - **Bras extensible** : variante « tuyau spiralé » de la fiche technique, avec la même rotule.

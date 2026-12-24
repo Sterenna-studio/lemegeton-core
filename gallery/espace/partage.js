@@ -10,7 +10,7 @@
 // Les deux passent par le champ « Coller un code » et par l'ancre d'URL (#graine=… ou #piece=…).
 // L'ancre ne quitte jamais le navigateur : rien ne part sur un serveur.
 
-import { VERSION, migrer } from "./etat.js?v=3b41a80b49";
+import { VERSION, migrer } from "./etat.js?v=4bfb57976e";
 import { ALPHABET, empreinte, normaliser } from "./graine.js?v=8aacf2ff8c";
 
 const PREFIXE = "LMGP";
