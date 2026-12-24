@@ -318,6 +318,7 @@ const espaceHtml = await readFile(join(gallery, "espace", "index.html"), "utf8")
 assert.ok(espaceHtml.includes('data-robot-volume="./espace.js?v=') && espaceHtml.includes('data-robot-model="../lemegeton-v3.js?v='), "espace/index.html ne charge pas la scène et le robot");
 assert.ok((await readFile(join(gallery, "espace", "espace.js"), "utf8")).includes("export async function attach"), "espace.js : attach manquant");
 for (const page of ["index.html", "carnet/index.html", "svg/index.html", "modeles/index.html", "eyes/index.html"]) assert.ok((await readFile(join(gallery, page), "utf8")).includes('espace/3d/">Espace</a>'), `${page} : lien vers espace/3d/ manquant`);
+for (const [page, lien] of [["index.html", "./reel/fabrication/"], ["reel/index.html", "./fabrication/"], ["reel/fabrication/index.html", "../"]]) assert.ok((await readFile(join(gallery, page), "utf8")).includes(`${page === "index.html" ? "projet-sous" : "espaces__lien"}" href="${lien}"`), `${page} : lien vers ${lien} manquant`);
 // Aperçu des yeux (eyes/) : page, iframe du moteur web et bundle généré par tools/build-eyes.mjs.
 const eyes = join(gallery, "eyes");
 const eyesHtml = await readFile(join(eyes, "index.html"), "utf8");
