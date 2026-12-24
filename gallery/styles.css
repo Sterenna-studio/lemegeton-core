@@ -281,8 +281,10 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .projet-texte p { max-width: 520px; margin-bottom: 18px; color: #b7b9b1; font-size: 15px; line-height: 1.8; }
 .projet-texte .button { min-height: 52px; margin-top: 12px; padding: 0 24px; font-size: 14px; }
 .projet-pistes { max-width: 1360px; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); list-style: none; }
-.projet-pistes a { display: grid; align-content: start; gap: 8px; height: 100%; padding: 24px 24px 24px 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.projet-pistes a { display: grid; align-content: start; gap: 8px; padding: 24px 24px 24px 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .projet-pistes b { color: var(--ink); font-family: var(--serif); font-size: 24px; font-weight: 500; transition: color .2s; }
+.projet-pistes a.projet-sous { display: inline-block; height: auto; margin-top: -10px; padding: 0 0 24px; color: var(--acid); }
+.projet-pistes a.projet-sous:hover { text-decoration: underline; }
 .projet-pistes a:hover b { color: var(--acid); }
 .projet-piste { color: var(--cyan); font-size: 11px; }
 @media (max-width: 850px) { .projet { padding-block: 64px; } .projet-tete { grid-template-columns: 1fr; gap: 22px; } .projet-pistes { grid-template-columns: 1fr 1fr; } }
@@ -414,3 +416,5 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .salle3d-choix { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #1c1f1c; color: var(--ink); font: inherit; }
 .salle3d-aide { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
 @media (max-width: 600px) { .salle3d-vue { aspect-ratio: 4 / 5; } .salle3d-groupe { grid-template-columns: 1fr; gap: 6px; } .salle3d-groupe h2 { padding-top: 0; } .salle3d .robot-chip { min-height: 40px; } }
+/* Vrai robot : ses deux pages, côte à côte même sur téléphone. */
+.espaces.espaces--deux { max-width: 1600px; padding: 0 clamp(24px, 8vw, 128px) 26px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
