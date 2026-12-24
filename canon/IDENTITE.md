@@ -14,6 +14,17 @@ arbitrées, pas résolues d'office.
   tête. Voir [VISAGE.md](VISAGE.md) et [emotions.json](emotions.json).
 - **Univers** : l'univers Gwen Ha Star / Chronicles de la plateforme Nitro.
 
+## Les deux modèles 3D
+
+Noms choisis le 2026-12-24. **Lemegéton reste le personnage** ; ces références désignent ses corps en 3D.
+
+| Nom | Ce que c'est | Ce qu'il fait | Où |
+| --- | --- | --- | --- |
+| **LMG-A** (A pour animé) | Le personnage articulé, 29 os, fait pour l'écran | Il marche, court, saute et fait tous ses gestes | `gallery/modeles/lemegeton-rig.glb`, sources dans `tools/lemegeton-3d/cao/` |
+| **LMG-R** (R pour réel) | Le robot à moteurs, conçu mais pas construit | Il roule et bouge dans les limites de ses servomoteurs | `gallery/modeles/lemegeton-reel.glb`, sources dans `robot-reel/` |
+
+Les noms de fichiers et les adresses ne changent pas. Les dessins gardent leurs numéros, de v0 à v5.
+
 ## Ses rôles selon les projets
 
 | Projet | Rôle | Ton |

@@ -10,8 +10,8 @@ const vers = (a, b, k) => a + (b - a) * k;
 
 /** cle : dans l'adresse de la page (?robot=…) ; fichier : à côté du GLB du personnage. */
 export const MODELES = [
-  { cle: "personnage", label: "Le personnage", texte: "Le personnage : il marche, s’accroupit et fait tous ses gestes." },
-  { cle: "vrai", label: "Le vrai robot", fichier: "lemegeton-reel.glb", texte: "Le vrai robot : il roule, sans marcher ni sauter, et ses bras gardent leurs limites." },
+  { cle: "personnage", label: "LMG-A, l’animé", texte: "LMG-A, le personnage animé : il marche, s’accroupit et fait tous ses gestes." },
+  { cle: "vrai", label: "LMG-R, le vrai robot", fichier: "lemegeton-reel.glb", texte: "LMG-R, le vrai robot : il roule, sans marcher ni sauter, et ses bras gardent leurs limites." },
 ];
 
 function lampeDe(groupe) {
