@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=4c069ac1d7";
 import { BAIE, COULOIR, FUITE, HAUT, MACHINES } from "./plan.js?v=6afd950763";
-import { CHEMIN_HAUT } from "./regles.js?v=24bc757862";
+import { CHEMIN_HAUT } from "./regles.js?v=9f61337b2b";
 
 export function construireCouloir() {
   const p = neuve(), g = p.racine, cyan = neonDe(p, "couloir", "#35d6ff"), { x0, x1, z0, z1 } = COULOIR;

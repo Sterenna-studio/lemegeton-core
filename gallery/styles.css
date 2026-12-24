@@ -541,6 +541,22 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .navire-piece--fermee text { fill: var(--muted); }
 .navire-point { fill: #ffb14a; stroke: #111; stroke-width: 8; pointer-events: none; }
 .navire-point--ici { fill: #fff; }
+.navire-dehors { position: absolute; z-index: 1; bottom: 14px; left: 14px; min-height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 99px; background: rgba(16, 17, 16, .82); color: var(--ink); font: 500 13px/1 var(--sans); cursor: pointer; }
+.navire-dehors:hover { border-color: var(--acid); }
+.navire-dehors:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.navire .salle3d-vues button { padding-inline: 9px; font-size: 12px; }
+.navire-ciel { display: block; width: 100%; border-radius: 12px; background: #070a16; }
+.navire-etoile { fill: #8fa6c9; opacity: .6; }
+.navire-trajet { stroke: #35d6ff; stroke-dasharray: 3 4; }
+.navire-nef { fill: #fff; }
+.navire-escale { cursor: pointer; }
+.navire-escale__zone { fill: transparent; }
+.navire-escale__point { fill: #070a16; stroke: #7f8b9c; stroke-width: 2; }
+.navire-escale--vue .navire-escale__point { fill: #35d6ff; stroke: #35d6ff; }
+.navire-escale:hover .navire-escale__point { stroke: var(--acid); }
+.navire-escale text { fill: #dfe6ee; font: 500 9.5px var(--sans); text-anchor: middle; }
+.navire-aide { margin: 16px 0 8px; }
+.navire-aide summary { padding: 8px 0; font-size: 13px; cursor: pointer; }
 @media (min-width: 601px) { .navire.panneau-ouvert .navire-alerte { left: calc(50% - 175px); } }
 @media (max-width: 760px) { .navire-alerte { top: 66px; width: max-content; max-width: 94%; } }
 @media (max-width: 600px) {
@@ -550,4 +566,5 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
   .navire-corps p { margin: 1px 0 5px; font-size: 11px; }
   .navire-plan { max-width: 330px; margin-inline: auto; }
 }
-@media (max-width: 350px) { .page-salle3d .espaces { flex-wrap: wrap; } }
+@media (max-width: 600px) { .navire-dehors { bottom: 8px; left: 8px; min-height: 36px; padding: 0 14px; font-size: 12px; } .navire.panneau-ouvert .navire-dehors { display: none; } }
+@media (max-width: 350px) { .page-salle3d .espaces { flex-wrap: wrap; } .navire .salle3d-vues button { padding-inline: 6px; } }

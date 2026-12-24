@@ -11,6 +11,7 @@ identifiants et sont recensés dans le registre.
 | [VISAGE.md](VISAGE.md) | Technologies des yeux, du visage et des émotions, avec leurs constats |
 | [VIDEOTEX.md](VIDEOTEX.md) | Pièges connus et vérifications avant de dessiner une forme en mosaïque G1 |
 | [IDENTITE.md](IDENTITE.md) | Ce qui est dit du personnage, et ce qui reste à arbitrer |
+| [CHRONIQUES.md](CHRONIQUES.md) | Le Gwen Ha Star, l’équipage BZH PW et les Chronicles : sources, et contradictions à arbitrer |
 | [UNIFICATION.md](UNIFICATION.md) | Étapes vers le rassemblement des projets |
 
 ## Règles
