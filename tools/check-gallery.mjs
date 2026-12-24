@@ -34,7 +34,7 @@ for (const relative of assets) {
   total += bytes.length;
 }
 const media = await readdir(join(gallery, "assets"));
-assert.deepEqual(media.sort(), [...assets.map((item) => item.slice("assets/".length)), "icon.webp"].sort());
+assert.deepEqual(media.sort(), [...assets.map((item) => item.slice("assets/".length)), "icon.webp", "logo-sterenna.webp"].sort());
 const icon = await readFile(join(gallery, "assets/icon.webp"));
 assert.equal(icon.toString("ascii", 0, 4), "RIFF");
 assert.equal(icon.toString("ascii", 8, 12), "WEBP");
