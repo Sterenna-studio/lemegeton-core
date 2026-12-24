@@ -45,7 +45,7 @@ function bouton(toile, label) {
 }
 async function ouvrirVolume() {
   volume ??= (async () => {
-    const [{ creerVolume }, svgV3] = await Promise.all([import("./volume.js?v=d6af27d1f6"), fetch(adresse("v3")).then((r) => r.text())]);
+    const [{ creerVolume }, svgV3] = await Promise.all([import("./volume.js?v=3a4fc319bf"), fetch(adresse("v3")).then((r) => r.text())]);
     return creerVolume({ svgV3, calme: () => reduit.matches });
   })();
   return volume;
@@ -93,8 +93,8 @@ const ETAPES = [
   dessin("v1", "v1", "Version 1 : le premier salut", 7000),
   dessin("v2", "v2", "Version 2 : quatre vues, glissez pour le tourner", 7000),
   dessin("v3", "v3", "Version 3 : en volume, glissez pour le tourner", 9000, "v3-module"),
-  modele("3d", "LMG-A", "LMG-A, en vraie 3D : articulé, glissez pour le tourner", 13000, "personnage"),
-  modele("robot", "LMG-R", "LMG-R, le vrai robot, à moteurs : encore à l’étude", 13000, "vrai"),
+  modele("3d", "LMG-A01", "LMG-A01, en vraie 3D : articulé, glissez pour le tourner", 13000, "personnage"),
+  modele("robot", "LMG-R01", "LMG-R01, le vrai robot, à moteurs : encore à l’étude", 13000, "vrai"),
 ];
 
 let index = -1, scene = null, occupe = false, voulu = null, joue = !reduit.matches, ecoule = 0, touche = 0, visible = true;

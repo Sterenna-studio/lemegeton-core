@@ -14,14 +14,16 @@ arbitrées, pas résolues d'office.
   tête. Voir [VISAGE.md](VISAGE.md) et [emotions.json](emotions.json).
 - **Univers** : l'univers Gwen Ha Star / Chronicles de la plateforme Nitro.
 
-## Les deux modèles 3D
+## Les corps de Lemegéton
 
-Noms choisis le 2026-12-24. **Lemegéton reste le personnage** ; ces références désignent ses corps en 3D.
+Références choisies le 2026-12-24 : **LMG-**, une lettre pour la famille, deux chiffres pour la version.
+**Lemegéton reste le personnage** ; ces références désignent ses corps. Chacun porte la sienne dans le dos.
 
 | Nom | Ce que c'est | Ce qu'il fait | Où |
 | --- | --- | --- | --- |
-| **LMG-A** (A pour animé) | Le personnage articulé, 29 os, fait pour l'écran | Il marche, court, saute et fait tous ses gestes | `gallery/modeles/lemegeton-rig.glb`, sources dans `tools/lemegeton-3d/cao/` |
-| **LMG-R** (R pour réel) | Le robot à moteurs, conçu mais pas construit | Il roule et bouge dans les limites de ses servomoteurs | `gallery/modeles/lemegeton-reel.glb`, sources dans `robot-reel/` |
+| **LMG-A01** (A pour animé) | Le personnage articulé, 29 os, fait pour l'écran | Il marche, court, saute et fait tous ses gestes | `gallery/modeles/lemegeton-rig.glb`, sources dans `tools/lemegeton-3d/cao/` |
+| **LMG-C03** (C pour carton, ou *cardboard*) | Le dessin SVG en volume le plus avancé, jambes, roulettes, patins et rétroréacteurs | Il vit dans la pièce v2, le studio et l’atelier des animations | `gallery/robots/v3bis.js` |
+| **LMG-R01** (R pour réel) | Le robot à moteurs, conçu mais pas construit | Il roule et bouge dans les limites de ses servomoteurs | `gallery/modeles/lemegeton-reel.glb`, sources dans `robot-reel/` |
 
 Les noms de fichiers et les adresses ne changent pas. Les dessins gardent leurs numéros, de v0 à v5.
 

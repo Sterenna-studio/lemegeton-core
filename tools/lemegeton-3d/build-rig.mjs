@@ -60,6 +60,16 @@ const pose = (o, z, x) => {
 const CLAVIER = pose([0, -36, 150], [0, -.9312, .3644], [1, 0, 0]);
 const VITRE = pose([-12, -60, 88], [0, -1, 0], [1, 0, 0]);
 
+// Touches adressables une à une (salle 3D) : rang dans son genre et centre du dessus, dans le repère
+// du clavier (CAO, mm). Même ordre que catalogues/claviers.js : 27 lettres, puis 5 de fonction.
+const TOUCHES = { keys_grey: [], key_green: [], keys_yellow: [], keys_orange: [] };
+for (let r = 0, l = 0, f = 0; r < 4; r += 1) for (let c = 0; c < 8; c += 1) {
+  const fonction = c === 7 || (r === 0 && c === 6);
+  const dans = !fonction ? "keys_grey" : c === 6 ? "key_green" : r < 2 ? "keys_yellow" : "keys_orange";
+  TOUCHES[dans].push({ genre: fonction ? "fonction" : "lettres", rang: fonction ? f++ : l++, centre: [(c - 3.5) * 16.5, 23.5 - r * 15.5, 6] });
+}
+const surTouche = ({ centre: [x, y] }) => (p) => Math.abs(p[0] - x) < 7 && Math.abs(p[1] - y) < 6.5;
+
 // --- pièces : STL → os, matière ; les mêmes maillages servent à gauche et à droite ---
 const pieces = [
   ["torso", "torse", "bois"], ["torso_trim", "torse", "sombre"], ["name_text", "torse", "clair"], ["chin_lamps", "torse", "orange"],
@@ -104,7 +114,7 @@ const point = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unite = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
 
 /** Maillage allégé d'une pièce : { p, n, uv, index } par matière. */
-function mailler(nom, matiere, repere = (p) => p) {
+function mailler(nom, matiere, repere = (p) => p, garder = null) {
   const { positions, index } = lire(nom);
   const cible = Math.max(36, Math.floor(index.length / 3 * .04)) * 3;
   const [reste] = MeshoptSimplifier.simplify(index, positions, 3, cible, ERREUR, ["ErrorAbsolute"]);
@@ -122,6 +132,7 @@ function mailler(nom, matiere, repere = (p) => p) {
   const lots = {};
   for (const t of tris) {
     const milieu = t.ids.map(natif).reduce((a, b) => a.map((x, i) => x + b[i] / 3), [0, 0, 0]);
+    if (garder && !garder(milieu)) continue;
     const m = CREUX[nom]?.(milieu) ?? matiere;
     const lot = lots[m] ??= { p: [], n: [], uv: [], index: [], vus: new Map() };
     // Bois : fil le long de la plus grande dimension de la face ; vitre : l'image entière.
@@ -171,8 +182,8 @@ const materials = nomsMatieres.map((nom) => {
 });
 const meshes = [], nodes = [];
 let triangles = 0;
-function ajouterMaillage(nom, matiere, repere) {
-  const primitives = Object.entries(mailler(nom, matiere, repere)).map(([m, lot]) => {
+function ajouterMaillage(nom, matiere, repere, garder) {
+  const primitives = Object.entries(mailler(nom, matiere, repere, garder)).map(([m, lot]) => {
     triangles += lot.index.length / 3;
     const court = lot.p.length / 3 < 65535;
     return {
@@ -198,8 +209,17 @@ for (const o of os) {
   noeud[o.nom] = nodes.push(n) - 1;
   nodes[o.parent ? noeud[o.parent] : 0].children.push(noeud[o.nom]);
 }
-const accrocher = (mesh, nom, dans) => { nodes[noeud[dans]].children.push(nodes.push({ name: nom, mesh }) - 1); };
-for (const [nom, dans, matiere, repere] of pieces) accrocher(ajouterMaillage(nom, matiere, repere), nom, dans);
+const accrocher = (mesh, nom, dans, extras) => { nodes[noeud[dans]].children.push(nodes.push({ name: nom, mesh, ...(extras ? { extras } : {}) }) - 1); };
+for (const [nom, dans, matiere, repere] of pieces) {
+  const touches = TOUCHES[nom];
+  // Le reste (rangée du bas, barre d'espace, voyant) demeure d'un seul tenant.
+  const reste = touches && ((p) => !touches.some((t) => surTouche(t)(p)));
+  if (nom !== "keys_yellow" && nom !== "keys_orange") accrocher(ajouterMaillage(nom, matiere, repere, reste), nom, dans);
+  for (const t of touches ?? []) {
+    const [x, y, z] = repere(t.centre);
+    accrocher(ajouterMaillage(nom, matiere, repere, surTouche(t)), `touche_${t.genre}_${t.rang}`, dans, { touche: t.genre, rang: t.rang, centre: [x, z, -y].map((v) => +v.toFixed(3)), glisse_touche: [0, -.3644, -.9312] });
+  }
+}
 for (const [nom, dans, matiere] of paires) {
   const mesh = ajouterMaillage(nom, matiere);
   for (const s of ["g", "d"]) accrocher(mesh, nom.replace(/_l$/, `_${s}`), `${dans}_${s}`);

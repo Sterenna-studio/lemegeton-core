@@ -41,7 +41,7 @@
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=71c82587d2";
+import * as robot from "../robots/v3bis.js?v=40fe2403fc";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
 import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=30b4e13895";
