@@ -146,6 +146,12 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const h = await readFile(join(gallery, "..", "robot-reel", "commun", "lmg_visages.h"), "utf8");
   for (const [id, v] of Object.entries(planche)) assert.ok(h.includes(`{${v.g.map((n) => "0x" + n.toString(16).padStart(5, "0")).join(", ")}}, // ${id}`), `visage ${id} : page et programme différents`);
 }
+// Liste blanche de .gitignore : un fichier de la galerie qu'elle écarte manquerait en ligne sans prévenir.
+{
+  const { execFileSync } = await import("node:child_process");
+  const ecartes = execFileSync("git", ["ls-files", "-o", "-i", "--exclude-standard", "--", "gallery"], { cwd: root, encoding: "utf8" }).trim();
+  assert.equal(ecartes, "", `fichiers de gallery/ ignorés par Git, à ajouter à .gitignore :\n${ecartes}`);
+}
 // Fabrication : 54 étapes, chaque pièce du guide présente dans le modèle et nommée en français.
 {
   const dossier = join(gallery, "reel", "fabrication"), page = await readFile(join(dossier, "index.html"), "utf8");

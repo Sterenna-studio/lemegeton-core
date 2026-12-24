@@ -78,6 +78,11 @@
 !/gallery/reel/
 !/gallery/reel/*.css
 !/gallery/reel/*.js
+!/gallery/reel/fabrication/
+!/gallery/reel/fabrication/*.html
+!/gallery/reel/fabrication/*.css
+!/gallery/reel/fabrication/*.js
+!/gallery/reel/fabrication/*.glb
 !/gallery/modeles/vendor/*.js
 !/gallery/modeles/vendor/*.txt
 !/tools/build-lemegeton-svg-v2.mjs
