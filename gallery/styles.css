@@ -258,6 +258,36 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 }
 @media (prefers-reduced-motion: reduce) { .vignette { transition: none; } .vignette:hover { transform: none; } }
 .topbar nav a[aria-current="page"] { color: var(--acid); }
+/* Petit écran : le menu défile dans sa bande, pas la page entière. */
+@media (max-width: 850px) { .topbar .wordmark { flex: none; max-width: 150px; margin-right: 18px; } .topbar nav { min-width: 0; overflow-x: auto; scrollbar-width: none; } .topbar nav a { flex: none; white-space: nowrap; } }
+/* Accueil : la boucle des versions (accueil/boucle.js) et la présentation du projet. */
+[data-accueil].hero-art { margin-bottom: 84px; }
+[data-accueil] .hero-robot svg { overflow: visible; }
+.hero-toile { position: absolute; left: -30%; top: -30%; width: 160%; height: 160%; pointer-events: none; }
+[data-accueil].hero-art figcaption { right: 0; bottom: -84px; left: 0; display: grid; justify-items: center; gap: 12px; }
+.hero-legende { margin: 0; font-size: 12px; text-align: center; }
+.hero-legende .caption-index { margin-right: 6px; }
+.hero-etapes, .hero-etapes [role="group"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.hero-etapes [hidden] { display: none; }
+.hero-art .hero-etapes .robot-chip { min-height: 32px; padding: 0 12px; font-size: 11px; }
+.hero-art .hero-lecture { min-width: 68px; margin-left: 6px; border-style: dashed; }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  /* L'illustration arrive en pièces : pas d'éclair d'image entière avant (elle revient si le script manque). */
+  .hero-art img[data-v0] { animation: v0-secours 0s 5s both; }
+  @keyframes v0-secours { from { opacity: 0; } to { opacity: 1; } }
+}
+.projet { padding: 88px clamp(24px, 8vw, 128px); border-top: 1px solid var(--line); background: radial-gradient(ellipse at 80% 10%, rgba(121,232,219,.09), transparent 55%); }
+.projet-tete { max-width: 1360px; margin: 0 auto 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 6vw; }
+.projet-tete .eyebrow { grid-column: 1 / -1; color: var(--cyan); }
+.projet-texte p { max-width: 520px; margin-bottom: 18px; color: #b7b9b1; font-size: 15px; line-height: 1.8; }
+.projet-texte .button { min-height: 52px; margin-top: 12px; padding: 0 24px; font-size: 14px; }
+.projet-pistes { max-width: 1360px; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); list-style: none; }
+.projet-pistes a { display: grid; align-content: start; gap: 8px; height: 100%; padding: 24px 24px 24px 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.projet-pistes b { color: var(--ink); font-family: var(--serif); font-size: 24px; font-weight: 500; transition: color .2s; }
+.projet-pistes a:hover b { color: var(--acid); }
+.projet-piste { color: var(--cyan); font-size: 11px; }
+@media (max-width: 850px) { .projet { padding-block: 64px; } .projet-tete { grid-template-columns: 1fr; gap: 22px; } }
+@media (max-width: 600px) { .projet-pistes { grid-template-columns: 1fr; } .projet-pistes li + li { border-top: 1px solid var(--line); } .projet-pistes a { padding: 18px 0; } .hero-art .hero-etapes .robot-chip { min-height: 40px; } [data-accueil].hero-art { margin-bottom: 140px; } [data-accueil].hero-art figcaption { bottom: auto; top: calc(100% + 14px); } }
 .hero-views { position: absolute; z-index: 2; left: 0; bottom: -34px; display: flex; flex-wrap: wrap; gap: 6px; }
 .hero-views .robot-chip { min-height: 24px; padding: 0 9px; font-size: 9px; }
 .espace { max-width: 1280px; margin: auto; padding: 0 clamp(16px, 5vw, 64px) 100px; }
