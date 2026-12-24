@@ -54,7 +54,7 @@ export function departSalle(etat, memo) {
     ballon: place(m.ballon), robot: place(m.robot), pieds: id(m.pieds), humeur: id(m.humeur),
     antenne: id(a.mode) && /^#[0-9a-f]{6}$/i.test(a.couleur) && nombre(a.force) !== null ? { mode: a.mode, couleur: a.couleur, force: Math.max(0, Math.min(100, a.force)) } : null,
     vie: m.vie ? { libre: bool(objet(m.vie).libre) ?? true, besoins: objet(objet(m.vie).besoins) } : null,
-    panneau: m.panneau ? { ouvert: objet(m.panneau).ouvert === true, avance: objet(m.panneau).avance === true } : null,
+    panneau: m.panneau ? { ouvert: objet(m.panneau).ouvert === true, vue: ["simple", "missions", "avance"].includes(objet(m.panneau).vue) ? m.panneau.vue : objet(m.panneau).avance === true ? "avance" : "simple" } : null,
   };
 }
 

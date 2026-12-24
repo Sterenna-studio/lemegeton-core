@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { BALLON, PRISES } from "../catalogues/prises.js?v=95849f7a87";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, PORTE, R, SOCLE } from "./plan.js?v=b493b8a484";
+import { PANIER, passerPanier, vitesseTir } from "./panier.js?v=7289b5994f";
 import { trajet, longueur } from "../espace/trajet.js?v=6b85610f58";
 
 const RAD = Math.PI / 180, PAUME = 10.6; // du milieu de la main à la surface de la paume (mm)
@@ -155,6 +156,12 @@ export function manipulations(c) {
     c.annoncer("Il vise… et il lance !");
     return true;
   }
+  /** Tirer au panier ; ecart : trop court (-) ou trop long (+), voir panier.js. */
+  function tirer(ecart) {
+    if (!lancer(PANIER.x, PANIER.z)) return false;
+    tache.panier = { ecart };
+    return true;
+  }
   /** Changer de tête : il va à la garde-robe, ôte la sienne, la range et met l'autre. */
   function changerTete(e) {
     if (occupe()) { c.annoncer("Une chose à la fois : il a la tête ailleurs."); return; }
@@ -233,7 +240,7 @@ export function manipulations(c) {
         installer(o, { x, z, r: L.cap * RAD + T.final }, T.h);
         c.salle().solides.push(o.solide); c.refaire(); tenu = null;
       }
-      if (t >= 1.75) finir(`${o.label} : posé.`);
+      if (t >= 1.75) { finir(`${o.label} : posé.`); c.fait?.("poser"); }
     },
     lampe(T, t, p) {
       // Le bouton est sur le pied, à hauteur de sa main ; il le tourne entre le pouce et l'index.
@@ -261,10 +268,13 @@ export function manipulations(c) {
       if (t > .64 && balle.tenue) {
         // Une cloche qui retombe là où on a cliqué.
         balle.tenue = false; balle.saisie = null;
+        balle.tir = Boolean(T.panier); c.fait?.("lancer");
+        if (T.panier) balle.v.copy(vitesseTir(balle.p, T.panier.ecart)); else {
         const d = Math.hypot(T.x - balle.p.x, T.z - balle.p.z), duree = borne(.45 + d / 900, .5, 1.1);
         balle.v.set((T.x - balle.p.x) / duree, (BALLON.rayon - balle.p.y) / duree + 700 * duree, (T.z - balle.p.z) / duree);
+        }
       }
-      if (t > 1.2) finir("Bien visé ! Il peut aller le rechercher.");
+      if (t > 1.2) finir(T.panier ? "" : "Bien visé ! Il peut aller le rechercher.");
     },
     tete(T, t, p) {
       const cases = c.salle().cases, meuble = (id) => cases.find((x) => x.id === id).tete.position;
@@ -291,7 +301,7 @@ export function manipulations(c) {
       // Il se tourne un peu vers la case.
       L.cap = -90 + (cel.z > 120 ? 14 : -14) * entre(k, .2, .9); if (L.arrive) L.arrive.cap = L.cap;
       p.visage = t < 1.4 ? "surprise" : t < 5.35 ? "sleepy" : t < 5.75 ? "blink" : "excitement";
-      if (t > 6.7) { finir(`${T.e.label} : la tête lui va bien.`); c.aller(-140, 130); }
+      if (t > 6.7) { finir(`${T.e.label} : la tête lui va bien.`); c.fait?.("tete"); c.aller(-140, 130); }
     },
   };
 
@@ -315,10 +325,13 @@ export function manipulations(c) {
         m4.decompose(os.position, os.quaternion, os.scale); os.userData.partie = true;
       } else if (os.userData.partie) { os.position.set(0, 0, 0); os.scale.setScalar(1); os.userData.partie = false; }
     }
-    ballon(dt, a);
+    // En vol, le ballon avance par petits pas : le cercle du panier est fin.
+    const n = !balle.tenue && balle.v.lengthSq() > 9e4 ? 4 : 1;
+    for (let i = 0; i < n; i += 1) ballon(dt / n, a);
   }
   /** Hauteur d'un meuble au sol : mesurée pour les objets de l'inventaire, le plafond pour les autres. */
   function hauteurDe(q) {
+    if (q === MEUBLES[3]) return 318; // la garde-robe
     const o = c.salle().objets.find((x) => x.solide === q);
     return o ? (o.hauteur ??= new THREE.Box3().setFromObject(o.groupe).max.y - o.groupe.position.y) : 260;
   }
@@ -330,7 +343,7 @@ export function manipulations(c) {
       p.copy(s ? mel(s.de, but, s.k) : but);
     } else {
       const h = Math.min(dt, .033);
-      if (L.flotte > 1.6 && L.flotte < 12) { v.y += (90 + 20 * Math.sin(L.flotte) - p.y) * h * 1.5; v.multiplyScalar(1 - h * .8); } else v.y -= 1400 * h;
+      if (L.flotte > 1.6 && L.flotte < 12) { v.y += (90 + 20 * Math.sin(L.flotte) - p.y) * h * 1.5; v.multiplyScalar(1 - h * .8); } else { v.y -= 1400 * h; p.y += 700 * h * h; }
       // Il shoote dedans en passant.
       const dx = p.x - L.x, dz = p.z - L.z, d = Math.hypot(dx, dz);
       if (d < 40 + r && p.y < 120 && L.y < 60 && !tache) {
@@ -340,6 +353,8 @@ export function manipulations(c) {
       }
       const avant = p.clone();
       p.addScaledVector(v, h);
+      if (passerPanier(avant, p, v, r)) c.panier?.(balle.tir);
+      if (p.y < r + 1) balle.tir = false;
       if (p.y < r) { p.y = r; v.y = v.y < -90 ? -v.y * .62 : 0; const f = Math.exp(-h * 1.1); v.x *= f; v.z *= f; }
       // Murs, porte et meubles : il rebondit du côté où il est entré.
       const surPont = p.x > R, z0 = surPont ? (p.x < PONT.x0 ? PORTE.z0 : PONT.z0) : -R, z1 = surPont ? (p.x < PONT.x0 ? PORTE.z1 : PONT.z1) : R;
@@ -349,7 +364,7 @@ export function manipulations(c) {
       for (const q of [...MEUBLES, ...MEUBLES_PONT, ...c.salle().solides]) {
         const haut = hauteurDe(q);
         if (p.x < q[0] - r || p.x > q[1] + r || p.z < q[2] - r || p.z > q[3] + r || p.y > haut + r) continue;
-        if (avant.y > haut + r * .5) { p.y = haut + r; v.y = v.y < -90 ? -v.y * .62 : 0; v.x *= .96; v.z *= .96; continue; } // il rebondit dessus
+        if (avant.y > haut + r * .5) { p.y = haut + r; v.y = v.y < -90 ? -v.y * .62 : 0; v.x *= .96; v.z *= .96; if (haut > 150) v.x += (p.x < 0 ? 1 : -1) * 260 * h; continue; } // il rebondit dessus
         const e = [[p.x - q[0] + r, "x", -1], [q[1] + r - p.x, "x", 1], [p.z - q[2] + r, "z", -1], [q[3] + r - p.z, "z", 1]].sort((s, t) => s[0] - t[0])[0];
         p[e[1]] += e[2] * e[0]; v[e[1]] = e[2] * Math.abs(v[e[1]]) * .6;
       }
@@ -361,7 +376,7 @@ export function manipulations(c) {
   }
 
   return {
-    replacer, prendre, poserEn, poserIci, lampe, ramasser, lancer, changerTete, geste, image, apres, occupe, libre, abord, balle,
+    replacer, prendre, poserEn, poserIci, lampe, ramasser, lancer, tirer, changerTete, geste, image, apres, occupe, libre, abord, balle,
     tenu: () => tenu?.o ?? null, tache: () => tache, sansTete: () => sansTete,
     /** Un geste ou une marche commence : les mains repartent d'où elles sont. */
     relacher() { if (!tache) depuis = null; },

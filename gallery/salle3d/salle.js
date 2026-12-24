@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { SOLS, MURS, TAPIS } from "../catalogues/decors.js?v=8ebd8ed847";
 import { mur as dessinMur, sol as dessinSol, tapis as dessinTapis } from "../espace/decors.js?v=6c1feeb620";
 import { OBJETS, CASE } from "../catalogues/objets.js?v=b9e9aab0da";
-import { origine } from "./memoire.js?v=42eee63ac0";
+import { origine } from "./memoire.js?v=8773e16f63";
 import { couleur, emprise, pieces } from "../espace/objets.js?v=1997f7978b";
 import { box, frame } from "../moteur/geometrie.js?v=d755555dd4";
 import { BUREAU, MINITEL, PLATEAU, EPAIS, MUR, PORTE, R, SOCLE } from "./plan.js?v=b493b8a484";
@@ -189,7 +189,15 @@ export function minitel(ecran) {
   g.add(touches);
   return g;
 }
-const VOLUMES = { etagere, lampadaire, pouf, tabouret, "plante-haute": () => { const g = plante(96, 13, 23); g.scale.setScalar(.82); return g; } };
+function trophee() {
+  const g = new THREE.Group(), or = new THREE.MeshStandardMaterial({ color: "#f2b632", metalness: .85, roughness: .28, side: THREE.DoubleSide });
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), matiereSvg("#f2b632", `<rect width="60" height="28" fill="#f2b632"/><text x="30" y="19" font-family="Verdana, sans-serif" font-size="13" font-weight="700" fill="#3b2a08" text-anchor="middle">LMG-A</text>`, 60, 28, { echelle: 3 }));
+  plaque.position.set(0, 30, 20.4);
+  g.add(pave(-20, 20, 0, 56, -20, 20, uni("#26221f", { roughness: .4 }), 3), tour([[0, 56], [14, 56], [13, 60], [4, 64], [3, 74], [8, 80], [17, 92], [20, 112], [18, 112], [14, 94], [0, 84]], or, 40), plaque);
+  for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(9, 1.8, 10, 24), or); a.position.set(s * 21, 98, 0); a.castShadow = true; g.add(a); }
+  return g;
+}
+const VOLUMES = { trophee, etagere, lampadaire, pouf, tabouret, "plante-haute": () => { const g = plante(96, 13, 23); g.scale.setScalar(.82); return g; } };
 
 /** Pièces du moteur pseudo-3D (pavés à motifs) → maillages : le catalogue sert tel quel. */
 function convertir(parts) {
