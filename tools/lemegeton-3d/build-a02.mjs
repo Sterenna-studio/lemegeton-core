@@ -211,6 +211,10 @@ const { MAINS } = await import(pathToFileURL(join(racine, "gallery", "catalogues
   animations.push({ name: "mains", samplers, channels });
 }
 
+// Comme dans LMG-A01, un maillage est toujours au bout d'une branche : l'accueil peut alors écarter
+// chaque pièce sans entraîner les suivantes.
+for (const n of [...nodes]) if (n.mesh != null && n.children?.length) { n.children.push(nodes.push({ name: `${n.name}_piece`, mesh: n.mesh }) - 1); delete n.mesh; }
+
 // --- on recopie ce qui reste de LMG-A01, puis on écrit ---
 const vivants = new Set(); // nœuds encore dans l'arbre
 (function suivre(i) { vivants.add(i); for (const c of nodes[i].children ?? []) suivre(c); })(doc.scenes[0].nodes[0]);
