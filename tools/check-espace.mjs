@@ -274,6 +274,16 @@ cas("salle 3D : chaque endroit s'atteint de partout, sans traverser meubles ni v
     }
   }
 });
+const BUTEES = await charger("salle3d/butees.js");
+cas("salle 3D : le vrai robot reste dans ses butées, quel que soit le geste du catalogue", () => {
+  for (const pitch of [-90, -45, 0, 30, 68, 80, 140, 180]) for (const coude of [-20, 0, 40, 96, 140]) for (const roll of [-30, 0, 9, 126]) for (const l of [-90, 0, 90]) {
+    const { lacet, tangage, bras: [b] } = BUTEES.membres({ lacet: l, tangage: l, bras: [{ pitch, roll, coude }, {}] });
+    assert.ok(Math.abs(lacet) <= 45 && tangage >= -9 && tangage <= 14);
+    assert.ok(b.leve >= -45 && b.leve <= 80 && b.ecart >= 0 && b.ecart <= 110 && b.coude >= 0 && b.coude <= 100 && b.leve + b.coude <= 110, `bras hors butées : ${JSON.stringify(b)}`);
+  }
+  const page = readFileSync(join(gallery, "salle3d", "modeles3d.js"), "utf8");
+  for (const [, f] of page.matchAll(/fichier: "([^"]+)"/g)) assert.equal(readFileSync(join(gallery, "modeles", f)).toString("ascii", 0, 4), "glTF");
+});
 cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
   const glb = readFileSync(join(gallery, "modeles", "lemegeton-rig.glb"));
   assert.equal(glb.toString("ascii", 0, 4), "glTF");

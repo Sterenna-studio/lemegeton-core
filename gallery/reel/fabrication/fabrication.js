@@ -3,7 +3,7 @@
 // tools/lemegeton-3d/build-fabrication.mjs) ; textes dans etapes.js.
 //
 // Repère : x à droite de l'image (sa gauche), y en haut, z vers l'avant ; millimètres.
-// Lien direct : #etape-12, #pieces, #essais.
+// Lien direct : #etape-12, #pieces, #essais, #bureau.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -26,6 +26,11 @@ rendu.domElement.style.touchAction = "pan-y";
 scene.add(new THREE.HemisphereLight(0xffffff, 0x6a6d64, 2.6));
 const soleil = new THREE.DirectionalLight(0xfff3e2, 2.4), contre = new THREE.DirectionalLight(0xbfe8ff, .9);
 soleil.position.set(500, 900, 800); contre.position.set(-600, 300, -700); scene.add(soleil, contre);
+
+// Ombres : seulement sur le bureau, où quelque chose les reçoit.
+rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
+Object.assign(soleil.shadow.camera, { left: -560, right: 560, top: 560, bottom: -560, near: 200, far: 2600 });
+soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = 1.2;
 
 let sale = true, vol = null; // vol : trajet de la caméra
 orbite.addEventListener("change", () => { sale = true; }); orbite.addEventListener("start", () => { vol = null; });
@@ -181,6 +186,21 @@ function poserRangement(u) {
   sale = true;
 }
 
+// --- le bureau : même décor que l'essai « Try gestures » de la CAO (tasse et livre aux mêmes places) ---
+const bureau = new THREE.Group(); bureau.visible = false; scene.add(bureau);
+function preparerBureau() {
+  const mat = (color, roughness = .8) => new THREE.MeshStandardMaterial({ color, roughness });
+  const pose = (geo, m, x, y, z, dans = bureau) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; dans.add(o); return o; };
+  pose(new THREE.BoxGeometry(1100, 26, 620), mat(0xa97b4f, .7), 0, -13, 0);
+  const tasse = new THREE.Group(), terre = mat(0xe9e3d3, .35); tasse.position.set(-235, 0, -40); tasse.rotation.y = 200 * RAD; bureau.add(tasse);
+  pose(new THREE.LatheGeometry([[0, 0], [36, 0], [40, 5], [41, 92], [39.5, 94], [38, 92], [37, 8], [0, 6]].map((p) => new THREE.Vector2(...p)), 48), terre, 0, 0, 0, tasse);
+  pose(new THREE.CylinderGeometry(37.4, 37.4, 1, 40), mat(0x3a2115, .25), 0, 76, 0, tasse);
+  pose(new THREE.TorusGeometry(24, 5, 12, 28, Math.PI), terre, 39, 48, 0, tasse).rotation.z = -Math.PI / 2;
+  const livre = new THREE.Group(), toile = mat(0x2f5d62); livre.position.set(260, 0, -70); livre.rotation.y = -14 * RAD; bureau.add(livre);
+  for (const y of [1.5, 26.5]) pose(new THREE.BoxGeometry(150, 3, 215), toile, 0, y, 0, livre);
+  pose(new THREE.BoxGeometry(3, 28, 215), toile, -75, 14, 0, livre); pose(new THREE.BoxGeometry(145, 22, 207), mat(0xf1ead8), -1, 14, 0, livre);
+}
+
 // --- essai des articulations : limites et vitesses du programme (robot-reel/) ---
 const AXES = { tete: ["cou", [0, 1, 0], 1, 0, 40, -45, 45, "Tourner la tête"], hoche: ["tete", [1, 0, 0], -1, 0, 25, -9, 14, "Hocher la tête"] };
 for (const [s, k, cote] of [["l", 1, "gauche"], ["r", -1, "droit"]]) Object.assign(AXES, {
@@ -188,20 +208,30 @@ for (const [s, k, cote] of [["l", 1, "gauche"], ["r", -1, "droit"]]) Object.assi
   [`coude_${s}`]: [`avant_${s}`, [Math.cos(Math.PI / 30), k * Math.sin(Math.PI / 30), 0], -1, 0, 90, 0, 100, `Plier le coude ${cote}`],
 });
 const angle = {}, but = {}; for (const [a, d] of Object.entries(AXES)) angle[a] = but[a] = d[3];
-let suite = [], repos = 0, roule = 0, route = 0;
+let suite = [], repos = 0, roule = 0, route = 0, lueur = 0, verte = null; // verte : la touche qui s'allume quand il a avancé
 const GESTES = {
   salut: [{ ecart_l: 100 }, { coude_l: 75 }, { coude_l: 30 }, { coude_l: 75 }, { coude_l: 30 }, { coude_l: 75 }, { coude_l: 0, ecart_l: 6 }],
   regarde: [{ tete: 35, pause: .6 }, { hoche: 8, pause: .5 }, { tete: -35, pause: .6 }, { hoche: 0 }, { tete: 0 }],
   danse: [{ ecart_l: 60, ecart_r: 60 }, { coude_l: 80, coude_r: 10 }, { coude_l: 10, coude_r: 80 }, { coude_l: 80, coude_r: 10 }, { hoche: 10 }, { hoche: 0 }, { coude_l: 0, coude_r: 0 }, { ecart_l: 6, ecart_r: 6 }],
   roule: [{ route: 60 }, { route: 0 }],
+  // Sur le bureau : un gros servo à la fois, comme dans la simulation.
+  bureau_salut: [{ ecart_l: 100 }, { epaule_l: 50 }, { coude_l: 60 }, { coude_l: 20 }, { coude_l: 60 }, { coude_l: 20 }, { coude_l: 60 }, { coude_l: 0 }, { epaule_l: 0 }, { ecart_l: 6 }],
+  bureau_hoche: [{ hoche: -8 }, { hoche: 8 }, { hoche: -8 }, { hoche: 0 }],
+  bureau_avance: [{ route: 60 }], bureau_recule: [{ route: 0 }],
 };
+function allumer(v) { lueur = v; if (verte) verte.emissiveIntensity = v * 1.4; }
+/** Avancer et Reculer : un seul des deux sert à la fois. */
+function boutonsRoute() {
+  const [a, r] = ["avance", "recule"].map((g) => $(`[data-fab-geste="bureau_${g}"]`)), loin = route > 0, tenu = [a, r].includes(document.activeElement);
+  a.disabled = loin; r.disabled = !loin; if (tenu) (loin ? r : a).focus();
+}
 /** Épaule et coude ensemble restent sous 110° : au-delà, la main touche la tête. Celui qu'on règle l'emporte. */
 function demander(a, v) {
   but[a] = borne(v, AXES[a][5], AXES[a][6]); const m = a.match(/^(epaule|coude)_([lr])$/);
   if (m) { const autre = `${m[1] === "epaule" ? "coude" : "epaule"}_${m[2]}`; if (but[a] + but[autre] > 110) but[autre] = 110 - but[a]; }
 }
 function pasEssai(dt) {
-  if (!suite.length && repos <= 0 && route === roule && Object.keys(AXES).every((a) => angle[a] === but[a])) { sons.ronfler(0); return; }
+  if (!suite.length && repos <= 0 && route === roule && lueur === Number(onglet === "bureau" && route > 0) && Object.keys(AXES).every((a) => angle[a] === but[a])) { sons.ronfler(0); return; }
   let vite = 0, note = 330, fini = true;
   for (const [a, d] of Object.entries(AXES)) {
     const reste = but[a] - angle[a]; if (!reste) continue;
@@ -209,23 +239,25 @@ function pasEssai(dt) {
     vite = Math.max(vite, pas / dt / d[4]); if (d[4] < 50) note = 210;
     os[d[0]].quaternion.setFromAxisAngle(V(d[1]), d[2] * (angle[a] - d[3]) * RAD);
   }
+  const eclat = Number(onglet === "bureau" && route > 0); if (lueur !== eclat) allumer(eclat > lueur ? Math.min(1, lueur + dt / .3) : Math.max(0, lueur - dt / .3));
   if (route !== roule) { const r = route - roule, pas = Math.min(Math.abs(r), (r > 0 ? 80 : 50) * dt); roule += Math.sign(r) * pas; fini = false; vite = Math.max(vite, .7); note = 120; robot.position.z = roule; for (const n of ["wheel_l", "wheel_r"]) P[n].g.rotation.x = roule / 16; }
   sons.ronfler(vite, note);
-  if (fini) { if (repos > 0) repos -= dt; else if (suite.length) { const { pause = 0, ...pas } = suite.shift(); for (const [a, v] of Object.entries(pas)) a === "route" ? route = v : demander(a, v); repos = .2 + pause; } }
+  if (fini) { if (repos > 0) repos -= dt; else if (suite.length) { const { pause = 0, ...pas } = suite.shift(); for (const [a, v] of Object.entries(pas)) a === "route" ? route = v : demander(a, v); boutonsRoute(); repos = .2 + pause; } }
   for (const i of $$("[data-fab-axe]")) { const a = i.dataset.fabAxe; if (document.activeElement !== i || suite.length) i.value = but[a]; i.nextElementSibling.textContent = `${Math.round(angle[a])}°`; }
   sale = true;
 }
-function calmerEssai() { suite = []; repos = 0; route = roule = 0; robot.position.z = 0; for (const [a, d] of Object.entries(AXES)) { angle[a] = but[a] = d[3]; os[d[0]].quaternion.identity(); } sons.ronfler(0); }
+function calmerEssai() { suite = []; repos = 0; route = roule = 0; robot.position.z = 0; allumer(0); boutonsRoute(); for (const [a, d] of Object.entries(AXES)) { angle[a] = but[a] = d[3]; os[d[0]].quaternion.identity(); } sons.ronfler(0); }
 
 // --- onglets ---
 function montrer(nom, { vite = false } = {}) {
   onglet = nom; calmerEssai(); retirerFils(); rangement = null; if (nom !== "montage") lecture(false);
   for (const b of $$("[data-fab-onglet]")) { const oui = b.dataset.fabOnglet === nom; b.setAttribute("aria-selected", oui); b.tabIndex = oui ? 0 : -1; $(`#fab-${b.dataset.fabOnglet}`).hidden = !oui; }
-  plateaux.visible = nom === "pieces"; $("[data-fab-plaques]").hidden = nom !== "pieces";
+  bureau.visible = soleil.castShadow = nom === "bureau"; plateaux.visible = nom === "pieces"; $("[data-fab-plaques]").hidden = nom !== "pieces";
   for (const n of noms) { voile(n, false); Object.assign(P[n].g, { visible: true }); P[n].g.position.copy(P[n].base); P[n].g.quaternion.identity(); }
   if (nom === "montage") ouvrirEtape(etape, { vite });
   if (nom === "pieces") { rangement = calme.matches ? 1 : 0; poserRangement(rangement); toutVoir(vite); history.replaceState(null, "", "#pieces"); }
   if (nom === "essais") { viser(boiteDe(noms).expandByScalar(25), new THREE.Vector3(.4, .16, .9), vite); history.replaceState(null, "", "#essais"); }
+  if (nom === "bureau") { viser(new THREE.Box3(V([-250, 0, -60]), V([250, 400, 90])), new THREE.Vector3(.4, .24, .9), vite, .92); history.replaceState(null, "", "#bureau"); }
   sale = true;
 }
 function lecture(oui) { enchaine = oui; const b = $("[data-fab-lecture]"); b.setAttribute("aria-pressed", oui); b.textContent = oui ? "Pause" : "Tout enchaîner"; }
@@ -242,7 +274,7 @@ function image(ms) {
       plan.mouvements.forEach((m, i) => { if (m.vis && !faits.has(`v${i}`) && horloge > m.t0 + .4) { faits.add(`v${i}`); sons.visser(); } if (!m.vis && !faits.has(i) && horloge > m.t0 + m.d * .93) { faits.add(i); sons.poser(m.taille); } });
       for (const f of fils.children) if (!faits.has(f.userData.t0) && horloge > f.userData.t0 + .85) { faits.add(f.userData.t0); sons.brancher(); }
     } else if (enchaine) { attente += dt; if (attente > (calme.matches ? 3.5 : 1.6)) { if (etape < ETAPES.length - 1) ouvrirEtape(etape + 1); else lecture(false); } }
-  } else if (onglet === "pieces" && rangement !== null && rangement < 1) { rangement = Math.min(1, rangement + dt / 2.2); poserRangement(rangement); } else if (onglet === "essais") pasEssai(dt);
+  } else if (onglet === "pieces" && rangement !== null && rangement < 1) { rangement = Math.min(1, rangement + dt / 2.2); poserRangement(rangement); } else if (onglet === "essais" || onglet === "bureau") pasEssai(dt);
   orbite.update(); if (!sale) return; sale = false; rendu.render(scene, camera);
   if (onglet === "pieces") for (const { c, s } of Object.values(zones)) { const v = c.clone().project(camera); s.style.transform = `translate(-50%, 0) translate(${((v.x + 1) / 2 * cadre.clientWidth).toFixed(1)}px, ${((1 - v.y) / 2 * cadre.clientHeight).toFixed(1)}px)`; s.style.visibility = v.z < 1 ? "" : "hidden"; }
 }
@@ -272,7 +304,7 @@ function preparerPage() {
 }
 function suivreLien(vite) {
   const h = location.hash.slice(1), n = Number(h.match(/^etape-(\d+)$/)?.[1]);
-  if (n) { etape = borne(n, 1, ETAPES.length) - 1; montrer("montage", { vite }); } else montrer(h === "pieces" || h === "essais" ? h : "montage", { vite });
+  if (n) { etape = borne(n, 1, ETAPES.length) - 1; montrer("montage", { vite }); } else montrer(["pieces", "essais", "bureau"].includes(h) ? h : "montage", { vite });
 }
 
 try {
@@ -281,8 +313,10 @@ try {
   enfants.forEach((g, i) => { // même ordre que PIECES ; three.js retire les crochets des noms
     const n = noms[i], o = osDe(n), mats = []; g.traverse((q) => { if (q.isMesh) mats.push({ o: q, m: q.material }); });
     P[n] = { g, os: o, centre: V(PIECES[n].c), base: V(PIECES[n].c).sub(V(OS[o][1])), demi: V(PIECES[n].t).multiplyScalar(.5), mats }; os[o].add(g);
+    g.traverse((q) => { if (q.isMesh) q.castShadow = q.receiveShadow = true; });
   });
+  for (const t of P.green_key.mats) { verte = t.m = t.o.material = t.m.clone(); verte.emissive = new THREE.Color(0x69d400); verte.emissiveIntensity = 0; }
   for (const plan of plans) for (const m of plan.mouvements) { const b = boiteDe(m.lots.flat().length > 60 ? m.p : m.lots.flat()).getSize(new THREE.Vector3()), le = Math.abs(b.x * m.de[0]) + Math.abs(b.y * m.de[1]) + Math.abs(b.z * m.de[2]); m.course = borne(26 + le * .9, 40, 190); m.taille = Math.max(b.x, b.y, b.z); }
-  preparerPlateaux(); preparerPage(); taille(); suivreLien(true); $("[data-fab-attente]").remove(); requestAnimationFrame(image);
-  window.fabrication = { dessiner: (t) => { poserEtape(t); orbite.update(); rendu.render(scene, camera); return rendu.domElement; }, ouvrirEtape, montrer, plans, P, demander, angle, camera, voir: () => ({ onglet, etape, horloge, joue, visibles: noms.filter((n) => P[n].g.visible).length }) };
+  preparerPlateaux(); preparerBureau(); preparerPage(); taille(); suivreLien(true); $("[data-fab-attente]").remove(); requestAnimationFrame(image);
+  window.fabrication = { dessiner: (t) => { poserEtape(t); orbite.update(); rendu.render(scene, camera); return rendu.domElement; }, ouvrirEtape, montrer, plans, P, demander, angle, camera, voir: () => ({ onglet, etape, horloge, joue, roule, lueur, visibles: noms.filter((n) => P[n].g.visible).length }) };
 } catch (e) { console.error(e); $("[data-fab-attente]").textContent = "Le modèle 3D n’a pas pu se charger."; }

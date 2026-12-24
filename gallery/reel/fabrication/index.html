@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../reel.css?v=088914aab2">
   <link rel="stylesheet" href="./fabrication.css?v=958002633d">
   <script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three/addons/": "../../vendor/three/" } }</script>
-  <script type="module" src="./fabrication.js?v=84db12c892"></script>
+  <script type="module" src="./fabrication.js?v=1000711493"></script>
 </head>
 <body id="top">
   <header class="topbar">
@@ -32,7 +32,7 @@
     <section class="page-head" aria-labelledby="page-title">
       <p class="eyebrow"><span class="signal-dot signal-dot-cyan"></span> PROJET · PAS ENCORE CONSTRUIT</p>
       <h1 id="page-title">Le monter,<br><em>pièce par pièce.</em></h1>
-      <p>Les 54 étapes du montage, animées à partir des plans du robot. Regardez-les une par une ou d’une traite, sortez toutes ses pièces, ou faites bouger ses articulations.</p>
+      <p>Les 54 étapes du montage, animées à partir des plans du robot. Regardez-les une par une ou d’une traite, sortez toutes ses pièces, faites bouger ses articulations, ou posez-le sur un bureau.</p>
     </section>
 
     <section class="fab__atelier" aria-label="L’atelier en 3D">
@@ -40,6 +40,7 @@
         <button type="button" role="tab" id="onglet-montage" aria-controls="fab-montage" aria-selected="true" data-fab-onglet="montage">Montage</button>
         <button type="button" role="tab" id="onglet-pieces" aria-controls="fab-pieces" aria-selected="false" tabindex="-1" data-fab-onglet="pieces">Pièces</button>
         <button type="button" role="tab" id="onglet-essais" aria-controls="fab-essais" aria-selected="false" tabindex="-1" data-fab-onglet="essais">Essais</button>
+        <button type="button" role="tab" id="onglet-bureau" aria-controls="fab-bureau" aria-selected="false" tabindex="-1" data-fab-onglet="bureau">Bureau</button>
         <button class="robot-chip fab__son" type="button" aria-pressed="false" data-fab-son>Son coupé</button>
       </div>
       <div class="fab__corps">
@@ -90,6 +91,20 @@
             </div>
           </div>
           <div class="fab__axes" data-fab-axes></div>
+        </div>
+
+        <div class="fab__panneau" id="fab-bureau" role="tabpanel" aria-labelledby="onglet-bureau" hidden>
+          <div class="fab__etape">
+            <h2>Sur un bureau</h2>
+            <p>Il est posé entre une tasse et un livre. Demandez-lui un geste ; sa touche verte s’allume tant qu’il est avancé.</p>
+            <div class="page-card__row" role="group" aria-label="Gestes sur le bureau">
+              <button class="robot-chip" type="button" data-fab-geste="bureau_salut">Saluer</button>
+              <button class="robot-chip" type="button" data-fab-geste="bureau_hoche">Hocher la tête</button>
+              <button class="robot-chip" type="button" data-fab-geste="bureau_avance">Avancer</button>
+              <button class="robot-chip" type="button" data-fab-geste="bureau_recule">Reculer</button>
+            </div>
+            <p>Il avance de 6 cm, puis revient à sa place. Ici, tout est animé : ni l’équilibre, ni les capteurs de bord de table ne sont simulés.</p>
+          </div>
         </div>
       </div>
     </section>

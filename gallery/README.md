@@ -80,7 +80,7 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
   modèle `modeles/lemegeton-reel.glb` vient de `tools/lemegeton-3d/build-reel.mjs`, sa planche de
   visages de `robot-reel/outils/visages.mjs` ; ses programmes sont dans `robot-reel/`.
 - `reel/fabrication/` : son montage en 54 étapes animées, ses pièces par procédé et l’essai des
-  articulations. `montage.glb` et `donnees.js` viennent de `tools/lemegeton-3d/build-fabrication.mjs`.
+  articulations, et un bureau où il salue, hoche la tête et roule. `montage.glb` et `donnees.js` viennent de `tools/lemegeton-3d/build-fabrication.mjs`.
 - `eyes/` : l’aperçu des moteurs d’yeux.
 
 ## Rotation
@@ -215,7 +215,7 @@ l’atelier des animations ne changent pas.
 - **`modeles/lemegeton-rig.glb`** : Lemegéton articulé, 29 os (un nœud par articulation, l’axe et les
   butées dans ses `extras`), deux animations d’exemple. Construit par
   `node tools/lemegeton-3d/build-rig.mjs <dossier des STL>` ; les STL du modèle CAO restent hors du dépôt.
-- **`salle3d/`** : `plan.js` (mesures, meubles fixes, endroits) et `pose.js` (foulée, butées) sans
+- **`salle3d/`** : `modeles3d.js` (les corps au choix, `?robot=vrai`, `texture` ou `silhouette`), `butees.js` (limites du vrai robot), `plan.js` (mesures, meubles fixes, endroits) et `pose.js` (foulée, butées) sans
   navigateur, vérifiés par `tools/check-espace.mjs` ; `robot3d.js` (visage sur la vitre, pose),
   `salle.js`, `pont.js` (et le ciel), `textures.js`, `monde.js` (lumières, commandes, boucle).
 - **Butées** : `permise()` ramène chaque geste à ce que le modèle peut faire sans que ses bras
