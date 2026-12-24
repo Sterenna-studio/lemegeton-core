@@ -3,6 +3,7 @@
 //
 // Rien n'est jamais perdu : une panne qui attend coûte de l'énergie, pas davantage, et le temps
 // s'arrête quand la page est fermée ou cachée.
+import { ESCALES, TRACES } from "./chroniques.js?v=e739581cae";
 import { BORNES, COULOIR, ENCOMBRE, NOYAU, PIECES, SOCLES, VIDES, pieceDe } from "./plan.js?v=6afd950763";
 
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -120,7 +121,7 @@ const parDefaut = () => { try { return globalThis.localStorage ?? null; } catch 
 const nombre = (v, a, b, d) => (Number.isFinite(v) ? borne(v, a, b) : d);
 const dehors = (p) => p.x < BORNES[0] || p.x > BORNES[1] || VIDES.some(([a, b, c, d]) => p.x > a - ENCOMBRE + 1 && p.x < b + ENCOMBRE - 1 && p.z > c - ENCOMBRE + 1 && p.z < d + ENCOMBRE - 1);
 
-/** Rend { actif, corps: { id: { x, z, cap, charge } }, energie, ecriture }, toujours valable. */
+/** Rend { actif, corps: { id: { x, z, cap, charge } }, energie, escale, traces, escales, ecriture }, toujours valable. */
 export function lire(stockage = parDefaut()) {
   let b = null, ecriture = true;
   try { b = JSON.parse(stockage?.getItem(CLE_VAISSEAU) ?? "null"); } catch { /* abîmé : on recommence */ }
@@ -138,13 +139,16 @@ export function lire(stockage = parDefaut()) {
     const m = b.corps?.[id], p = { x: nombre(m?.x, -2000, 2000, s.x), z: nombre(m?.z, -2000, 2000, s.z), cap: nombre(m?.cap, -360, 360, s.cap), charge: nombre(m?.charge, 0, 100, 100) };
     return [id, dehors(p) ? { ...s, charge: p.charge } : p];
   }));
-  return { actif: corpsDe(b.actif) ? b.actif : "a02", corps, energie, ecriture };
+  // Le journal : les traces de l'équipage déjà regardées, les escales déjà faites, et où est le vaisseau.
+  const connus = (l, d) => new Set((Array.isArray(l) ? l : []).filter((id) => d.some((x) => x.id === id)));
+  const escale = ESCALES.some((e) => e.id === b.escale) ? b.escale : "large";
+  return { actif: corpsDe(b.actif) ? b.actif : "a02", corps, energie, escale, traces: connus(b.traces, TRACES), escales: connus(b.escales, ESCALES).add(escale), ecriture };
 }
-export function ecrire({ actif, corps, energie }, stockage = parDefaut()) {
+export function ecrire({ actif, corps, energie, escale = "large", traces = [], escales = [] }, stockage = parDefaut()) {
   const a = (v) => Math.round(v * 10) / 10;
   try {
     stockage?.setItem(CLE_VAISSEAU, JSON.stringify({
-      v: VERSION, actif, corps: Object.fromEntries(Object.entries(corps).map(([id, c]) => [id, { x: a(c.x), z: a(c.z), cap: a(c.cap), charge: a(c.charge) }])),
+      v: VERSION, actif, escale, traces: [...traces], escales: [...escales], corps: Object.fromEntries(Object.entries(corps).map(([id, c]) => [id, { x: a(c.x), z: a(c.z), cap: a(c.cap), charge: a(c.charge) }])),
       energie: { ...energie, cellules: Math.round(energie.cellules * 100) / 100, stabilite: a(energie.stabilite), prochaine: a(energie.prochaine) },
     }));
   } catch { /* stockage plein ou refusé : la visite continue sans mémoire */ }

@@ -5,34 +5,38 @@
 // lumière file, un autre corps ouvre les yeux ; l'ancien dort là où il l'a laissé.
 //
 // - clic sur le sol : le corps éveillé y va ; clic sur un corps endormi : Lemegéton s'y envoie ;
-// - 1 à 5 : les corps ; R : s'occuper de la panne ; flèches ou ZQSD, Maj pour aller plus vite ; I : le panneau ;
+// - 1 à 5 : les corps ; R : s'occuper de la panne ; flèches ou ZQSD, Maj pour aller plus vite ; I : le panneau ; V : dehors ;
+// - les traces de l'équipage et les escales des Chronicles : chroniques.js, traces.js, dehors.js ;
 // - plan.js : les mesures ; regles.js : l'énergie, les pannes, la mémoire ; une pièce = un fichier.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ANTENNES, HUMEURS } from "../catalogues/antennes.js?v=5e8015ea94";
 import { ECRANS } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { EMOTES } from "../catalogues/emotes.js?v=09103b2be0";
-import { NIVEAUX } from "../catalogues/missions.js?v=5a68e40d72";
+import { NIVEAUX } from "../catalogues/missions.js?v=b7b6e9d869";
 import { TOUCHES, directionClavier } from "../espace/controles.js?v=30b4e13895";
 import { pose as poseEmote } from "../espace/emotes.js?v=7f59ede212";
 import { elargir, trajet } from "../espace/trajet.js?v=6b85610f58";
 import { PALIERS, depart as departAllure, suivreAllure } from "../salle3d/allure.js?v=0dff9ff5b0";
 import { etatAntenne } from "../salle3d/antenne.js?v=6f1f565ed3";
 import { fondre, mobilesDuCorps } from "../salle3d/fusion.js?v=0cdbc6fee4";
-import { creerJeu } from "../salle3d/jeu.js?v=c99db4383c";
+import { creerJeu } from "../salle3d/jeu.js?v=62cccc6af8";
 import { mainsDuGeste } from "../salle3d/mains3d.js?v=3a9d2fea3c";
 import { MODELES, chargerModele } from "../salle3d/modeles3d.js?v=eef059c996";
 import { construireCiel } from "../salle3d/pont.js?v=553ba6df17";
 import { chargerRobot } from "../salle3d/robot3d.js?v=2aef5ed2c8";
 import { fixerDefs, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { construireBaie } from "./baie.js?v=f8a957385d";
-import { construireCoque } from "./coque.js?v=f15ebf805f";
-import { construireCouloir } from "./couloir.js?v=638bd6cc1d";
+import { construireBaie } from "./baie.js?v=77deb89c66";
+import { construireCoque } from "./coque.js?v=5c54cca44b";
+import { ESCALES, TRACES, TRAVERSEE, escaleDe } from "./chroniques.js?v=e739581cae";
+import { construireDehors } from "./dehors.js?v=5abea2a610";
+import { construireTraces } from "./traces.js?v=688dd47c02";
+import { construireCouloir } from "./couloir.js?v=b81743e8af";
 import { construireDrone } from "./drone.js?v=47cc1afec4";
-import { construireMachines } from "./machines.js?v=0c8ba0bd82";
-import { construireTableau } from "./tableau.js?v=c404342a47";
+import { construireMachines } from "./machines.js?v=38c9e1f804";
+import { construireTableau } from "./tableau.js?v=ef552cb719";
 import { BAIE, BORNES, CONDUIT, COULOIR, ENCOMBRE, LIEUX, MACHINES, MEUBLES, POSTES, SOCLES, VANNE, VIDES, pieceDe } from "./plan.js?v=6afd950763";
-import { CORPS, PANNES, PHASES, REGIMES, RESEAUX, allure, cables, charger, corpsDe, corpsPour, demande, donne, ecrire, lire, passer, refus, reparer, surSocle } from "./regles.js?v=24bc757862";
+import { CORPS, PANNES, PHASES, REGIMES, RESEAUX, allure, cables, charger, corpsDe, corpsPour, demande, donne, ecrire, lire, passer, refus, reparer, surSocle } from "./regles.js?v=9f61337b2b";
 
 const ECHELLE = .75, RAD = Math.PI / 180;
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -83,11 +87,16 @@ export async function demarrer(figure, { svg, modele }) {
   const couloir = construireCouloir(), baie = construireBaie(), machines = construireMachines(), coque = construireCoque();
   const pieces = [couloir, baie, machines, coque];
   for (const p of pieces) { fondre(p.racine, p.mobiles, p.neons.map((n) => n.matiere)); scene.add(p.racine); }
+  const dehors3 = construireDehors(); scene.add(dehors3.toit, dehors3.monde);
+  const feux = [["#cfe4ff", 2.6, -500, 900, 2600], ["#6fb4ff", 2.2, 2600, 500, -1800], ["#ff9a5a", .8, -2600, -700, 600]].map(([c, i, x, y, z]) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); l.visible = false; scene.add(l); return l; });
+  const astres = ciel.groupe.children.filter((n) => !n.isPoints && !n.isSprite); // ceux du large
   const portes = pieces.flatMap((p) => p.portes), lampes = pieces.flatMap((p) => p.lampes), neons = pieces.flatMap((p) => p.neons), murs = pieces.flatMap((p) => p.murs), ecrans = pieces.flatMap((p) => p.ecrans);
 
   // --- ce que le vaisseau a retenu ---
   const memo = lire(), energie = memo.energie, jeu = creerJeu();
   let actif = memo.actif, retenu = "";
+  const traces = construireTraces(memo.traces); scene.add(traces.racine);
+  let route = null, dehors = false; // le voyage en cours, et d'où on regarde
   const force = Object.fromEntries(RESEAUX.map((r) => [r.id, energie.reseau[r.id] ? 1 : 0])); // allumage, en douceur
 
   // --- les corps ---
@@ -100,7 +109,7 @@ export async function demarrer(figure, { svg, modele }) {
   const C = new Map(); // les corps chargés
   function installer(id, robot, visage) {
     const m = memo.corps[id], groupe = new THREE.Group(), vitres = [], lumieres = [];
-    robot.groupe.scale.setScalar(ECHELLE); groupe.add(robot.groupe); scene.add(groupe);
+    robot.groupe.scale.setScalar(ECHELLE); groupe.add(robot.groupe); scene.add(groupe); groupe.visible = !dehors;
     robot.groupe.traverse((n) => { if (n.isLight) lumieres.push(n); if (n.isMesh && n.material.emissiveMap === visage.texture) vitres.push(n.material); });
     const c = { id, def: corpsDe(id), robot, visage, groupe, vitres, lumieres, eclat: id === actif ? 1 : 0, x: m.x, z: m.z, cap: m.cap, charge: m.charge, vitesse: 0, phase: 0, route: [], lieu: null, arrive: null, emote: null, te: 0, regard: [0, 0], monte: 0, recul: 0 };
     robot.lampe.color.set(ECRANS[0].lumiere.couleur);
@@ -150,6 +159,7 @@ export async function demarrer(figure, { svg, modele }) {
   function arriver(c) {
     c.arrive = c.lieu; c.lieu = null; c.te = 0;
     if (c.arrive?.texte) annoncer(c.arrive.texte);
+    if (c.arrive?.trace) { decouvrir(c.arrive.trace); zoom = 760; cote = (c.arrive.trace.vue ?? 0) * RAD; } // de face : lui d'un côté, l'objet de l'autre
     if (c.arrive?.panne && energie.panne === c.arrive.panne) commencer();
   }
   const rentrer = () => { const c = L(); if (!c) return; const s = SOCLES[c.id]; annoncer(`${c.def.ref} retourne sur son socle.`); aller(s.x, s.z, { id: "socle", cap: s.cap, texte: `${c.def.ref} se recharge sur son socle.` }); };
@@ -235,6 +245,58 @@ export async function demarrer(figure, { svg, modele }) {
     retenir(); tableau.maj(true);
   }
 
+  // --- les traces de l'équipage, et les escales ---
+  function decouvrir(t) {
+    annoncer(`${t.titre}. ${t.texte}`);
+    if (memo.traces.has(t.id)) return;
+    memo.traces.add(t.id); jeu.evenement("trace"); sentir("surprise", 1.8); retenir(); tableau.maj(true);
+  }
+  function regarder(id) {
+    const t = TRACES.find((x) => x.id === id);
+    if (dehors) voirDehors(false);
+    if (actif === "navire") { Object.assign(focus, { x: t.x, z: t.z }); zoom = 900; decouvrir(t); } else if (occupe()) annoncer("Une seconde : il finit ce qu’il fait."); else aller(t.x, t.z, { id: "trace", cap: t.cap, trace: t });
+  }
+  function partir(id) {
+    if (route || id === memo.escale) { annoncer(route ? `En route vers ${nomDe(route.vers)}.` : `Nous y sommes déjà : ${nomDe(id)}.`); return; }
+    route = { de: memo.escale, vers: id, k: 0, moteurs: energie.reseau.propulsion, coupe: false }; energie.reseau.propulsion = true;
+    dehors3.lieu(id); annoncer(`Moteurs allumés. En route vers ${nomDe(id)}.`); retenir(); tableau.maj(true);
+  }
+  const nomDe = (id) => { const e = escaleDe(id); return id === "large" ? "le large" : e.long ?? e.label; };
+  function naviguer(dt) {
+    if (!route) return;
+    route.k = Math.min(1, route.k + dt / TRAVERSEE * borne(force.propulsion * 1.15, 0, 1));
+    if (!energie.reseau.propulsion && !route.coupe) { route.coupe = true; annoncer("Moteurs coupés en pleine route : le vaisseau dérive. Rallumez la propulsion pour repartir."); tableau.maj(true); } else if (energie.reseau.propulsion) route.coupe = false;
+    if (route.k < 1) return;
+    const { vers: id, moteurs } = route, neuve = !memo.escales.has(id); route = null; memo.escale = id; memo.escales.add(id);
+    if (!moteurs) energie.reseau.propulsion = false;
+    annoncer(`${nomDe(id)[0].toUpperCase()}${nomDe(id).slice(1)}. ${escaleDe(id).texte}`);
+    if (neuve) { jeu.evenement("escale"); sentir("surprise", 2); }
+    retenir(); tableau.maj(true);
+  }
+  /** Où est chaque escale : l'ancienne file derrière, la nouvelle arrive de devant. Dehors, elles sont plus hautes, pour qu'on les voie. */
+  function placerCiel() {
+    const k = route?.k ?? 0, part = borne(k / .3, 0, 1) ** 2, vient = 1 - (1 - borne((k - .66) / .34, 0, 1)) ** 3;
+    for (const e of ESCALES) {
+      const d = route ? (e.id === route.de ? -17000 * part : e.id === route.vers ? 17000 * (1 - vient) : null) : e.id === memo.escale ? 0 : null, visible = d !== null && Math.abs(d) < 15500;
+      if (e.id === "large") { for (const a of astres) a.visible = visible; ciel.groupe.position.x = 0; for (const a of astres) { a.userData.x0 ??= a.position.x; if (a !== astres[1]) a.position.x = a.userData.x0 + (d ?? 0); } continue; }
+      const l = visible ? dehors3.lieu(e.id) : null;
+      if (l) { l.g.position.set((dehors ? 2000 : -1500) + d, dehors ? 800 : -1750, dehors ? -7000 : -5400); l.animer(reduit.matches ? 40 : temps + 40, reduit.matches); }
+      for (const o of dehors3.monde.children) if (o === l?.g) o.visible = true;
+    }
+    const garde = ESCALES.map((e) => (route ? e.id === route.de || e.id === route.vers : e.id === memo.escale) && e.id !== "large" ? dehors3.lieu(e.id)?.g : null);
+    for (const o of dehors3.monde.children) if (!garde.includes(o) || Math.abs(o.position.x) > 15500) o.visible = false;
+    return route ? Math.min(part, 1 - borne((k - .7) / .3, 0, 1)) : 0;
+  }
+  const CENTRE = new THREE.Vector3(200, 160, -300); // le milieu du vaisseau
+  function voirDehors(oui = !dehors) {
+    if (oui === dehors) return;
+    dehors = oui; zoom = cote = null;
+    dehors3.toit.visible = oui; for (const l of feux) l.visible = oui; scene.environmentIntensity = oui ? 1.1 : .4; for (const p of [couloir, baie, machines]) p.racine.visible = !oui; traces.racine.visible = !oui; for (const c of C.values()) c.groupe.visible = !oui;
+    Object.assign(orbite, oui ? { minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity, minPolarAngle: .35, maxPolarAngle: 2.3, minDistance: 2600, maxDistance: 8000 } : { minAzimuthAngle: -1.25, maxAzimuthAngle: 1.25, minPolarAngle: .12, maxPolarAngle: 1.35, minDistance: 300, maxDistance: 5200 });
+    if (oui) { orbite.target.copy(CENTRE); camera.position.set(-1500, 1000, 2700); zoom = camera.aspect < 1 ? 5700 : 4700; } else { const c = L(); orbite.target.set(c?.x ?? focus.x, 150, c ? c.z * .75 - 20 : focus.z); vueDepart(); if (!c) zoom = 2250; }
+    annoncer(oui ? `Dehors : ${escaleDe(memo.escale).texte}` : "De retour à bord."); tableau.maj(true);
+  }
+
   // --- commandes ---
   function regler(quoi, id) {
     if (quoi === "regime") { energie.regime = id; annoncer(REGIMES.find((r) => r.id === id).texte); }
@@ -245,16 +307,17 @@ export async function demarrer(figure, { svg, modele }) {
     }
     retenir(); tableau.maj(true);
   }
-  const visiter = (l) => { if (actif === "navire") { Object.assign(focus, { x: l.x, z: l.z }); zoom = 1300; annoncer(l.texte); } else if (occupe()) annoncer("Une seconde : il finit ce qu’il fait."); else { annoncer(`En route : ${l.label.toLowerCase()}.`); aller(l.x, l.z, l); } };
+  const visiter = (l) => { if (dehors) voirDehors(false); if (actif === "navire") { Object.assign(focus, { x: l.x, z: l.z }); zoom = 1300; annoncer(l.texte); } else if (occupe()) annoncer("Une seconde : il finit ce qu’il fait."); else { annoncer(`En route : ${l.label.toLowerCase()}.`); aller(l.x, l.z, l); } };
   const versPiece = (id) => { const l = { baie: { x: -480, z: -360 }, machines: { x: 330, z: -300 }, couloir: { x: 0, z: 40 } }[id]; if (l) visiter({ ...l, id, cap: 0, label: { baie: "la baie des corps", machines: "la salle des machines", couloir: "le couloir" }[id], texte: { baie: "La baie des corps : chacun a son socle, où il dort et se recharge.", machines: "La salle des machines : le noyau Nitro et ses dix bonbonnes.", couloir: "Le couloir relie toutes les pièces du bord." }[id] }); };
   const vueDepart = () => { zoom = null; camera.position.copy(orbite.target).add(DEPART); if (camera.aspect < 1) camera.position.sub(orbite.target).multiplyScalar(1.35).add(orbite.target); };
   const tableau = construireTableau(figure, {
-    etat: () => ({ actif, energie, envoi, travail, corps: Object.fromEntries(CORPS.map((c) => [c.id, C.get(c.id) ?? memo.corps[c.id] ?? null])), amitie: NIVEAUX[jeu.niveau()].nom }),
+    regarder, partir, voirDehors, traces: memo.traces, escales: memo.escales,
+    etat: () => ({ dehors, route, escale: memo.escale, actif, energie, envoi, travail, corps: Object.fromEntries(CORPS.map((c) => [c.id, C.get(c.id) ?? memo.corps[c.id] ?? null])), amitie: NIVEAUX[jeu.niveau()].nom }),
     envoyer, intervenir, regler, visiter, versPiece, rentrer, jouer, gestes: GESTES, vueDepart, cadrer: () => cadrer(),
   });
   const retenir = () => {
     if (!memo.ecriture) return;
-    const e = { actif, energie, corps: Object.fromEntries(Object.keys(SOCLES).map((id) => [id, C.get(id) ?? memo.corps[id]])) }, t = JSON.stringify([actif, energie, Object.values(e.corps).map((c) => [Math.round(c.x), Math.round(c.z), Math.round(c.charge)])]);
+    const e = { actif, energie, escale: memo.escale, traces: memo.traces, escales: memo.escales, corps: Object.fromEntries(Object.keys(SOCLES).map((id) => [id, C.get(id) ?? memo.corps[id]])) }, t = JSON.stringify([actif, energie, memo.escale, memo.traces.size, memo.escales.size, Object.values(e.corps).map((c) => [Math.round(c.x), Math.round(c.z), Math.round(c.charge)])]);
     if (t === retenu) return;
     retenu = t; ecrire(e);
   };
@@ -270,8 +333,11 @@ export async function demarrer(figure, { svg, modele }) {
   toile3.addEventListener("pointerup", (e) => {
     if (!appui || Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 6 || e.button) { appui = null; return; }
     appui = null; viser(e);
+    if (dehors) { if (loin(dehors3.toit) < Infinity || loin(coque.racine) < Infinity) voirDehors(false); return; }
     const touche1 = [...C.values()].map((c) => [loin(c.groupe), c]).sort((a, b) => a[0] - b[0])[0];
     if (energie.panne && machines.cibles[energie.panne] && loin(machines.cibles[energie.panne]) < touche1[0]) { intervenir(); return; }
+    const vue1 = [...traces.parId].map(([id, o]) => [loin(o.groupe), id]).sort((a, b) => a[0] - b[0])[0];
+    if (vue1[0] < touche1[0] && !envoi) { regarder(vue1[1]); return; }
     if (touche1[0] < Infinity) {
       if (touche1[1].id !== actif) { envoyer(touche1[1].id); return; }
       sentir("love", 2); annoncer("Il aime bien."); jeu.evenement("caresse"); return;
@@ -293,6 +359,7 @@ export async function demarrer(figure, { svg, modele }) {
     const c = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = /^Digit([1-5])$/.exec(e.code)?.[1];
     if (n) { if (!e.repeat) envoyer(CORPS[n - 1].id); }
     else if (c === "r") { if (!e.repeat) intervenir(); }
+    else if (c === "v") { if (!e.repeat) voirDehors(); }
     else if (c === "i") { if (!e.repeat) tableau.ouvrir(); }
     else if (c === "Escape") { const l = L(); if (l && !occupe()) { l.route = []; l.lieu = null; } }
     else if (TOUCHES[c]) { touches.add(TOUCHES[c]); const l = L(); if (l && !occupe()) { l.route = []; l.lieu = l.arrive = null; l.emote = null; } }
@@ -411,7 +478,7 @@ export async function demarrer(figure, { svg, modele }) {
     temps += dt; pointeur.actif = Math.max(0, pointeur.actif - dt);
     cligne -= dt; if (cligne < -.13) cligne = 2 + (temps * 7.3 % 3.5);
     if (!envoi && !travail) for (const f of passer(energie, dt)) { annoncer(DIRE[f.id](f)); if (f.id === "panne") sentir("surprise", 2); retenir(); tableau.maj(true); }
-    voyager(dt); travailler(dt);
+    voyager(dt); travailler(dt); naviguer(dt);
     for (const c of C.values()) animerCorps(c, dt);
 
     // L'énergie du bord : chaque réseau s'allume ou s'éteint pour de bon.
@@ -434,11 +501,13 @@ export async function demarrer(figure, { svg, modele }) {
       for (const b of p.battants) b.position.x = vers(b.userData.ferme, b.userData.ouvert, p.ouverture);
     }
     scan = vers(scan, travail?.panne === "fuite" ? borne(travail.k * 4, 0, 1) * (travail.k > .8 ? (1 - travail.k) * 5 : 1) : 0, 1 - Math.exp(-dt * 6));
+    ciel.animer(reduit.matches ? 40 : temps + 40);
+    const elan = placerCiel();
     couloir.animer(temps, { vue: scan });
     baie.animer(temps, { charges: Object.fromEntries([...C.values()].map((x) => [x.id, x.charge])), voyage: !!envoi });
     machines.animer(temps, { e: energie, geste: travail, calme: reduit.matches });
-    coque.animer(temps, { poussee: force.propulsion, dt, calme: reduit.matches });
-    ciel.animer(reduit.matches ? 40 : temps + 40);
+    traces.animer(temps, reduit.matches);
+    coque.animer(temps, { poussee: force.propulsion, elan, dt, calme: reduit.matches });
 
     // Écrans du bord : son visage s'il est le vaisseau, sinon l'état.
     if (temps - ecritA > .35) { ecritA = temps; ecrireBord(); }
@@ -447,7 +516,7 @@ export async function demarrer(figure, { svg, modele }) {
     for (const v of ecrans) { if (v.material.emissiveMap !== image3) { v.material.emissiveMap = image3; v.material.needsUpdate = true; } v.material.emissiveIntensity = image3 === visageBord.texture ? 1.3 * eclatBord : .9; }
 
     // Caméra : elle suit le corps éveillé, la lumière pendant le voyage, ou ce que regarde le vaisseau.
-    if (file) cible.set(ame[0].position.x, 170, ame[0].position.z * .7); else if (c) cible.set(c.x, 150 + (c.monte ?? 0) * .5, c.z * .75 - 20); else cible.set(focus.x, 120, focus.z);
+    if (dehors) cible.copy(CENTRE); else if (file) cible.set(ame[0].position.x, 170, ame[0].position.z * .7); else if (c?.arrive?.trace) { const [x, y, z] = c.arrive.trace.o; cible.set((c.x + x) / 2, 105 + y * .15, (c.z + z) / 2); } else if (c) cible.set(c.x, 150 + (c.monte ?? 0) * .5, c.z * .75 - 20); else cible.set(focus.x, 120, focus.z);
     ecart.copy(cible).sub(orbite.target).multiplyScalar(1 - Math.exp(-dt * (file ? 5 : 2.8)));
     orbite.target.add(ecart); camera.position.add(ecart);
     if (zoom) {
@@ -500,7 +569,7 @@ export async function demarrer(figure, { svg, modele }) {
   annoncer(energie.panne ? PANNES[energie.panne].texte : "Bienvenue à bord. Cliquez sur un corps endormi : Lemegéton s’y envoie. Le « i » ouvre le tableau de bord.");
   // Les autres corps arrivent ensuite, l'un après l'autre.
   (async () => { for (const id of Object.keys(cles)) await attendre(id).catch(() => {}); tableau.maj(true); })();
-  return { C, energie, memo, envoyer, intervenir, aller, regler, visiter, rentrer, jouer, tableau, scene, camera, orbite, rendu, image, retenir, portes, get actif() { return actif; }, get envoi() { return envoi; }, get travail() { return travail; } };
+  return { traces, dehors3, regarder, partir, voirDehors, get route() { return route; }, C, energie, memo, envoyer, intervenir, aller, regler, visiter, rentrer, jouer, tableau, scene, camera, orbite, rendu, image, retenir, portes, get actif() { return actif; }, get envoi() { return envoi; }, get travail() { return travail; } };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.

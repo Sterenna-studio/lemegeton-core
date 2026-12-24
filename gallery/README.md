@@ -251,6 +251,10 @@ l’atelier des animations ne changent pas.
   les pannes et la mémoire (clé `lemegeton.vaisseau`), sans navigateur. **Une pièce = un fichier** (`couloir.js`,
   `baie.js`, `machines.js`) qui rend ses murs, ses lampes et son `animer()` ; `navire.js` les assemble. Ajouter une
   panne = une entrée dans `PANNES`, un poste dans `plan.js`, un geste dans `navire.js`.
+- **L’équipage et les Chronicles, à bord** : `vaisseau/chroniques.js` tient les textes (neuf traces de l’équipage,
+  huit escales et le large, chacune avec le numéro de sa carte), `traces.js` dessine les objets, `dehors.js` la coque
+  refermée et les lieux. Ajouter une escale = une entrée dans `ESCALES` et une fonction du même nom dans `dehors.js`.
+  Les sources et ce qui reste à trancher : `canon/CHRONIQUES.md`.
 - **Clavier du torse** (`salle3d/clavier3d.js`) : les modes de la pièce v2 (lettres, RVB, pixel art, votre
   clavier, auto) sur les 27 touches de lettres et les 5 de fonction des deux corps, un maillage par touche
   (`touche_lettres_0`…). Un clic sur une touche l’enfonce ; les lettres de LMG-R01 s’allument sans bouger.

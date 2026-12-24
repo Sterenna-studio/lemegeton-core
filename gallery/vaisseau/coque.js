@@ -2,7 +2,7 @@
 // BZH Power (bzh-universe). Ouvert au-dessus des pièces, comme une maison de poupée. Pas d'armes : c'est
 // un cargo d'exploration.
 import * as THREE from "three";
-import { boisDe } from "../salle3d/textures.js?v=842f951d7b";
+import { boisDe, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
 import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=4c069ac1d7";
 
 
@@ -40,7 +40,7 @@ export function construireCoque() {
   vitre.castShadow = false; g.add(vitre);
 
   // Deux dérives, comme sur l'image, et deux moteurs.
-  const flammes = [];
+  const flammes = [], degrade = texture(toile(4, 128, (c) => { const d = c.createLinearGradient(0, 0, 0, 128); d.addColorStop(0, "#000"); d.addColorStop(.6, "#16586a"); d.addColorStop(1, "#c8fbff"); c.fillStyle = d; c.fillRect(0, 0, 4, 128); }));
   for (const [x, z, incline] of [[-900, -872, -.22], [560, -872, -.22]]) {
     const s = new THREE.Shape([[-150, 0], [130, 0], [-120, 520], [-190, 560]].map(([a, b]) => new THREE.Vector2(a, b)));
     const d = piece(new THREE.ExtrudeGeometry(s, { depth: 20, bevelEnabled: true, bevelSize: 6, bevelThickness: 6, bevelSegments: 1 }), BLEU, x, -10, z);
@@ -52,7 +52,7 @@ export function construireCoque() {
     const corps = piece(new THREE.CylinderGeometry(r, r * .78, 620, 36), BLEU); corps.rotation.z = Math.PI / 2;
     const bouche = piece(new THREE.TorusGeometry(r * .82, 12, 12, 40), CLAIR, -312, 0, 0); bouche.rotation.y = Math.PI / 2;
     const fond = piece(new THREE.CircleGeometry(r * .78, 36), neonDe(p, "propulsion", "#35f0ff", 3), -313, 0, 0, { ombre: false }); fond.rotation.y = -Math.PI / 2;
-    const flamme = new THREE.Mesh(new THREE.ConeGeometry(r * .72, 760, 32, 1, true), new THREE.MeshBasicMaterial({ color: "#35e8ff", transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const flamme = new THREE.Mesh(new THREE.ConeGeometry(r * .72, 760, 32, 1, true), new THREE.MeshBasicMaterial({ map: degrade, transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     flamme.rotation.z = Math.PI / 2; flamme.position.x = -690;
     m.add(corps, bouche, fond, flamme, pave(-120, 120, -20, 60, z < 0 ? 20 : -90, z < 0 ? 130 : -20, NUIT, 6));
     m.position.set(x, y, z); g.add(m); flammes.push(flamme); p.mobiles.push(flamme);
@@ -65,14 +65,14 @@ export function construireCoque() {
   const sillage = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: "#bfe6ff", transparent: true, opacity: 0, depthWrite: false }));
   sillage.frustumCulled = false; g.add(sillage); p.mobiles.push(sillage);
   let chemin = 0;
-  p.animer = (t, { poussee = 0, dt = 0, calme = false }) => {
+  p.animer = (t, { poussee = 0, elan = 0, dt = 0, calme = false }) => {
     flammes.forEach((f, i) => { f.visible = poussee > .02; f.scale.set(1, poussee * (calme ? 1 : 1 + .07 * Math.sin(t * 23 + i)), 1); f.position.x = -310 - 380 * f.scale.y; });
     sillage.visible = poussee > .02 && !calme;
     if (!sillage.visible) return;
-    chemin += dt * 2600 * poussee;
+    chemin += dt * 2600 * poussee * (1 + 2.4 * elan);
     graines.forEach(([x, y, z, v], i) => {
       const a = 5000 - (x + chemin * v) % 9000, haut = Math.abs(y) < 500 && z > -1500 && z < 900 ? y - 1300 : y; // jamais à travers les pièces
-      traits.set([a, haut, z, a + 130 * v * poussee, haut, z], i * 6);
+      traits.set([a, haut, z, a + (130 + 520 * elan) * v * poussee, haut, z], i * 6);
     });
     geo.attributes.position.needsUpdate = true; sillage.material.opacity = .5 * poussee;
   };

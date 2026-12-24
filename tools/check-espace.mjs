@@ -544,10 +544,10 @@ cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
 });
 
 // --- le Gwen Ha Star (gallery/vaisseau/) ---
-const PLANV = await charger("vaisseau/plan.js"), BORD = await charger("vaisseau/regles.js");
+const PLANV = await charger("vaisseau/plan.js"), BORD = await charger("vaisseau/regles.js"), CHRO = await charger("vaisseau/chroniques.js");
 const { trajet: cheminBord, elargir: elargirBord } = await charger("espace/trajet.js");
 cas("vaisseau : tous les endroits et tous les postes s'atteignent, dans les deux sens", () => {
-  const rects = [...PLANV.VIDES, ...PLANV.MEUBLES].map((r) => elargirBord(r, PLANV.ENCOMBRE)), points = { ...Object.fromEntries(PLANV.LIEUX.map((l) => [l.id, l])), ...PLANV.SOCLES, ...PLANV.POSTES };
+  const rects = [...PLANV.VIDES, ...PLANV.MEUBLES].map((r) => elargirBord(r, PLANV.ENCOMBRE)), points = { ...Object.fromEntries(PLANV.LIEUX.map((l) => [l.id, l])), ...PLANV.SOCLES, ...PLANV.POSTES, ...Object.fromEntries(CHRO.TRACES.map((t) => [`trace ${t.id}`, t])) };
   for (const [a, p] of Object.entries(points)) for (const [b, q] of Object.entries(points)) {
     if (a === b) continue;
     const f = cheminBord({ x: p.x, z: p.z }, { x: q.x, z: q.z }, rects, PLANV.BORNES).at(-1);
@@ -590,6 +590,16 @@ cas("vaisseau : l'envoi suit les câbles, de n'importe quel corps à n'importe q
     for (let i = 1; i < l.length; i += 1) assert.equal(l[i].filter((v, k) => Math.abs(v - l[i - 1][k]) > 1e-6).length, 1, "un câble suit un seul axe à la fois");
   }
   const e = BORD.etatNeuf(); assert.equal(BORD.refus(e, "a02", "d01"), null); e.reseau.baie = false; assert.match(BORD.refus(e, "a02", "d01"), /rallumez/);
+});
+cas("vaisseau : traces et escales, sans doublon, gardées, et l'inconnu ignoré", () => {
+  for (const l of [CHRO.TRACES, CHRO.ESCALES]) assert.equal(new Set(l.map((x) => x.id)).size, l.length);
+  for (const t of CHRO.TRACES) assert.ok(t.qui && t.titre && t.texte && t.indice && /^BZH02_/.test(t.carte) && PLANV.pieceDe(t.x, t.z) === t.piece, t.id);
+  for (const e of CHRO.ESCALES) assert.ok(e.texte && e.carte[0] > 20 && e.carte[0] < 300 && e.carte[1] < 172 && (e.id === "large" || /^BZH02_/.test(e.source)), e.id);
+  const s = memoire(), n = BORD.lire(s); assert.deepEqual([n.escale, n.traces.size, [...n.escales]], ["large", 0, ["large"]]);
+  n.traces.add("the"); n.escale = "echo"; n.escales.add("echo"); BORD.ecrire(n, s);
+  const l = BORD.lire(s); assert.deepEqual([l.escale, [...l.traces], [...l.escales]], ["echo", ["the"], ["large", "echo"]]);
+  const p = BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: JSON.stringify({ v: 1, escale: "?", traces: ["the", "zz", 3], escales: "x" }) }));
+  assert.deepEqual([p.escale, [...p.traces], [...p.escales]], ["large", ["the"], ["large"]]);
 });
 cas("vaisseau : mémoire gardée, abîmée, hors du sol ou plus récente", () => {
   const s = memoire(), n = BORD.lire(s); n.actif = "d01"; n.corps.r01.x = 300; n.corps.r01.z = 0; n.energie.reparations = 4; BORD.ecrire(n, s);
