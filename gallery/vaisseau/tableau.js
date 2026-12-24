@@ -1,8 +1,8 @@
 // Le tableau de bord du Gwen Ha Star : ses corps, l'énergie, le plan ; et l'alerte quand quelque chose
 // tombe en panne. Le contenu fixe est dans index.html ; navire.js fournit l'état et les commandes.
 import { ESCALES, LIENS, TRACES } from "./chroniques.js?v=e739581cae";
-import { LIEUX, PIECES } from "./plan.js?v=6afd950763";
-import { BONBONNES_MAX, CORPS, PANNES, REGIMES, RESEAUX, corpsDe, corpsPour, demande, donne, surSocle } from "./regles.js?v=9f61337b2b";
+import { BACS, LIEUX, PIECES } from "./plan.js?v=e05762d971";
+import { BONBONNES_MAX, CORPS, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, surSocle } from "./regles.js?v=5fb37e83e6";
 
 const el = (nom, plus = {}, ...dans) => { const { data, ...o } = plus, e = Object.assign(document.createElement(nom), o); Object.assign(e.dataset, data); e.append(...dans); return e; };
 const svg = (nom, plus = {}, ...dans) => { const e = document.createElementNS("http://www.w3.org/2000/svg", nom); for (const [k, v] of Object.entries(plus)) e.setAttribute(k, v); e.append(...dans); return e; };
@@ -52,6 +52,10 @@ export function construireTableau(figure, o) {
   for (const c of CORPS) if (c.id !== "navire") { const q = svg("circle", { r: 30 }); q.append(svg("title", {}, c.ref)); plan.append(q); points.set(c.id, q); }
   $("lieux").append(...PIECES.filter((p) => p.prete).map((p) => puce(p.label, () => o.versPiece(p.id))), ...LIEUX.map((l) => puce(l.label, () => o.visiter(l))), puce("Vue de départ", o.vueDepart));
 
+  // --- le jardin ---
+  const bacs = BACS.map((b, i) => { const n = puce(b.nom, () => o.jardiner("bac", i)); $("bacs").append(n); return n; }), balle = puce("Lancer la balle à Mini-Titan", () => o.jardiner("balle"));
+  $("bacs").append(balle);
+
   // --- dehors, et la carte du ciel ---
   const carte = $("ciel"), etoiles = new Map(), voyages = new Map(), trajet = svg("line", { class: "navire-trajet" }), nef = svg("path", { class: "navire-nef", d: "M8 0L-6 5L-3 0L-6 -5Z" });
   for (let k = 0; k < 60; k += 1) carte.append(svg("circle", { class: "navire-etoile", cx: k * 97 % 320, cy: k * 61 % 190, r: .5 + k % 3 * .3 }));
@@ -86,10 +90,10 @@ export function construireTableau(figure, o) {
     texte(hud.children[1], `Énergie ${d} / ${p} · réserve ${Math.round(e.cellules)}`); hud.classList.toggle("navire-hud--manque", d < p);
     alerte.hidden = !e.panne;
     if (e.panne) {
-      const qui = corpsPour(e.panne, s.actif), cle = `${e.panne}|${qui}|${s.actif}|${!!s.travail}`;
+      const qui = corpsPour(e.panne, s.actif), cle = `${e.panne}|${qui}|${s.actif}|${s.panneEnCours}`;
       if (alerte.dataset.cle !== cle) {
         alerte.dataset.cle = cle; texte(alerte.querySelector("strong"), PANNES[e.panne].label);
-        texte(agir, s.travail ? "Il s’en occupe…" : qui === s.actif ? "S’en occuper" : `Envoyer ${corpsDe(qui).ref}`);
+        texte(agir, s.panneEnCours ? "Il s’en occupe…" : qui === s.actif ? "S’en occuper" : `Envoyer ${corpsDe(qui).ref}`);
       }
       agir.disabled = pris;
     }
@@ -110,6 +114,8 @@ export function construireTableau(figure, o) {
       const p = pages.get(t.id), lu = o.traces.has(t.id); p.b.disabled = pris; if (p.lu === lu) continue; p.lu = lu;
       p.li.classList.toggle("navire-corps--ici", lu); texte(p.qui, lu ? t.qui : "Quelqu’un de l’équipage"); texte(p.titre, lu ? t.titre : "À découvrir"); texte(p.mot, lu ? `«\u00a0${t.texte}\u00a0»` : t.indice); texte(p.b, lu ? "Y retourner" : "Aller voir");
     }
+    s.jardin.bacs.forEach((b, i) => { const q = besoin(b); texte(bacs[i], `${BACS[i].nom} · ${q === "recolter" ? "mûr !" : q === "arroser" ? "a soif" : `${Math.floor(b.pousse * 100)} %`}`); presse(bacs[i], q === "recolter"); bacs[i].disabled = pris; }); balle.disabled = pris;
+    texte($("recoltes"), s.energie.reseau.jardin ? `Une récolte rend 1,5 bonbonne. Récoltes : ${s.jardin.recoltes}.` : "Le jardin est éteint : rien n’y pousse.");
     rentrer.disabled = s.actif === "navire" || pris;
     for (const [r, b] of regimes) presse(b, e.regime === r.id);
     for (const [r, b] of reseaux) presse(b, e.reseau[r.id]);

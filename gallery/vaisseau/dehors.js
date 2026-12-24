@@ -2,8 +2,8 @@
 // dessiné par le code. Une escale = une fonction qui remplit un groupe et rend sa façon de bouger.
 import * as THREE from "three";
 import { suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, SOMBRE, metal, neon, pave, piece, plaque } from "./commun3d.js?v=4c069ac1d7";
-import { COULOIR } from "./plan.js?v=6afd950763";
+import { CLAIR, SOMBRE, metal, neon, pave, piece, plaque } from "./commun3d.js?v=1349466fda";
+import { COULOIR, JARDIN } from "./plan.js?v=e05762d971";
 
 const T = Math.PI * 2;
 /** Un triskel : trois spirales qui partent du centre. */
@@ -125,6 +125,10 @@ export function construireDehors() {
   const nom = plaque("GWEN HA STAR", 620, 84, { fond: "#0a1220", encre: "#bfe9ff", taille: .74, lumineuse: true }); nom.position.set(0, 322, 148); nom.rotation.x = 0; toit.add(nom);
   const emb = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshBasicMaterial({ map: texture(toile(512, 512, (c) => { triskel(c, 256, 256, 215, "rgba(31,182,255,.35)", 46); triskel(c, 256, 256, 215, "#c9f2ff", 17); })), transparent: true, depthWrite: false, toneMapped: false })); emb.rotation.x = -Math.PI / 2; emb.position.set(-60, 456, -300); toit.add(emb);
   for (const [x, z] of [[-620, -470], [-620, -130], [430, -470]]) toit.add(pave(x - 110, x + 110, 448, 482, z - 60, z + 60, SOMBRE, 6), pave(x - 90, x + 90, 482, 486, z - 4, z + 4, bleu, 0));
+  // La serre du jardin, en saillie sur le flanc : on voit le jardin à travers.
+  const verre = new THREE.MeshStandardMaterial({ color: "#bfeed0", transparent: true, opacity: .13, roughness: .04, metalness: .3, side: THREE.DoubleSide, depthWrite: false }), jx = (JARDIN.x0 + JARDIN.x1) / 2, lx = JARDIN.x1 - JARDIN.x0 + 30, pz = JARDIN.z1 - 200 + 16;
+  const vitre = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, lx, 40, 1, true, 0, Math.PI / 2), verre); vitre.rotation.z = Math.PI / 2; vitre.scale.set(330, 1, pz); vitre.position.set(jx, 34, 200); toit.add(vitre);
+  for (let i = 0; i < 6; i += 1) { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 364, 200), new THREE.Vector3(0, 364, 200 + pz), new THREE.Vector3(0, 34, 200 + pz)), a = new THREE.Mesh(new THREE.TubeGeometry(c, 24, i % 5 ? 4 : 8, 8), CLAIR); a.position.x = jx - lx / 2 + i * lx / 5; toit.add(a); }
   toit.visible = false;
 
   // Les escales ne sont construites que le jour où l'on y va.

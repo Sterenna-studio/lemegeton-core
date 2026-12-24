@@ -2,7 +2,7 @@
 // carénées et deux petits phares. Dessiné par le code ; il se commande comme les autres corps.
 import * as THREE from "three";
 import { boisDe, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, CUIVRE, SOMBRE, neon, pave, piece, plaque } from "./commun3d.js?v=4c069ac1d7";
+import { CLAIR, CUIVRE, SOMBRE, neon, pave, piece, plaque } from "./commun3d.js?v=1349466fda";
 
 const RAD = Math.PI / 180, vers = (a, b, k) => a + (b - a) * k;
 export const ALTITUDE = 175; // mm du robot, moteurs en marche
