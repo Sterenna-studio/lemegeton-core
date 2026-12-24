@@ -141,7 +141,6 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
   .wordmark { gap: 8px; font-size: 8px; letter-spacing: .12em; }
   .wordmark-mark { width: 34px; }
   .topbar nav { gap: 15px; font-size: 10px; }
-  .topbar nav a:nth-child(2) { display: none; }
   .hero { display: flex; flex-direction: column; align-items: stretch; padding: 52px 22px 44px; gap: 12px; }
   .hero h1 { font-size: clamp(55px, 16vw, 78px); }
   .hero-lead { max-width: 420px; font-size: 13px; }
@@ -281,12 +280,14 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .projet-tete .eyebrow { grid-column: 1 / -1; color: var(--cyan); }
 .projet-texte p { max-width: 520px; margin-bottom: 18px; color: #b7b9b1; font-size: 15px; line-height: 1.8; }
 .projet-texte .button { min-height: 52px; margin-top: 12px; padding: 0 24px; font-size: 14px; }
-.projet-pistes { max-width: 1360px; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); list-style: none; }
+.projet-pistes { max-width: 1360px; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); list-style: none; }
 .projet-pistes a { display: grid; align-content: start; gap: 8px; height: 100%; padding: 24px 24px 24px 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .projet-pistes b { color: var(--ink); font-family: var(--serif); font-size: 24px; font-weight: 500; transition: color .2s; }
 .projet-pistes a:hover b { color: var(--acid); }
 .projet-piste { color: var(--cyan); font-size: 11px; }
-@media (max-width: 850px) { .projet { padding-block: 64px; } .projet-tete { grid-template-columns: 1fr; gap: 22px; } }
+@media (max-width: 850px) { .projet { padding-block: 64px; } .projet-tete { grid-template-columns: 1fr; gap: 22px; } .projet-pistes { grid-template-columns: 1fr 1fr; } }
+.carnet-images { padding-top: 34px; border-top: 0; background: none; }
+.page-head p .text-link { display: inline; margin: 0; font-size: inherit; }
 @media (max-width: 600px) { .projet-pistes { grid-template-columns: 1fr; } .projet-pistes li + li { border-top: 1px solid var(--line); } .projet-pistes a { padding: 18px 0; } .hero-art .hero-etapes .robot-chip { min-height: 40px; } [data-accueil].hero-art { margin-bottom: 140px; } [data-accueil].hero-art figcaption { bottom: auto; top: calc(100% + 14px); } }
 .hero-views { position: absolute; z-index: 2; left: 0; bottom: -34px; display: flex; flex-wrap: wrap; gap: 6px; }
 .hero-views .robot-chip { min-height: 24px; padding: 0 9px; font-size: 9px; }

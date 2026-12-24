@@ -13,19 +13,17 @@
   <meta property="og:url" content="https://sterenna.fr/lemegeton/">
   <meta property="og:image" content="https://sterenna.fr/lemegeton/assets/concept-greeting.webp">
   <title>Lemegéton — carnet de création | Sterenna</title>
-  <link rel="stylesheet" href="./styles.css?v=50bd117356">
-  <script src="./app.js?v=39e1f709e9" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=8e1045688d">
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/" } }</script>
   <script src="./robot.js?v=a103e8380f" defer></script>
-  <script type="module" src="./accueil/boucle.js?v=ea5d458233"></script>
+  <script type="module" src="./accueil/boucle.js?v=8538779b52"></script>
 </head>
 <body id="top">
-  <a class="skip-link" href="#galerie">Aller à la galerie</a>
+  <a class="skip-link" href="#projet">Aller à la présentation du projet</a>
   <header class="topbar">
-    <a class="wordmark" href="https://sterenna.fr/" aria-label="Sterenna, accueil"><span class="wordmark-mark" aria-hidden="true"></span><span>STERENNA <i>·</i> CARNET DE CRÉATION</span></a>
+    <a class="wordmark" href="https://sterenna.fr/" aria-label="Sterenna, accueil"><span class="wordmark-mark" aria-hidden="true"></span><span>STERENNA <i>·</i> LEMEGÉTON</span></a>
     <nav aria-label="Navigation principale">
-      <a href="#galerie">Galerie</a>
-      <a href="#rotation">Rotation</a>
+      <a href="./carnet/">Carnet</a>
       <a href="./modeles/">Modèles 3D</a>
       <a href="./reel/">Vrai robot</a>
       <a href="./svg/">Versions SVG</a>
@@ -42,7 +40,7 @@
         <h1 id="hero-title">Un Minitel.<br><em>Une petite vie.</em></h1>
         <p class="hero-lead">Lemegéton prend forme entre bois patiné, touches colorées et signaux cathodiques. Le voici version après version, de la première illustration au robot à moteurs.</p>
         <a class="button button-primary" href="#projet">Découvrir le projet <span aria-hidden="true">↓</span></a>
-        <div class="hero-facts" aria-label="Contenu de la galerie">
+        <div class="hero-facts" aria-label="Lemegéton en chiffres">
           <span><b>06</b> versions de lui</span>
           <span><b>12</b> images de travail</span>
           <span><b>01</b> personnage</span>
@@ -71,52 +69,13 @@
         </div>
       </div>
       <ul class="projet-pistes">
+        <li><a href="./carnet/"><span class="projet-piste">Imaginé</span><b>Le carnet d’images</b><span>Douze planches et études, et un tour complet.</span></a></li>
         <li><a href="./svg/"><span class="projet-piste">Dessiné</span><b>Les versions animées</b><span>Cinq dessins, du premier salut au relief.</span></a></li>
         <li><a href="./modeles/"><span class="projet-piste">En volume</span><b>Les modèles 3D</b><span>À tourner dans tous les sens.</span></a></li>
         <li><a href="./reel/"><span class="projet-piste">Pour de vrai</span><b>Le robot à moteurs</b><span>L’ouvrir, le démonter, voir comment le monter.</span></a></li>
       </ul>
     </section>
 
-    <section class="gallery-section" id="galerie" aria-labelledby="gallery-title">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">LE CARNET, OUVERT</p>
-          <h2 id="gallery-title">Recherches &amp; variantes</h2>
-        </div>
-        <p class="section-intro">Chaque image garde la trace d’une piste. Les planches définissent le caractère; les études 3D explorent la forme et la matière.</p>
-      </div>
-      <div class="filter-row" role="group" aria-label="Filtrer les images">
-        <button class="filter is-active" type="button" data-filter="all" aria-pressed="true">Tout <span>12</span></button>
-        <button class="filter" type="button" data-filter="concept" aria-pressed="false">Concept art <span>5</span></button>
-        <button class="filter" type="button" data-filter="reference" aria-pressed="false">Fiches &amp; storyboard <span>4</span></button>
-        <button class="filter" type="button" data-filter="atelier" aria-pressed="false">Études 3D <span>3</span></button>
-      </div>
-      <div class="gallery-grid" id="gallery-grid" aria-live="polite"></div>
-      <p class="empty-state" id="empty-state" hidden>Aucune image dans cette sélection.</p>
-    </section>
-
-    <section class="rotation-band" id="rotation" aria-labelledby="rotation-title">
-      <div class="rotation-copy">
-        <p class="eyebrow"><span class="signal-dot signal-dot-cyan"></span> UN TOUR COMPLET</p>
-        <h2 id="rotation-title">Treize vues,<br>un tour.</h2>
-        <p>Le modèle texturé sur son socle, rendu sous Blender sous treize angles. Faites glisser l’image ou le curseur pour le tourner vous-même.</p>
-        <a class="text-link" href="./modeles/">Le manipuler en 3D <span aria-hidden="true">↗</span></a>
-      </div>
-      <figure class="rotation-viewer" data-rotation>
-        <img src="./rotation/frame-01.webp" width="432" height="360" alt="Lemegéton sur son socle, tournant sur lui-même" draggable="false">
-        <figcaption class="rotation-controls">
-          <button class="robot-chip" type="button" data-rotation-play aria-pressed="true">Pause</button>
-          <input type="range" min="1" max="13" value="1" step="1" aria-label="Angle de vue" data-rotation-range>
-          <span data-rotation-index>01 / 13</span>
-        </figcaption>
-      </figure>
-    </section>
-
-    <section class="about-strip" aria-label="À propos du projet">
-      <span class="about-icon" aria-hidden="true">◉</span>
-      <p><strong>Lemegéton est un projet vivant.</strong> Cette galerie rassemble ses images de travail. Les versions imparfaites sont montrées comme des étapes, pas comme des livrables validés.</p>
-      <a href="https://sterenna.fr/">Sterenna.fr <span aria-hidden="true">↗</span></a>
-    </section>
   </main>
 
   <footer class="footer">
@@ -125,16 +84,6 @@
     <a href="#top">Retour en haut ↑</a>
   </footer>
 
-  <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-title">
-    <button class="lightbox-close" type="button" data-close aria-label="Fermer l’image">×</button>
-    <button class="lightbox-arrow lightbox-prev" type="button" data-previous aria-label="Image précédente">←</button>
-    <figure class="lightbox-figure">
-      <img id="lightbox-image" src="" alt="">
-      <figcaption><span id="lightbox-category"></span><h2 id="lightbox-title"></h2><p id="lightbox-description"></p></figcaption>
-    </figure>
-    <button class="lightbox-arrow lightbox-next" type="button" data-next aria-label="Image suivante">→</button>
-  </dialog>
 </body>
 </html>
-
 

@@ -8,12 +8,14 @@ import { dirname, join } from "node:path";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const gallery = join(root, "gallery");
 const html = await readFile(join(gallery, "index.html"), "utf8");
+const carnet = await readFile(join(gallery, "carnet", "index.html"), "utf8");
 const app = await readFile(join(gallery, "app.js"), "utf8");
 const css = await readFile(join(gallery, "styles.css"), "utf8");
 assert.match(html, /<html lang="fr">/);
 assert.ok(html.includes("https://sterenna.fr/lemegeton/"));
 assert.ok(html.includes('./assets/icon.webp'));
-assert.match(html, /<dialog[^>]*id="lightbox"/);
+assert.match(carnet, /<dialog[^>]*id="lightbox"/);
+assert.ok(carnet.includes('id="galerie"') && carnet.includes('id="rotation"') && html.includes('href="./carnet/"') && !html.includes("app.js"), "carnet/ : galerie et rotation, liées depuis l'accueil");
 assert.match(css, /prefers-reduced-motion/);
 assert.match(css, /max-width: 600px/);
 assert.match(app, /data-filter/);
@@ -41,7 +43,7 @@ assert.equal(icon.toString("ascii", 8, 12), "WEBP");
 for (const forbidden of [".glb", ".gltf", ".blend", ".blend1", ".zip", ".png", ".jpg"]) {
   assert.ok(!media.some((file) => file.toLowerCase().endsWith(forbidden)), `Source asset leaked: ${forbidden}`);
 }
-for (const local of ["./styles.css", "./app.js", "./lemegeton.svg"]) {
+for (const local of ["./styles.css", "./lemegeton.svg"]) {
   assert.ok(html.includes(local), `${local} is not referenced from index.html`);
 }
 // Lemegéton animé : SVG généré par tools/build-lemegeton-svg.mjs, un visage par émotion du canon.
@@ -50,7 +52,7 @@ const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
-for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html", "espace/3d/index.html", "reel/index.html", "reel/fabrication/index.html"]) {
+for (const page of ["index.html", "carnet/index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html", "espace/3d/index.html", "reel/index.html", "reel/fabrication/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
   const refs = [...pageHtml.matchAll(/(?:src|href|data-v1|data-v2|data-v3|data-v3-module|data-robot-volume|data-robot-model|data-svg)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
@@ -301,7 +303,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const page = await readFile(join(gallery, "index.html"), "utf8"), boucle = await readFile(join(gallery, "accueil", "boucle.js"), "utf8");
   for (const [attribut, fichier] of [["data-v1", "lemegeton.svg"], ["data-v2", "lemegeton-v2.svg"], ["data-v3", "lemegeton-v3.svg"], ["data-v3-module", "lemegeton-v3.js"]]) assert.ok(new RegExp(`${attribut}="\\./${fichier.replaceAll(".", "\\.")}\\?v=[0-9a-f]{10}"`).test(page), `index.html : ${attribut} manquant`);
   assert.ok(!page.includes("data-robot-truescreen") && !page.includes("truescreen.js"), "index.html : pas de True screen dans la présentation");
-  assert.ok(/<a class="button button-primary" href="\.\/espace\/3d\/">/.test(page) && page.indexOf('id="projet"') < page.indexOf('id="galerie"'), "index.html : présentation du projet et bouton de la salle 3D");
+  assert.ok(/<a class="button button-primary" href="\.\/espace\/3d\/">/.test(page), "index.html : présentation du projet et bouton de la salle 3D");
   assert.deepEqual([...boucle.matchAll(/(?:id: |dessin\(|modele\()"([^"]+)"/g)].map((m) => m[1]), ["v0", "v1", "v2", "v3", "3d", "robot"], "accueil : versions de la boucle");
   const { PARTIES, ecart, DUREE_ASSEMBLAGE } = await import(pathToFileURL(join(gallery, "accueil", "mouvement.js")).href);
   assert.equal(PARTIES.length, 7);
@@ -314,7 +316,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
 const espaceHtml = await readFile(join(gallery, "espace", "index.html"), "utf8");
 assert.ok(espaceHtml.includes('data-robot-volume="./espace.js?v=') && espaceHtml.includes('data-robot-model="../lemegeton-v3.js?v='), "espace/index.html ne charge pas la scène et le robot");
 assert.ok((await readFile(join(gallery, "espace", "espace.js"), "utf8")).includes("export async function attach"), "espace.js : attach manquant");
-for (const page of ["index.html", "svg/index.html", "modeles/index.html"]) assert.ok((await readFile(join(gallery, page), "utf8")).includes('espace/">Espace</a>'), `${page} : lien vers espace/ manquant`);
+for (const page of ["index.html", "carnet/index.html", "svg/index.html", "modeles/index.html"]) assert.ok((await readFile(join(gallery, page), "utf8")).includes('espace/">Espace</a>'), `${page} : lien vers espace/ manquant`);
 // Aperçu des yeux (eyes/) : page, iframe du moteur web et bundle généré par tools/build-eyes.mjs.
 const eyes = join(gallery, "eyes");
 const eyesHtml = await readFile(join(eyes, "index.html"), "utf8");
