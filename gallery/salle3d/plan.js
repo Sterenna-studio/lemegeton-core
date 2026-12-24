@@ -21,8 +21,12 @@ export const VIDES = [
   [R, PONT.x0, -2000, PORTE.z0], [R, PONT.x0, PORTE.z1, 2000],
   [PONT.x0, PONT.x1, -2000, PONT.z0], [PONT.x0, PONT.x1, PONT.z1, 2000],
 ];
+/** Plateau du bureau, et le Minitel posé dessus : sa place, puis ce qu'il occupe autour (du dos au bord du clavier). */
+export const BUREAU = [150, 390, -410, -234];
+export const PLATEAU = 114; // hauteur du dessus : sous ses épaules (132), pour qu'il pose les mains sur les touches
+export const MINITEL = { x: 248, z: -312, cote: 60, dos: 97, devant: 72 };
 /** Meubles fixes de la pièce : bureau, caisses, plante, garde-robe. */
-export const MEUBLES = [[150, 390, -R, -255], [-R, -270, -R, -270], [300, 380, -240, -160], [-R, -318, 10, 230]];
+export const MEUBLES = [[150, 390, -R, -227], [-R, -270, -R, -270], [300, 380, -200, -120], [-R, -318, 10, 230]];
 /** Pont : télescope, table, banc, deux plantes, et les coins coupés de l'octogone. */
 export const PLANTES_PONT = [[640, -262, 7], [640, 222, 19]];
 const autour = ({ x, z }, r) => [x - r, x + r, z - r, z + r];
@@ -39,7 +43,7 @@ export const MEUBLES_PONT = [
 /** Endroits où Lemegéton sait aller : place, cap, et ce qu'on en dit. */
 export const LIEUX = [
   { id: "socle", label: "Se recharger", x: SOCLE.x, z: SOCLE.z, cap: 20, texte: "Lemegéton se recharge sur son socle." },
-  { id: "minitel", label: "Le Minitel", x: 244, z: -196, cap: 180, texte: "Lemegéton tape sur le Minitel : 3615 LEMEGETON." },
+  { id: "minitel", label: "Le Minitel", x: 244, z: -176, cap: 180, texte: "Lemegéton tape sur le Minitel : 3615 LEMEGETON." },
   { id: "hublot", label: "Le hublot", x: -150, z: -320, cap: 190, texte: "Lemegéton regarde passer les étoiles." },
   { id: "garde-robe", label: "La garde-robe", x: -262, z: 120, cap: -90, texte: "Lemegéton change de tête." },
   { id: "pont", label: "Le pont d’observation", x: 905, z: 62, cap: 118, texte: "Le pont d’observation : une planète, ses anneaux, et le silence." },

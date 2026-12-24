@@ -3,8 +3,8 @@
 // télescope, une table holographique et un banc. Et le ciel, qu'on voit aussi par le hublot.
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "./textures.js?v=842f951d7b";
-import { PLANTES_PONT, PONT, PORTE, R, TABLE, TELESCOPE } from "./plan.js?v=0aa9473d00";
-import { pave, piece, plante } from "./salle.js?v=6990d5acb6";
+import { PLANTES_PONT, PONT, PORTE, R, TABLE, TELESCOPE } from "./plan.js?v=b493b8a484";
+import { pave, piece, plante } from "./salle.js?v=a91405e345";
 
 const uni = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o });
 const metal = (c = "#59626a") => uni(c, { roughness: .4, metalness: .7 });

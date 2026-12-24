@@ -10,7 +10,7 @@ import { mur as dessinMur, sol as dessinSol, tapis as dessinTapis } from "../esp
 import { OBJETS, CASE } from "../catalogues/objets.js?v=b9e9aab0da";
 import { couleur, emprise, pieces } from "../espace/objets.js?v=1997f7978b";
 import { box, frame } from "../moteur/geometrie.js?v=d755555dd4";
-import { EPAIS, MUR, PORTE, R, SOCLE } from "./plan.js?v=0aa9473d00";
+import { BUREAU, MINITEL, PLATEAU, EPAIS, MUR, PORTE, R, SOCLE } from "./plan.js?v=b493b8a484";
 import { boisDe, boiserUv, matiereSvg, suite, texture, toile } from "./textures.js?v=842f951d7b";
 
 const HUB = { x: -326 + 125, y: 340, l: 226, h: 176, r: 30 }; // hublot du mur du fond (centre, vitre)
@@ -168,7 +168,7 @@ export function minitel(ecran) {
   const g = new THREE.Group(), beige = uni("#cfc2a3", { roughness: .75 }), brun = uni("#4a3a2c");
   const s = new THREE.Shape([[0, 0], [86, 0], [94, 14], [94, 96], [84, 112], [0, 118], [-6, 108], [-6, 8]].map(([x, y]) => new THREE.Vector2(x, y)));
   const corps = piece(new THREE.ExtrudeGeometry(s, { depth: 114, bevelEnabled: true, bevelSize: 3, bevelThickness: 3, bevelSegments: 3 }), beige);
-  corps.rotation.y = Math.PI / 2; corps.position.set(-57, 0, 0);
+  corps.rotation.y = Math.PI / 2; corps.position.set(-57, 3, 0); // le biseau descend 3 sous la forme
   g.add(corps);
   const bord = cadre(104, 84, 9, 5, 12, uni("#2b2620", { roughness: .5 })); bord.position.set(-3, 62, 8);
   const dalle = new THREE.Mesh(new THREE.SphereGeometry(190, 24, 18, Math.PI / 2 - .24, .48, Math.PI / 2 - .19, .38), ecran);
@@ -322,24 +322,24 @@ export function construireSalle({ decor, places, ecrans, tete }) {
   lampes.push({ lumiere: lueurSocle, force: 260, veille: true });
 
   // Bureau, Minitel dont l'écran vit, lampe d'architecte et chaise.
-  const bureau = new THREE.Group(), b = boisDe("#a86c35");
-  bureau.add(pave(150, 390, 148, 164, -410, -262, b, 4));
-  for (const [x, z] of [[158, -402], [370, -402], [158, -282], [370, -282]]) bureau.add(pave(x, x + 14, 0, 148, z, z + 14, b, 3));
-  bureau.add(pave(292, 366, 96, 148, -398, -272, boisDe("#9a6431"), 3));
-  for (const y of [100, 124]) bureau.add(pave(297, 361, y, y + 20, -275, -268, b, 2), pave(322, 336, y + 8, y + 12, -268, -264, METAL(), 1));
+  const bureau = new THREE.Group(), b = boisDe("#a86c35"), sous = PLATEAU - 16;
+  bureau.add(pave(BUREAU[0], BUREAU[1], sous, PLATEAU, BUREAU[2], BUREAU[3], b, 4));
+  for (const [x, z] of [[158, -402], [370, -402], [158, -254], [370, -254]]) bureau.add(pave(x, x + 14, 0, sous, z, z + 14, b, 3));
+  bureau.add(pave(292, 366, sous - 52, sous, -398, -244, boisDe("#9a6431"), 3));
+  for (const y of [sous - 48, sous - 24]) bureau.add(pave(297, 361, y, y + 20, -247, -240, b, 2), pave(322, 336, y + 8, y + 12, -240, -236, METAL(), 1));
   const toileMinitel = toile(320, 250);
   const texMinitel = texture(toileMinitel);
   // La dalle est un morceau de sphère : on étire l'image sur son étendue.
   const dalle = new THREE.MeshStandardMaterial({ color: "#05080a", emissive: "#fff", emissiveMap: texMinitel, emissiveIntensity: 1.3, roughness: .15 });
-  const mini = minitel(dalle); mini.position.set(258, 164, -352);
-  const lueurMini = new THREE.PointLight("#7ddfff", 160, 260, 1.4); lueurMini.position.set(258, 235, -270);
+  const mini = minitel(dalle); mini.position.set(MINITEL.x, PLATEAU, MINITEL.z);
+  const lueurMini = new THREE.PointLight("#7ddfff", 160, 260, 1.4); lueurMini.position.set(MINITEL.x, PLATEAU + 71, -262);
   const lampe = new THREE.Group(), m = uni("#c4302b", { roughness: .4, metalness: .2 });
   const bras = (x0, y0, x1, y1) => { const l = Math.hypot(x1 - x0, y1 - y0), p = cylindre(2, 2, l, METAL(), 0, 0, 0, 10); p.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); p.rotation.z = -Math.atan2(x1 - x0, y1 - y0); return p; };
   const abat = tour([[6, 0], [9, -4], [22, -26], [21, -26], [7, -4]], uni("#c4302b", { side: THREE.DoubleSide, roughness: .4 })); abat.position.set(-22, 96, 0); abat.rotation.z = -.35;
   const ampoule = piece(new THREE.SphereGeometry(6, 16, 12), lueur("#ffe2a0", 3), -27, 80, 0, { ombre: false });
   const lum = new THREE.PointLight("#ffd28a", 1, 460, 1.3); lum.position.set(-30, 72, 20);
   lampe.add(tour([[0, 0], [16, 0], [16, 4], [3, 7], [0, 7]], m), bras(0, 5, 20, 55), bras(20, 55, -20, 98), abat, ampoule, lum);
-  lampe.position.set(364, 164, -386);
+  lampe.position.set(364, PLATEAU, -386);
   bureau.add(mini, lueurMini, lampe);
   racine.add(bureau);
   lampes.push({ lumiere: lueurMini, force: 160, veille: true }, { lumiere: lum, force: 520, matiere: ampoule.material });
@@ -359,7 +359,7 @@ export function construireSalle({ decor, places, ecrans, tete }) {
   racine.add(c1, c2);
   flottants.push(c2);
 
-  const p1 = plante(100, 14, 5); p1.position.set(340, 0, -200); p1.scale.setScalar(1.05);
+  const p1 = plante(100, 14, 5); p1.position.set(340, 0, -160); p1.scale.setScalar(1.05);
   racine.add(p1);
 
   // Garde-robe de têtes : une vraie tête par type d'écran, dans sa case.

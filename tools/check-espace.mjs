@@ -274,6 +274,12 @@ cas("salle 3D : chaque endroit s'atteint de partout, sans traverser meubles ni v
     }
   }
 });
+cas("salle 3D : le Minitel tient sur son bureau, sans toucher le mur", () => {
+  const { MINITEL: m, BUREAU: [x0, x1, z0, z1], MEUBLES: [bureau] } = PLAN;
+  assert.ok(m.z - m.dos > -PLAN.R + 5, "le dos du Minitel est dans le mur");
+  assert.ok(m.x - m.cote >= x0 && m.x + m.cote <= x1 && m.z - m.dos >= z0 && m.z + m.devant <= z1, "le Minitel dépasse du bureau");
+  assert.ok(bureau[0] <= x0 && bureau[1] >= x1 && bureau[2] <= z0 && bureau[3] >= z1, "le bureau dépasse de sa place au sol");
+});
 const BUTEES = await charger("salle3d/butees.js");
 cas("salle 3D : le vrai robot reste dans ses butées, quel que soit le geste du catalogue", () => {
   for (const pitch of [-90, -45, 0, 30, 68, 80, 140, 180]) for (const coude of [-20, 0, 40, 96, 140]) for (const roll of [-30, 0, 9, 126]) for (const l of [-90, 0, 90]) {
