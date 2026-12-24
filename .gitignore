@@ -83,6 +83,11 @@
 !/gallery/reel/fabrication/*.css
 !/gallery/reel/fabrication/*.js
 !/gallery/reel/fabrication/*.glb
+!/gallery/reel/fabrication/sons/
+!/gallery/reel/fabrication/sons/*.mp3
+!/tools/sons/
+!/tools/sons/sources/
+!/tools/sons/sources/*.mp3
 !/gallery/modeles/vendor/*.js
 !/gallery/modeles/vendor/*.txt
 !/tools/build-lemegeton-svg-v2.mjs

@@ -80,7 +80,7 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
   modèle `modeles/lemegeton-reel.glb` vient de `tools/lemegeton-3d/build-reel.mjs`, sa planche de
   visages de `robot-reel/outils/visages.mjs` ; ses programmes sont dans `robot-reel/`.
 - `reel/fabrication/` : son montage en 54 étapes animées, ses pièces par procédé et l’essai des
-  articulations, et un bureau où il salue, hoche la tête et roule. `sons.js` calcule les bruits de moteur dent par dent. `montage.glb` et `donnees.js` viennent de `tools/lemegeton-3d/build-fabrication.mjs`.
+  articulations, et un bureau où il salue, hoche la tête et roule. `sons.js` joue de vrais moteurs CC0 (`sons/`, tirés de `tools/sons/`). `montage.glb` et `donnees.js` viennent de `tools/lemegeton-3d/build-fabrication.mjs`.
 - `eyes/` : l’aperçu des moteurs d’yeux.
 
 ## Rotation
