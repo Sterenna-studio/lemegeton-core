@@ -97,7 +97,7 @@ const bodyStrip = `<rect x="30" y="5" width="100" height="7" rx="3.5" fill="${K.
 // Dos du corps (160 × 100) : plaque de la fiche et prises du Minitel.
 const bodyBack = `<rect x="36" y="12" width="88" height="32" rx="3" fill="${K.black}" stroke="#6b6863" stroke-width="1.5"/>
 <text x="80" y="26" font-family="Verdana, sans-serif" font-size="9.5" fill="${K.plate}" text-anchor="middle" letter-spacing=".6">LEMEGETON</text>
-<text x="80" y="38" font-family="Verdana, sans-serif" font-size="7" fill="${K.plate}" text-anchor="middle" letter-spacing=".6">MINITEL BOT</text>
+<text x="80" y="38" font-family="Verdana, sans-serif" font-size="7" fill="${K.plate}" text-anchor="middle" letter-spacing=".6">LMG-C03</text>
 <rect x="40" y="56" width="80" height="18" rx="3" fill="${K.dark}" stroke="${K.line}" stroke-width="1.5"/>
 <g fill="${K.black}"><circle cx="54" cy="65" r="4.5"/><circle cx="69" cy="65" r="3"/><rect x="82" y="61" width="30" height="8" rx="2"/></g>
 ${screws([[9, 9], [151, 9], [9, 91], [151, 91]])}`;

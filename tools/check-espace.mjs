@@ -298,7 +298,12 @@ cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
   for (const nom of ["cou", "tete", "antenne", "bouton_rouge", ...["g", "d"].flatMap((s) => ["epaule", "bras", "coude", "avantbras", "main", "doigts", "cuisse", "tibia", "pied"].map((o) => `${o}_${s}`))]) assert.ok(os[nom], `os ${nom} manquant`);
   assert.deepEqual(animations.map((a) => a.name), ["marche", "salut"]);
   const tient = (nom, v) => assert.ok(v >= os[nom].min - 1e-9 && v <= os[nom].max + 1e-9, `${nom} : ${v} hors de ${os[nom].min} à ${os[nom].max}`);
-  for (const e of EMOTES) for (let t = 0; t <= e.duree; t += .05) {
+  // Clavier adressable : une touche par maillage, dans l'ordre de catalogues/claviers.js.
+  for (const [genre, n] of [["lettres", 27], ["fonction", 5]]) for (let i = 0; i < n; i += 1) assert.ok(nodes.some((x) => x.extras?.touche === genre && x.extras.rang === i && x.mesh != null && x.extras.centre?.length === 3), `touche ${genre} ${i} manquante`);
+  // Bouton rouge : pendant l'appui, la pose passe les butées telle quelle, tête tournée vers la main.
+  const appui = POSE.BOUTON.cles.find((c) => c.t === 1.05), tenu = POSE.permise({ ...appui.tete, bras: [{}, appui.gauche] });
+  assert.ok(tenu.lacet >= 25 && tenu.bras[1].pitch === appui.gauche.pitch && tenu.bras[1].roll === appui.gauche.roll && tenu.bras[1].coude === appui.gauche.coude, "bouton rouge : pose rabotée par les butées");
+  for (const e of [...EMOTES, { ...EMOTES.find((x) => x.id === "bouton"), ...POSE.BOUTON }]) for (let t = 0; t <= e.duree; t += .05) {
     const p = GESTE.pose(e, t), q = POSE.permise({ lacet: p.headYaw, tangage: p.headPitch, bras: p.armPoses });
     tient("cou", q.lacet); tient("tete", q.tangage);
     for (const b of q.bras) { tient("epaule_g", b.pitch); tient("coude_g", b.coude); assert.ok(b.roll >= -6 && b.roll <= 126); if (b.pitch >= 140) assert.ok(b.roll >= 40, "bras levé trop près de la tête"); }

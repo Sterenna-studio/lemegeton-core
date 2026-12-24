@@ -72,3 +72,21 @@ export function permise({ lacet = 0, tangage = 0, bras = [] }) {
     }),
   };
 }
+
+/**
+ * Appuyer sur son bouton rouge (LMG-A) : il tourne la tête vers sa main gauche, ce qui dégage le
+ * côté de la tête et lui présente le bouton ; le bras monte écarté, puis se rabat et le doigt appuie.
+ * Mêmes temps que dans le catalogue. Trajet mesuré sur les maillages : la main ne traverse plus la tête.
+ */
+const appuyer = { pitch: 86, roll: 35, coude: 90 }, tournee = { lacet: 30, tangage: -6 };
+export const BOUTON = {
+  doigts: 45,
+  cles: [
+    { t: 0 },
+    { t: .6, gauche: { pitch: 80, roll: 46, coude: 50 }, tete: tournee },
+    { t: 1.05, gauche: appuyer, tete: tournee },
+    { t: 1.45, gauche: appuyer, tete: tournee },
+    { t: 1.85, gauche: { pitch: 78, roll: 46, coude: 45 }, tete: tournee },
+    { t: 2.8 },
+  ],
+};

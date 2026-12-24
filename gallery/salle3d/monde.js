@@ -17,11 +17,15 @@ import { EMOTES, LECTURE } from "../catalogues/emotes.js?v=09103b2be0";
 import { pose as poseEmote } from "../espace/emotes.js?v=7f59ede212";
 import { charger } from "../espace/etat.js?v=3b41a80b49";
 import { decorDeGraine, nouvelleGraine } from "../espace/graine.js?v=8aacf2ff8c";
+import { AUTO, CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
+import { auto as clavierAuto, lueur as lueurClavier, toucheDe, touches as etatTouches } from "../espace/claviers.js?v=b171356f2c";
+import { couleur } from "./clavier3d.js?v=b9c42d50ea";
 import { TOUCHES, directionClavier } from "../espace/controles.js?v=30b4e13895";
 import { LIVRE_18, etatLecture } from "../espace/livre-volume.js?v=a4f9f5fe4e";
 import { elargir, longueur, trajet } from "../espace/trajet.js?v=6b85610f58";
-import { chargerRobot } from "./robot3d.js?v=bed9ade84a";
-import { MODELES, chargerModele } from "./modeles3d.js?v=3ec6bdfa6a";
+import { chargerRobot } from "./robot3d.js?v=e9aa5f216c";
+import { BOUTON } from "./pose.js?v=dd9e1ee4b6";
+import { MODELES, chargerModele } from "./modeles3d.js?v=e7de9da324";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
 import { construireSalle } from "./salle.js?v=a91405e345";
 import { construireCiel, construirePont } from "./pont.js?v=6a8d3638cb";
@@ -35,19 +39,6 @@ const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 const vers = (a, b, k) => a + (b - a) * k;
 const angle = (d) => ((d + 180) % 360 + 360) % 360 - 180;
 
-// Appuyer sur son bouton : ici les bras ne traversent pas la tête, alors il la tourne un peu vers
-// sa main et monte l'avant-bras juste devant elle. Mêmes temps que dans le catalogue.
-const main = { pitch: 68, roll: 14, stretch: .22 };
-const BOUTON = {
-  cles: [
-    { t: 0 },
-    { t: .55, gauche: { ...main, coude: 20 }, tete: { lacet: 10 } },
-    { t: 1.05, gauche: { ...main, coude: 94 }, tete: { lacet: 10 } },
-    { t: 1.45, gauche: { ...main, coude: 94 }, tete: { lacet: 10 } },
-    { t: 1.8, gauche: { ...main, coude: 40 }, tete: { lacet: 6 } },
-    { t: 2.8 },
-  ],
-};
 const GESTES = EMOTES.map((e) => (e.id === "bouton" ? { ...e, ...BOUTON } : e));
 
 function livre3d() {
@@ -224,6 +215,39 @@ export async function demarrer(figure, { svg, modele }) {
     boutons();
     if (bavard) annoncer(e.texte);
   }
+  // --- clavier du torse : les modes de la pièce v2, sur les vraies touches de LMG-A ---
+  const modeDe = (id) => MODES.find((m) => m.id === id) ?? MODES.find((m) => m.id === CLAVIER_DEFAUT);
+  const clavier = { mode: modeDe(etat.robot.clavier?.mode).id, auto: etat.robot.clavier?.auto === true, prochain: 0, respecte: 0 };
+  const frappes = { lettres: new Map(), fonction: new Map() };
+  const sansClavier = () => (actif.roule ? " Le clavier de LMG-R01, lui, est d’un seul bloc : à voir sur LMG-A01." : "");
+  function choisirClavier(m) {
+    clavier.mode = m.id;
+    if (clavier.auto) clavier.respecte = temps + AUTO.respect;
+    frappes.lettres.clear(); frappes.fonction.clear();
+    annoncer(`${m.texte}${clavier.auto ? ` Il garde votre choix ${AUTO.respect} s, puis reprend la main.` : ""}${sansClavier()}`);
+  }
+  function basculerAuto() {
+    clavier.auto = !clavier.auto; clavier.prochain = temps + 2; clavier.respecte = 0;
+    annoncer((clavier.auto ? "Clavier en mode auto : Lemegéton choisit lui-même." : "Mode auto coupé : le clavier garde son mode.") + sansClavier());
+  }
+  // « Votre clavier » : seuls le rang de la touche et l'instant sont gardés, le temps de l'animation.
+  document.addEventListener("keydown", (e) => {
+    if (modeDe(clavier.mode).type !== "simulation" || e.key === " " || /^(Shift|Control|Alt|Meta|AltGraph|CapsLock|Tab)$/.test(e.key) || e.target.closest?.("input, select, textarea")) return;
+    const f = FONCTION[e.key];
+    if (f) frappes.fonction.set(f.touche, temps); else frappes.lettres.set(toucheDe(e.key, modeDe("lettres").texte_touches), temps);
+  });
+  function animerClavier(dt) {
+    if (clavier.auto && !reduit.matches) {
+      const avant = clavier.mode;
+      Object.assign(clavier, clavierAuto(AUTO, clavier, temps, Math.random()));
+      if (clavier.mode !== avant) boutons();
+    }
+    const m = modeDe(clavier.mode), t = reduit.matches && m.type !== "simulation" ? 0 : temps, l = lueurClavier(m, t);
+    robot.clavier.peindre(dt, etatTouches(m, t, frappes));
+    if (l) couleur(robot.lueur.color, l);
+    robot.lueur.intensity = l ? 60 + 900 * (1 - energie) : 0;
+  }
+
   function lumiere(on) {
     allume = on; boutons();
     annoncer(on ? "Lumière allumée." : "Lumière éteinte : l’écran, le socle et la table éclairent.");
@@ -263,6 +287,8 @@ export async function demarrer(figure, { svg, modele }) {
   bouton(zone("gestes"), "Lire son livre", () => jouer(LECTURE));
   for (const id of robot.emotions) bouton(zone("humeurs"), robot.visages[id].label, () => humeur(id), () => L.humeur === id);
   for (const e of ECRANS) bouton(zone("ecrans"), e.label, () => choisirEcran(e), () => ecran.id === e.id);
+  for (const m of MODES) bouton(zone("claviers"), m.label, () => choisirClavier(m), () => clavier.mode === m.id);
+  bouton(zone("claviers"), "Auto", basculerAuto, () => clavier.auto);
   for (const f of FAMILLES) {
     const z = zone("decor");
     if (!z) break;
@@ -302,7 +328,9 @@ export async function demarrer(figure, { svg, modele }) {
     if (!appui || Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 6 || e.button) { appui = null; return; }
     appui = null;
     viser(e);
-    if (rayon.intersectObject(actif.groupe, true).length) {
+    const vise = rayon.intersectObject(actif.groupe, true);
+    if (vise.length) {
+      if (!actif.roule && robot.clavier.appuyer(vise[0].object)) { annoncer("Clic ! Une touche de son clavier."); return; }
       if (L.emote === LECTURE) { L.emote = null; jouer(GESTES.find((x) => x.id === "haussement")); annoncer("Pris sur le fait ! Ce n’était qu’un vieux catalogue d’ordinateurs."); return; }
       const i = robot.emotions.indexOf(L.humeur);
       humeur(robot.emotions[(i + 1) % robot.emotions.length]); boutons();
@@ -388,7 +416,7 @@ export async function demarrer(figure, { svg, modele }) {
       if (e.visage) visage = e.visage;
       if (q.jump > 0 && L.y === 0) L.sautEmote = q.jump; else if (!q.jump) L.sautEmote = 0;
       if (e.appui && L.te > e.appui[0] && L.te < e.appui[1]) p.appui = 1;
-      p.doigts = e.id === "attraper" || e === LECTURE ? 48 : e.id === "salut" ? 4 : 12;
+      p.doigts = e.doigts ? e.doigts : e.id === "attraper" || e === LECTURE ? 48 : e.id === "salut" ? 4 : 12;
       if (L.te >= e.duree) { L.emote = null; L.sautEmote = 0; annoncer(`Lemegéton est là. ${allume ? "" : "Il fait sombre, mais son écran brille."}`.trim()); }
     } else L.sautEmote = 0;
     livre.montrer(L.emote === LECTURE ? L.te : 0, LECTURE.duree);
@@ -460,6 +488,7 @@ export async function demarrer(figure, { svg, modele }) {
     const sautE = L.sautEmote ? L.sautEmote * ECHELLE : 0;
     corps.position.set(L.x, L.y + sautE + (Math.hypot(L.x - SOCLE.x, L.z - SOCLE.z) < 62 ? 9 : 0) + (L.x > -230 && L.x < 150 && L.z > -150 && L.z < 210 && decor.tapis !== "aucun" ? 3 : 0), L.z);
     corps.rotation.y = L.cap * RAD;
+    animerClavier(dt);
     robot.visage.peindre(visage, ecran, { cligne: L.cligne < 0, regard: L.regard, parole });
 
     // Porte : elle coulisse quand il approche.

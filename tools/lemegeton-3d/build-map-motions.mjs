@@ -1,10 +1,13 @@
-// Onglet « Map motions » de LMG-A : les gestes du site rejoués sur ses articulations.
+// Onglet « Map motions » de LMG-A01 : les gestes du site rejoués sur ses articulations.
 // Usage : node tools/lemegeton-3d/build-map-motions.mjs 150 .75   (vitesse de marche en mm/s, échelle)
+// Il écrit l’onglet dans cao/, et les tables brutes dans le dossier temporaire. La commande de 3D Builds les emballe :
+//   --tables map_motions.json --tab map_motions --uses thigh_l --uses shin_l --uses foot_l --uses sole_l
 import { writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 const G=new URL("../../gallery/", import.meta.url).href, CAO=new URL("./cao/", import.meta.url);
 const { EMOTES } = await import(G+"catalogues/emotes.js"); const { pose } = await import(G+"espace/emotes.js");
-const { jambes, allure, semelles, permise, borne } = await import(G+"salle3d/pose.js");
+const { jambes, allure, semelles, permise, borne, BOUTON } = await import(G+"salle3d/pose.js");
 const MARCHE=+process.argv[2], ECH=+process.argv[3], RAD=Math.PI/180;
 const vers=(a,b,k)=>a+(b-a)*k, T=4.5, N=90, SUB=6;
 const noms=["head_yaw","head_pitch","red_press",...["r","l"].flatMap(s=>["shoulder_pitch","shoulder_roll","elbow_flex","stretch","finger_curl","hip","knee","ankle"].map(j=>`${j}_${s}`)),"avant","lacet","roulis","haut"];
@@ -12,13 +15,13 @@ const lim={shoulder_pitch:[-60,180,0],shoulder_roll:[6,126,9],elbow_flex:[0,100,
 const val=Object.fromEntries(noms.map(n=>[n,[]])), clips=[], askRoll=[], askIn=[], askElbow=[], pire={};
 const cyc=4*76*Math.sin(27*RAD)*ECH, cad=Math.min(MARCHE/cyc,2.9);
 for(let m=0;m<9;m++){
-  const e=m?EMOTES[m-1]:null, col=Object.fromEntries(noms.map(n=>[n,[]])), vu={y:0,p:0,pli:0,d:12,b:[0,1].map(()=>({pitch:0,roll:9,stretch:0,coude:0}))}, pk={};
+  const e0=m?EMOTES[m-1]:null, e=e0?.id==="bouton"?{...e0,...BOUTON}:e0, col=Object.fromEntries(noms.map(n=>[n,[]])), vu={y:0,p:0,pli:0,d:12,b:[0,1].map(()=>({pitch:0,roll:9,stretch:0,coude:0}))}, pk={};
   for(let i=0;i<=N*SUB;i++){
     const t=i*T/(N*SUB), dt=T/(N*SUB), k=1-Math.exp(-dt*24);
     const on=e&&t<e.duree, q=on?pose(e,t):null;
     const raw={lacet:q?.headYaw??0,tangage:q?.headPitch??0,bras:q?.armPoses??[{},{}]};
     const b=permise(raw), sw=e?0:27, ph=2*Math.PI*cad*t;
-    if(i){vu.y=vers(vu.y,b.lacet,k);vu.p=vers(vu.p,b.tangage,k);vu.pli=vers(vu.pli,q?.crouch??0,k);vu.d=vers(vu.d,on?(e.id==="attraper"?48:e.id==="salut"?4:12):12,k);
+    if(i){vu.y=vers(vu.y,b.lacet,k);vu.p=vers(vu.p,b.tangage,k);vu.pli=vers(vu.pli,q?.crouch??0,k);vu.d=vers(vu.d,on?(e.doigts??(e.id==="attraper"?48:e.id==="salut"?4:12)):12,k);
       vu.b.forEach((o,j)=>{for(const c in o)o[c]=vers(o[c],b.bras[j][c],k);});}
     raw.bras.forEach((o,j)=>{const s="rl"[j];for(const [c,v] of [["shoulder_pitch",o.pitch??0],["shoulder_roll",o.roll??0],["elbow_flex",o.coude??0]]){const a=pk[c]??=[0,0];a[0]=Math.max(a[0],v);a[1]=Math.min(a[1],v);}});
     if(i%SUB)continue;
@@ -38,7 +41,7 @@ const g9=[1,9];
 const tables={};
 for(const n of noms.filter((n)=>!["avant","lacet","roulis"].includes(n)))tables["t_"+n]={axes:[g9,[0,T]],values:val[n]};
 tables.t_ask={axes:[g9],values:askRoll};tables.t_held={axes:[g9],values:val.shoulder_roll_r.map((c,i)=>Math.max(...c,...val.shoulder_roll_l[i]))};const mx=(j,f)=>val[j+"_r"].map((c,i)=>f(...c,...val[j+"_l"][i]));tables.t_ask_in={axes:[g9],values:askIn};tables.t_held_in={axes:[g9],values:mx("shoulder_roll",Math.min).map((v,i)=>askIn[i]<0?v:9)};tables.t_ask_el={axes:[g9],values:askElbow};tables.t_held_el={axes:[g9],values:mx("elbow_flex",Math.max)};console.log("pire",JSON.stringify(pire));tables.t_n={axes:[g9],values:clips};
-writeFileSync(new URL("map_motions.tables.txt",CAO),"data:application/gzip;base64,"+gzipSync(JSON.stringify(tables)).toString("base64"));
+const brut=join(tmpdir(),"map_motions.json");writeFileSync(brut,JSON.stringify(tables));console.log("tables :",brut);
 const L={};
 for(const n of noms)if(lim[n.replace(/_[rl]$/,"")]||n==="haut")L[n==="haut"?"corps_haut":n]=`t_${n}(motion, time)`;
 const part={head_yaw:["neck"],head_pitch:["head"],red_press:["red_button"]};
@@ -63,8 +66,8 @@ rows:[
 {name:"Temps",slider:"time",range:[0,T],start:0,step:.05,value:"{time:1} s",play:true,loop:true,note:"À la vitesse du site. Glissez pour vous arrêter sur un instant."},
 {name:"Bras écartés",parts:pr("shoulder_roll"),value:"{t_ask(motion):0}° → {t_held(motion):0}°",warn:"t_ask(motion) - t_held(motion) - 0.5",look:"front",note:"Le plus grand angle demandé par le catalogue du site, puis celui que l’épaule atteint. En rouge, elle s’arrête à sa butée de 126°."},
 {name:"Bras rentrés",parts:pr("shoulder_roll"),value:"{t_ask_in(motion):0}° → {t_held_in(motion):0}°",warn:"t_held_in(motion) - t_ask_in(motion) - 0.5",look:"front",note:"Demandé, puis tenu. La butée est à 6°. La salle 3D la dépasse un peu, jusqu’à -1°, quand les bras sont devant lui."},
-{name:"Coude plié",parts:pr("elbow_flex"),value:"{t_ask_el(motion):0}° → {t_held_el(motion):0}°",warn:"t_ask_el(motion) - t_held_el(motion) - 0.5",look:"right",note:"Demandé, puis tenu. Bras levé, la salle 3D retient le coude à 96°. Au geste 9, sa main entre quand même d’environ 9 mm dans le côté de la tête."},
-{name:"Cou",parts:["neck"],value:"{head_yaw:0}°",look:"top",note:"Sur le site : tete.lacet. Butées : -60° à 60°."},
+{name:"Coude plié",parts:pr("elbow_flex"),value:"{t_ask_el(motion):0}° → {t_held_el(motion):0}°",warn:"t_ask_el(motion) - t_held_el(motion) - 0.5",look:"right",note:"Demandé, puis tenu. Bras levé, la salle 3D retient le coude à 96°."},
+{name:"Cou",parts:["neck"],value:"{head_yaw:0}°",look:"top",note:"Sur le site : tete.lacet. Butées : -60° à 60°. Au geste 9, il tourne la tête de 30° pour présenter son bouton à sa main."},
 {name:"Hochement",parts:["head"],value:"{head_pitch:0}°",look:"right",note:"Sur le site : tete.tangage. Butées : -20° à 25°."},
 {name:"Épaule levée",parts:pr("shoulder_pitch"),value:two("shoulder_pitch"),look:"right",note:"Sur le site : pitch. Butées : -60° à 180°. D est son bras droit."},
 {name:"Épaule écartée",parts:pr("shoulder_roll"),value:two("shoulder_roll"),look:"front",note:"Sur le site : roll. Butées : 6° à 126°. Le repos du site, 0°, devient 9° ici."},

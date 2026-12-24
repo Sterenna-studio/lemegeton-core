@@ -4,8 +4,8 @@
 // Les données viennent de ./animations.js ; le robot est la v3bis (robots/v3bis.js), peint dans
 // des copies de lemegeton-v3.svg (son écran et ses visages). Rien n'est enregistré.
 
-import * as robot from "../robots/v3bis.js?v=71c82587d2";
-import { BIBLIOTHEQUE, FAMILLES, animation, collisions, decrireCle, poseA } from "./animations.js?v=34ec093d77";
+import * as robot from "../robots/v3bis.js?v=40fe2403fc";
+import { BIBLIOTHEQUE, FAMILLES, animation, collisions, decrireCle, poseA } from "./animations.js?v=f4f23cf04b";
 import { effets as effetsEmote } from "./emotes.js?v=7f59ede212";
 import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";

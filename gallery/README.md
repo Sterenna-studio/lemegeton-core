@@ -168,7 +168,8 @@ place (classes en `lmg5-`). Deux changements :
 
 ## Modèles 3D
 
-Noms des deux modèles : **LMG-A** (animé, `lemegeton-rig.glb`) et **LMG-R** (réel, `lemegeton-reel.glb`).
+Références : **LMG-A01** (animé, `lemegeton-rig.glb`), **LMG-R01** (réel, `lemegeton-reel.glb`) et
+**LMG-C03** (« carton » : `robots/v3bis.js`, pièce v2, studio, atelier). Chacun la porte dans le dos.
 Voir [canon/IDENTITE.md](../canon/IDENTITE.md).
 
 `modeles/*.glb` sont des copies allégées produites par `node tools/build-models.mjs`
@@ -222,8 +223,11 @@ l’atelier des animations ne changent pas.
 - **`salle3d/`** : `modeles3d.js` (l’autre corps au choix : le vrai robot, `?robot=vrai`), `butees.js` (limites du vrai robot), `plan.js` (mesures, meubles fixes, endroits) et `pose.js` (foulée, butées) sans
   navigateur, vérifiés par `tools/check-espace.mjs` ; `robot3d.js` (visage sur la vitre, pose),
   `salle.js`, `pont.js` (et le ciel), `textures.js`, `monde.js` (lumières, commandes, boucle).
+- **Clavier du torse** (`salle3d/clavier3d.js`) : les modes de la pièce v2 (lettres, RVB, pixel art, votre
+  clavier, auto) sur les 27 touches de lettres et les 5 de fonction de LMG-A01, un maillage par touche
+  (`touche_lettres_0`…). Un clic sur une touche l’enfonce. Celui de LMG-R01 est d’un seul bloc.
 - **Butées** : `permise()` ramène chaque geste à ce que le modèle peut faire sans que ses bras
-  traversent sa tête ; appuyer sur son bouton a donc son propre chemin (`BOUTON`, `monde.js`).
+  traversent sa tête ; appuyer sur son bouton a donc son propre chemin, tête tournée de 30° (`BOUTON`, `pose.js`).
 - La finesse de l’image baisse seule si l’appareil ne suit pas ; hors de l’écran, tout s’arrête.
 
 ## L’atelier des animations (espace/atelier/)

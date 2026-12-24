@@ -5,7 +5,8 @@
 // Repère du modèle : x à droite de l'image, y en haut, z vers l'avant ; unités : millimètres.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { allure, borne, jambes, permise, semelles } from "./pose.js?v=decb8308c6";
+import { allure, borne, jambes, permise, semelles } from "./pose.js?v=dd9e1ee4b6";
+import { clavier3d } from "./clavier3d.js?v=b9c42d50ea";
 import { fil, imageSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const RAD = Math.PI / 180;
@@ -114,6 +115,12 @@ export async function chargerRobot(url, svgV3) {
   lampe.target.position.set(-12, 150, 400);
   groupe.add(lampe, lampe.target);
 
+  const clavier = clavier3d(modele);
+  // Clavier allumé : une lueur devant le torse, réglée par la salle.
+  const lueur = new THREE.PointLight("#00e5ff", 0, 330, 1.4);
+  lueur.position.set(0, 168, 112);
+  groupe.add(lueur);
+
   const tourner = (nom, degres) => { const o = os[nom]; o.quaternion.setFromAxisAngle(o.userData.v, degres * RAD); };
   const glisser = (nom, d) => { const o = os[nom], [x, y, z] = o.userData.glisse; o.position.copy(neutre[nom]).add(new THREE.Vector3(x * d, y * d, z * d)); };
 
@@ -122,7 +129,7 @@ export async function chargerRobot(url, svgV3) {
   const vers = (a, b, k) => a + (b - a) * k;
 
   return {
-    groupe, os, visages, matieres, lampe, visage,
+    groupe, os, visages, matieres, lampe, visage, clavier, lueur,
     emotions: Object.keys(visages).filter((id) => id !== "blink"),
     /**
      * Applique une pose. dt : secondes ; phase et ampleur : la foulée ; pli : 0 debout, 1
