@@ -1,3 +1,5 @@
+// Page du carnet (carnet/) : la galerie d’images et la rotation. Les images sont à côté de ce script.
+const BASE = new URL(".", document.currentScript.src).href;
 const cards = [
   { id: "concept-board", image: "assets/concept-board.webp", category: "concept", label: "Planche de conception", title: "Un Minitel plein de caractère", description: "Vues, proportions et détails d’un premier univers: coque bois, clavier incliné, écran cathodique et antenne signal.", wide: true },
   { id: "concept-crt", image: "assets/concept-crt.webp", category: "concept", label: "Concept art", title: "Le petit poste", description: "Une piste de silhouette compacte, pensée autour du tube cathodique." },
@@ -39,7 +41,7 @@ function renderCards() {
     const imageBox = document.createElement("span");
     imageBox.className = "art-card__image";
     const image = document.createElement("img");
-    image.src = card.image;
+    image.src = BASE + card.image;
     image.alt = card.description;
     image.loading = index < 3 ? "eager" : "lazy";
     image.decoding = "async";
@@ -82,7 +84,7 @@ function setFilter(filter) {
 
 function showCard(card, index) {
   activeIndex = index;
-  lightboxImage.src = `./${card.image}`;
+  lightboxImage.src = BASE + card.image;
   lightboxImage.alt = card.description;
   lightboxTitle.textContent = card.title;
   lightboxDescription.textContent = card.description;
@@ -113,6 +115,8 @@ dialog.addEventListener("keydown", (event) => {
 });
 
 renderCards();
+// Les images allongent la page : une adresse en #rotation se recale une fois qu’elles sont posées.
+if (location.hash === "#rotation") addEventListener("load", () => document.querySelector("#rotation").scrollIntoView({ behavior: "instant" }));
 
 // Rotation en 13 images (rotation/frame-01..13.webp) : lecture à 4 images/s, pause,
 // curseur, et glisser sur l'image pour tourner. Arrêtée si l'on réduit les animations.
@@ -124,7 +128,7 @@ renderCards();
   const index = viewer.querySelector("[data-rotation-index]");
   const play = viewer.querySelector("[data-rotation-play]");
   const COUNT = 13;
-  const frames = Array.from({ length: COUNT }, (_, i) => `./rotation/frame-${String(i + 1).padStart(2, "0")}.webp`);
+  const frames = Array.from({ length: COUNT }, (_, i) => `${BASE}rotation/frame-${String(i + 1).padStart(2, "0")}.webp`);
   for (const src of frames) new Image().src = src;
   let frame = 0;
   let timer = 0;

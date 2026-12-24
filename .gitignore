@@ -104,6 +104,8 @@
 !/gallery/.htaccess
 !/gallery/assets/
 !/gallery/assets/*.webp
+!/gallery/carnet/
+!/gallery/carnet/*.html
 !/gallery/accueil/
 !/gallery/accueil/*.js
 !/tools/accueil/

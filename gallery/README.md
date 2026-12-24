@@ -67,7 +67,8 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
   robot. Chaque version arrive en sept grandes parties (`mouvement.js`), et repart en explosant en
   petits éléments. Un bouton par version arrête la boucle ; elle attend quand on manipule le robot,
   et ne joue pas avec le mouvement réduit. Les modèles 3D ne se chargent qu’à l’approche de leur
-  tour. En dessous : la présentation du projet, la galerie et la rotation en 13 images.
+  tour. En dessous : la présentation du projet.
+- `carnet/` : les 12 images de travail avec leurs filtres, et la rotation en 13 images (`app.js`).
 - `svg/` : les cinq versions SVG (v1 de face, v2 en quatre vues, v3 en volume, v4 à l’écran
   bombé, v5 en relief aux pièces séparables), avec « True screen ». La page est une galerie
   (`svg/galerie.js`) : une rangée de vignettes, et la version choisie s’affiche en grand en

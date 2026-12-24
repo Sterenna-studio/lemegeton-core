@@ -5,6 +5,9 @@
 import { assembler, exploser } from "./dessin.js?v=4afe186123";
 import { creerIllustration } from "./illustration.js?v=25f6bab315";
 
+// Anciennes adresses : la galerie et la rotation étaient sur l’accueil.
+if (["#galerie", "#rotation"].includes(location.hash)) location.replace(`./carnet/${location.hash}`);
+
 const figure = document.querySelector("[data-accueil]");
 const legende = figure.querySelector("[data-robot-mood]");
 const barre = figure.querySelector("[data-etapes]");
