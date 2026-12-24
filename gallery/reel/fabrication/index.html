@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="Le montage du vrai robot Lemegéton en 3D : 54 étapes animées, toutes les pièces rangées par procédé et l’essai des articulations.">
+  <link rel="canonical" href="https://sterenna.fr/lemegeton/reel/fabrication/">
+  <link rel="icon" type="image/webp" href="../../assets/icon.webp?v=9be2aa3">
+  <title>Lemegéton — la fabrication | Sterenna</title>
+  <link rel="stylesheet" href="../../styles.css?v=c6ac0d0f74">
+  <link rel="stylesheet" href="../reel.css?v=088914aab2">
+  <link rel="stylesheet" href="./fabrication.css?v=958002633d">
+  <script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three/addons/": "../../vendor/three/" } }</script>
+  <script type="module" src="./fabrication.js?v=84db12c892"></script>
+</head>
+<body id="top">
+  <header class="topbar">
+    <a class="wordmark" href="../../" aria-label="Lemegéton, carnet de création"><span class="wordmark-mark">S</span><span>STERENNA <i>·</i> LEMEGÉTON</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="../../#galerie">Galerie</a>
+      <a href="../../#rotation">Rotation</a>
+      <a href="../../modeles/">Modèles 3D</a>
+      <a href="../" aria-current="true">Vrai robot</a>
+      <a href="../../svg/">Versions SVG</a>
+      <a href="../../espace/">Espace</a>
+      <a href="../../eyes/">Les yeux</a>
+    </nav>
+  </header>
+
+  <main class="reel fab">
+    <section class="page-head" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="signal-dot signal-dot-cyan"></span> PROJET · PAS ENCORE CONSTRUIT</p>
+      <h1 id="page-title">Le monter,<br><em>pièce par pièce.</em></h1>
+      <p>Les 54 étapes du montage, animées à partir des plans du robot. Regardez-les une par une ou d’une traite, sortez toutes ses pièces, ou faites bouger ses articulations.</p>
+    </section>
+
+    <section class="fab__atelier" aria-label="L’atelier en 3D">
+      <div class="fab__onglets" role="tablist" aria-label="Que regarder">
+        <button type="button" role="tab" id="onglet-montage" aria-controls="fab-montage" aria-selected="true" data-fab-onglet="montage">Montage</button>
+        <button type="button" role="tab" id="onglet-pieces" aria-controls="fab-pieces" aria-selected="false" tabindex="-1" data-fab-onglet="pieces">Pièces</button>
+        <button type="button" role="tab" id="onglet-essais" aria-controls="fab-essais" aria-selected="false" tabindex="-1" data-fab-onglet="essais">Essais</button>
+        <button class="robot-chip fab__son" type="button" aria-pressed="false" data-fab-son>Son coupé</button>
+      </div>
+      <div class="fab__corps">
+        <div class="fab__vue" data-fab-vue role="img" aria-label="Le robot en 3D, à faire tourner">
+          <p class="fab__attente" data-fab-attente>Chargement des pièces…</p>
+          <div class="fab__plaques" data-fab-plaques hidden></div>
+        </div>
+
+        <div class="fab__panneau" id="fab-montage" role="tabpanel" aria-labelledby="onglet-montage">
+          <div class="fab__etape" aria-live="polite">
+            <p class="page-card__meta" data-fab-num></p>
+            <h2 data-fab-titre></h2>
+            <p data-fab-texte></p>
+            <p class="fab__garde" data-fab-garde hidden></p>
+            <ul class="fab__ajouts" data-fab-ajouts aria-label="Pièces ajoutées"></ul>
+          </div>
+          <div class="fab__lecteur">
+            <input type="range" min="1" max="54" value="1" data-fab-curseur aria-label="Étape">
+            <div class="page-card__row">
+              <button class="robot-chip" type="button" data-fab-prec>← Avant</button>
+              <button class="robot-chip" type="button" data-fab-revoir>Revoir</button>
+              <button class="robot-chip" type="button" data-fab-suiv>Après →</button>
+              <button class="robot-chip" type="button" data-fab-lecture aria-pressed="false">Tout enchaîner</button>
+            </div>
+          </div>
+          <ol class="fab__liste" data-fab-liste aria-label="Toutes les étapes"></ol>
+        </div>
+
+        <div class="fab__panneau" id="fab-pieces" role="tabpanel" aria-labelledby="onglet-pieces" hidden>
+          <div class="fab__etape">
+            <h2>Toutes les pièces</h2>
+            <p>Rangées selon la façon de les obtenir, avec la place qu’elles prennent dans le robot. Choisissez-en une pour la voir de près.</p>
+            <button class="robot-chip" type="button" data-fab-tout>Tout voir</button>
+          </div>
+          <div class="fab__pieces" data-fab-pieces></div>
+        </div>
+
+        <div class="fab__panneau" id="fab-essais" role="tabpanel" aria-labelledby="onglet-essais" hidden>
+          <div class="fab__etape">
+            <h2>Essayer ses articulations</h2>
+            <p>Avec les limites et les vitesses prévues par son programme. C’est une animation : ni le poids, ni l’équilibre ne sont simulés ici.</p>
+            <div class="page-card__row" role="group" aria-label="Gestes">
+              <button class="robot-chip" type="button" data-fab-geste="salut">Saluer</button>
+              <button class="robot-chip" type="button" data-fab-geste="regarde">Regarder autour</button>
+              <button class="robot-chip" type="button" data-fab-geste="danse">Danser</button>
+              <button class="robot-chip" type="button" data-fab-geste="roule">Rouler 6 cm</button>
+              <button class="robot-chip" type="button" data-fab-geste="repos">Au repos</button>
+            </div>
+          </div>
+          <div class="fab__axes" data-fab-axes></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reel__texte" aria-label="À savoir">
+      <article class="reel__etat">
+        <h2>Avant de se lancer</h2>
+        <p><strong>Rien n’a été construit.</strong> Ce montage vient du modèle 3D ; personne ne l’a encore suivi avec de vraies pièces. Faites vérifier les plans, les fusibles et la batterie par quelqu’un de qualifié avant de construire ou de brancher quoi que ce soit.</p>
+        <p>Ces résumés ne suffisent pas pour le monter : les réglages, les branchements et les mesures sont dans le guide complet.</p>
+      </article>
+      <article>
+        <h2>Ce que montre l’animation</h2>
+        <p>Chaque pièce arrive dans son vrai sens de montage. Les fils sont schématiques : ils disent quelle carte va à quelle autre, pas sur quelle broche. Les sons sont fabriqués par la page, ils n’ont pas été enregistrés sur un robot.</p>
+      </article>
+      <article>
+        <h2>Les plans</h2>
+        <p>Spécifications, guide complet et fichiers de CAO sont dans le dépôt.</p>
+        <p><a class="text-link" href="https://github.com/Sterenna-studio/lemegeton-core/blob/main/robot-reel/conception/SPECIFICATIONS.md">Spécifications <span aria-hidden="true">↗</span></a></p>
+        <p><a class="text-link" href="https://github.com/Sterenna-studio/lemegeton-core/blob/main/robot-reel/conception/GUIDE_MONTAGE.md">Guide de montage <span aria-hidden="true">↗</span></a></p>
+        <p><a class="text-link" href="../">Retour au vrai robot <span aria-hidden="true">←</span></a></p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="footer-brand" href="https://sterenna.fr/">STERENNA</a>
+    <span>Un carnet de création · Limoges, France</span>
+    <a href="../../">Retour au carnet ↑</a>
+  </footer>
+</body>
+</html>
