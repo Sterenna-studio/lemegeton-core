@@ -11,11 +11,13 @@ Présentation et modèle 3D : [sterenna.fr/lemegeton/reel](https://sterenna.fr/l
 | --- | --- |
 | `commun/` | Limites des articulations, ordre des gestes, roues, touches, radio, dessin du visage, couleurs des lumières. Aucune dépendance. |
 | `corps/` | ESP32-S3-DevKitC-1 : servos (PCA9685), roues (DRV8833), capteurs de bord, touches, lumières, son. |
-| `visage/` | Waveshare ESP32-S3-Touch-LCD-7 (800 × 480) : l’écran. |
+| `visage/` | Waveshare ESP32-S3-Touch-LCD-7 (800 × 480) : l’écran. Seul, sans le corps : [`PREMIER_ESSAI.md`](PREMIER_ESSAI.md). |
 | [`conception/`](conception/SPECIFICATIONS.md) | Spécifications, guide de montage, assemblage STEP et sources du modèle 3D. |
 | `../gallery/reel/fabrication/` | La page du montage animé ; ses données se refont avec `node tools/lemegeton-3d/build-fabrication.mjs`. |
 | `essais/` | Essais sur PC et contrôle de types. |
 | `outils/` | `visages.mjs` tire les visages du SVG v3 et met à jour la planche de `gallery/reel/` ; `guide.py` écrit le guide de montage. |
+
+**Par où commencer : [le premier essai, son visage tout seul](PREMIER_ESSAI.md).** Un écran, un câble, aucun moteur.
 
 ## Ce que le programme s’interdit
 

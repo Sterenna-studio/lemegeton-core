@@ -408,20 +408,41 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .salle3d-toile:active { cursor: grabbing; }
 .salle3d-toile:focus-visible { outline: 2px solid var(--acid); outline-offset: -4px; }
 .salle3d-attente { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; color: var(--muted); }
-.salle3d figcaption .page-card__mood { margin: 0 0 16px; }
+.salle3d figcaption .page-card__mood { margin: 0; }
 .salle3d-jauge { position: absolute; top: 14px; left: 14px; width: min(170px, 34%); pointer-events: none; }
 .salle3d-jauge svg { display: block; width: 100%; }
 .salle3d-mesure { position: absolute; right: 14px; bottom: 14px; padding: 4px 8px; font: 12px/1.4 monospace; color: #fff; background: rgba(0, 0, 0, .7); border-radius: 6px; pointer-events: none; }
-.salle3d-groupe { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
-.salle3d-groupe h2 { margin: 0; padding-top: 8px; color: var(--muted); font: 500 12px/1.2 var(--sans); }
-.salle3d-groupe .page-card__row { margin: 0; justify-content: flex-start; flex-wrap: wrap; }
+.salle3d-groupe { padding: 10px 0; }
+.salle3d-groupe + .salle3d-groupe { border-top: 1px solid var(--line); }
+.salle3d-panneau h3 { margin: 0 0 8px; color: var(--muted); font: 500 12px/1.2 var(--sans); }
+.salle3d-panneau .page-card__row { margin: 0; justify-content: flex-start; gap: 6px; }
 .salle3d .robot-chip { font-size: 12px; min-height: 32px; }
 .salle3d-label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
 .salle3d-color { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #1c1f1c; cursor: pointer; }
 .salle3d-range { width: 130px; min-height: 32px; accent-color: #ff3dff; }
 .salle3d-choix { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #1c1f1c; color: var(--ink); font: inherit; }
 .salle3d-aide { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
-.salle3d-onglets { display: none; }
+/* Le panneau « i » : à droite de la salle ; sur téléphone debout, une feuille en bas. */
+.salle3d-i { position: absolute; z-index: 2; top: 50%; right: 14px; width: 44px; height: 44px; margin-top: -22px; border: 1px solid var(--line); border-radius: 50%; background: rgba(16, 17, 16, .82); color: var(--ink); font: italic 600 22px/1 var(--serif); cursor: pointer; }
+.salle3d-i:hover { background: var(--acid); color: #111; }
+.salle3d-i[hidden], .panneau-ouvert .salle3d-i { display: none; }
+.salle3d-panneau { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: min(350px, 100%); display: flex; flex-direction: column; border-left: 1px solid var(--line); background: rgba(16, 17, 16, .93); }
+.salle3d-panneau[hidden], .salle3d-panneau [hidden] { display: none; }
+.salle3d-panneau button:focus-visible, .salle3d-i:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.salle3d-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; }
+.salle3d-vues { display: flex; padding: 3px; border-radius: 99px; background: #1c1f1c; }
+.salle3d-vues button, .salle3d-onglets button { min-height: 30px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--muted); font: 500 12px/1 var(--sans); cursor: pointer; }
+.salle3d-vues button[aria-pressed="true"], .salle3d-onglets button[aria-pressed="true"] { background: var(--acid); color: #111; }
+.salle3d-fermer { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--ink); font: 24px/1 var(--sans); cursor: pointer; }
+.salle3d-simple, .salle3d-avance { flex: 1; min-height: 0; padding: 0 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.salle3d-simple h3 { margin-top: 18px; }
+.salle3d-pensee { min-height: 2.6em; margin: 4px 0 14px; font: italic 18px/1.3 var(--serif); }
+.salle3d-besoins { display: grid; gap: 8px; margin-bottom: 16px; }
+.salle3d-besoins label { display: grid; grid-template-columns: 88px 1fr; align-items: center; color: var(--muted); font-size: 12px; }
+.salle3d-besoins meter { width: 100%; height: 12px; }
+.salle3d-onglets { position: sticky; z-index: 1; top: 0; display: grid; grid-template-columns: repeat(5, auto); gap: 2px; margin: 0 -8px 4px; padding-bottom: 6px; background: #131413; }
+.salle3d-onglets button { padding: 0 4px; border-radius: 8px; }
+.salle3d-bulle { position: absolute; z-index: 1; top: 0; left: 0; width: max-content; max-width: min(230px, 60%); padding: 7px 12px; border-radius: 14px 14px 14px 3px; background: #f0eee7; color: #161716; font-size: 13px; line-height: 1.35; pointer-events: none; }
 /* Téléphone, debout ou couché : la salle et ses commandes tiennent dans l'écran. */
 @media (max-width: 600px), (max-width: 960px) and (max-height: 520px) {
   .page-salle3d .page-head { padding: 10px 16px 8px; }
@@ -432,17 +453,19 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
   .page-salle3d .espaces__lien strong, .page-salle3d .espaces__texte { display: none; }
   .page-salle3d .espaces__tag { margin: 0; font-size: 10px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
   .page-salle3d .espace { padding: 0 8px 16px; }
-  .salle3d-vue { aspect-ratio: auto; height: clamp(230px, calc(100svh - 389px), 560px); max-height: none; }
+  .salle3d-vue { aspect-ratio: auto; height: max(260px, calc(100svh - 215px)); max-height: none; }
   .salle3d figcaption { padding: 8px 10px 10px; }
-  .salle3d figcaption .page-card__mood { height: 30px; margin: 0 0 6px; overflow: hidden; font-size: 11px; line-height: 15px; }
-  .salle3d-onglets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }
-  .salle3d-onglets button { min-height: 28px; padding: 0; border: 0; border-radius: 6px; background: #1c1f1c; color: var(--muted); font: 500 10.5px/1 var(--sans); cursor: pointer; }
-  .salle3d-onglets button[aria-pressed="true"] { background: var(--acid); color: #111; }
-  .salle3d-onglets button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
-  .salle3d-groupe { display: block; height: 113px; padding: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .salle3d-groupe:not(.est-ouvert) { display: none; }
-  .salle3d-groupe h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .salle3d-groupe .page-card__row { gap: 5px; }
+  .salle3d figcaption .page-card__mood { height: 30px; overflow: hidden; font-size: 11px; line-height: 15px; }
+  .salle3d-panneau { top: auto; left: 0; width: auto; height: 54%; border: 0; border-top: 1px solid var(--line); }
+  .salle3d-tete { padding: 6px 10px; }
+  .salle3d-simple, .salle3d-avance { padding: 0 10px 10px; }
+  .salle3d-simple h3 { margin-top: 10px; }
+  .salle3d-pensee { min-height: 1.3em; margin: 0 0 6px; font-size: 14px; }
+  .salle3d-besoins { grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-bottom: 8px; }
+  .salle3d-besoins label { grid-template-columns: 68px 1fr; font-size: 11px; }
+  .salle3d-simple .salle3d-aide { display: none; }
+  .salle3d-groupe { padding: 6px 0; }
+  .salle3d-bulle { font-size: 12px; }
   .salle3d .robot-chip, .salle3d-choix, .salle3d-range { min-height: 28px; font-size: 11px; }
   .salle3d .robot-chip { padding: 0 9px; }
   .salle3d-label { font-size: 11px; }
@@ -450,10 +473,8 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
   .salle3d-jauge { top: 8px; left: 8px; width: 96px; }
 }
 @media (min-width: 601px) and (max-width: 960px) and (max-height: 520px) {
-  .salle3d { display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
   .salle3d-vue { height: max(230px, calc(100svh - 20px)); }
-  .salle3d-groupe { height: calc(100svh - 160px); }
-  .salle3d-onglets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .salle3d-panneau { top: 0; left: auto; width: 300px; height: auto; border-top: 0; border-left: 1px solid var(--line); }
 }
 /* Vrai robot : ses deux pages, côte à côte même sur téléphone. */
 .espaces.espaces--deux { max-width: 1600px; padding: 0 clamp(24px, 8vw, 128px) 26px; grid-template-columns: repeat(2, minmax(0, 1fr)); }

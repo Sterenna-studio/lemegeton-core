@@ -312,7 +312,8 @@ cas("salle 3D : elle se souvient, sans toucher à la pièce v2", () => {
   assert.equal(vide.ecran, "videotex"); assert.equal(vide.decor.sol, "chevrons"); assert.equal(vide.robot, null);
   const etagere = origine(exemple.objets[0]);
   const choix = { decor: { sol: "lames", murs: "vert", tapis: "aucun" }, ecran: "crt", lumiere: true, clavier: { mode: "repos", auto: false },
-    objets: [{ origine: etagere, place: { x: 101.25, z: -40, r: 1.5 }, coupes: [true] }], ballon: { x: 5, z: 6, r: 0 }, robot: { x: 900, z: 10, r: -30 }, pieds: "patins", humeur: "love", antenne: { mode: "fixe", couleur: "#12ab34", force: 20 } };
+    objets: [{ origine: etagere, place: { x: 101.25, z: -40, r: 1.5 }, coupes: [true] }], ballon: { x: 5, z: 6, r: 0 }, robot: { x: 900, z: 10, r: -30 }, pieds: "patins", humeur: "love", antenne: { mode: "fixe", couleur: "#12ab34", force: 20 },
+    vie: { libre: false, besoins: { jeu: 40 } }, panneau: { ouvert: true, avance: false } };
   assert.ok(ecrireSalle(texteSalle(exemple, choix), s));
   assert.equal(json(departSalle(exemple, lireSalle(s).memo)), json(choix), "tout est retrouvé");
   assert.equal(s.getItem(ETAT.CLE), v2, "la pièce v2 est intacte");
@@ -326,6 +327,49 @@ cas("salle 3D : elle se souvient, sans toucher à la pièce v2", () => {
   assert.deepEqual(lireSalle(memoire({ [CLE_SALLE]: '{"v":99}' })), { memo: null, ecriture: false }, "une version plus récente n'est pas écrasée");
   oublierSalle(s);
   assert.equal(lireSalle(s).memo, null); assert.equal(s.getItem(ETAT.CLE), v2);
+});
+const VIE = await charger("salle3d/vie.js"), TOUS_GESTES = [...EMOTES, ...(await charger("catalogues/mains.js")).GESTES_MAINS];
+/** Une salle de papier : chaque étape prend quelques secondes ; rend ce qu'il a fait. */
+function faireVivre(vie, secondes, m, graine = 5) {
+  const faits = []; let fin = 0;
+  for (let t = 0; t < secondes; t += .1) {
+    m.pret = t >= fin;
+    if (m.surSocle) m.batterie = Math.min(100, m.batterie + .6); else m.batterie = Math.max(0, m.batterie - .02);
+    vie.vivre(.1, m, (e) => {
+      assert.ok(m.pret || e.faire === "arret", "il n'agit que s'il est prêt");
+      faits.push({ t, ...e }); fin = t + 3 + graine % 3;
+      if (e.faire === "lieu") m.surSocle = e.id === "socle"; else if (e.faire !== "pieds") m.surSocle = false;
+      if (e.faire === "ballon") m.balle = true; if (e.faire === "lancer") m.balle = false; if (e.faire === "poser") m.tenu = false; if (e.faire === "lampe") m.lampe = false;
+    });
+  }
+  return faits;
+}
+const auHasard = (g) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
+const CALME = () => ({ pret: true, batterie: 100, lumiere: true, lampe: false, present: true, complet: true, tenu: false, balle: false });
+cas("salle 3D : il vit trois heures sans se lasser ni tomber en panne", () => {
+  const lieux = new Set(PLAN.LIEUX.map((l) => l.id)), gestes = new Set(TOUS_GESTES.map((e) => e.id));
+  for (const g of [1, 22, 333]) {
+    const m = CALME(), vie = VIE.creerVie({ hasard: auHasard(g) }), faits = faireVivre(vie, 10800, m);
+    for (const e of faits) { if (e.faire === "lieu") assert.ok(lieux.has(e.id), e.id); if (e.faire === "geste") assert.ok(gestes.has(e.id), e.id); }
+    for (const f of ["lieu", "geste", "venir", "ballon", "lancer", "flaner", "pieds"]) assert.ok(faits.some((e) => e.faire === f), `jamais : ${f}`);
+    assert.ok(new Set(faits.filter((e) => e.faire === "lieu").map((e) => e.id)).size >= 5, "il va partout");
+    assert.ok(faits.some((e) => e.id === "socle") && m.batterie > 20, `il se recharge à temps (${m.batterie})`);
+    assert.ok(faits.length > 500 && faits.length < 3000, `${faits.length} actions`);
+  }
+});
+cas("salle 3D : le visiteur passe avant, et il réagit", () => {
+  const m = CALME(), vie = VIE.creerVie({ hasard: auHasard(9) });
+  faireVivre(vie, 60, m); vie.commande();
+  assert.equal(faireVivre(vie, VIE.REGLES.attente - 1, m).length, 0, "il laisse la main");
+  assert.ok(faireVivre(vie, 30, m).length > 0, "puis il reprend");
+  for (const [n, h] of [["caresse", "love"], ["nuit", "surprise"], ["jour", "excitement"], ["retour", "joy"], ["decor", "surprise"], ["pesanteur", "confusion"]]) { assert.ok(vie.evenement(n), n); assert.equal(vie.humeur(m), h, n); }
+  for (let i = 0; i < 9; i += 1) vie.evenement("caresse");
+  assert.equal(vie.humeur(m), "anger", "trop de caresses");
+  Object.assign(m, { lumiere: false, lampe: true }); assert.ok(faireVivre(vie, 600, m).some((e) => e.faire === "lampe"), "dans le noir, il allume");
+  m.tenu = true; assert.ok(faireVivre(vie, 120, m).some((e) => e.faire === "poser"), "il finit par poser");
+  m.complet = false; m.lampe = true; assert.ok(!faireVivre(vie, 1200, m).some((e) => ["ballon", "lampe"].includes(e.faire)), "sans mains, ni ballon ni lampe");
+  vie.libre = false;
+  assert.equal(faireVivre(vie, 300, m).length, 0); assert.equal(vie.evenement("caresse"), null); assert.equal(vie.humeur(m), null);
 });
 const ALLURE = await charger("salle3d/allure.js");
 cas("salle 3D : le rendu s'allège sur un appareil lent, et seulement là", () => {
