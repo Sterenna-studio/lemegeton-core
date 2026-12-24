@@ -369,6 +369,21 @@ export async function demarrer(figure, { svg, modele }) {
     }
   }
 
+  // Sur téléphone, un seul groupe de commandes à la fois, choisi par un onglet (styles.css) ; ailleurs,
+  // la barre d'onglets est cachée et tous les groupes sont là.
+  {
+    const groupes = [...figure.querySelectorAll(".salle3d-groupe")], barre = Object.assign(document.createElement("div"), { className: "salle3d-onglets" });
+    barre.setAttribute("role", "group"); barre.setAttribute("aria-label", "Commandes à afficher");
+    const ouvrir = (choisi) => groupes.forEach((g, i) => { g.classList.toggle("est-ouvert", g === choisi); barre.children[i].setAttribute("aria-pressed", String(g === choisi)); });
+    for (const g of groupes) {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: g.querySelector("h2").textContent });
+      b.addEventListener("click", () => ouvrir(g));
+      barre.append(b);
+    }
+    groupes[0].before(barre);
+    ouvrir(groupes.find((g) => g.querySelector('[data-salle="gestes"]')) ?? groupes[0]);
+  }
+
   // --- boutons de la page ---
   const zone = (nom) => figure.querySelector(`[data-salle="${nom}"]`);
   const bouton = (dans, texte, action, etatDe) => {
