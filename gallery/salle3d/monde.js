@@ -21,6 +21,7 @@ import { TOUCHES, directionClavier } from "../espace/controles.js?v=30b4e13895";
 import { LIVRE_18, etatLecture } from "../espace/livre-volume.js?v=a4f9f5fe4e";
 import { elargir, longueur, trajet } from "../espace/trajet.js?v=6b85610f58";
 import { chargerRobot } from "./robot3d.js?v=bed9ade84a";
+import { MODELES, chargerModele } from "./modeles3d.js?v=73929bf0e2";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=0aa9473d00";
 import { construireSalle } from "./salle.js?v=6990d5acb6";
 import { construireCiel, construirePont } from "./pont.js?v=011f962ec8";
@@ -100,7 +101,10 @@ export async function demarrer(figure, { svg, modele }) {
 
   const source = await (await fetch(svg)).text();
   fixerDefs(source);
+  // robot : le personnage, dont le visage et les têtes servent toujours ; actif : le corps qu'on voit.
   const robot = await chargerRobot(modele, source);
+  const corpsPrets = new Map([["personnage", Promise.resolve(robot)]]);
+  let actif = robot, choisi = "personnage", demande = "personnage";
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#05060d");
@@ -190,11 +194,32 @@ export async function demarrer(figure, { svg, modele }) {
     L.emote = emote; L.te = 0;
     annoncer(emote.texte);
   }
+  /** Change le corps ; sa place, son humeur et son écran restent. */
+  async function changerModele(m) {
+    demande = m.cle; boutons();
+    if (!corpsPrets.has(m.cle)) { annoncer(`${m.label} arrive…`); corpsPrets.set(m.cle, chargerModele(m, modele, robot)); }
+    let neuf;
+    try { neuf = await corpsPrets.get(m.cle); } catch (e) {
+      console.error(e); corpsPrets.delete(m.cle);
+      if (demande === m.cle) { demande = choisi; boutons(); annoncer(`${m.label} n’a pas pu se charger.`); }
+      return;
+    }
+    if (demande !== m.cle) return; // un autre a été choisi pendant le chargement
+    corps.remove(actif.groupe);
+    actif = neuf; choisi = m.cle;
+    actif.groupe.scale.setScalar(ECHELLE); actif.lampe.color.set(ecran.lumiere.couleur);
+    actif.groupe.add(livre.groupe); corps.add(actif.groupe);
+    L.emote = null; L.accroupi = false; L.sautEmote = 0;
+    const lien = new URL(location.href);
+    if (m.cle === "personnage") lien.searchParams.delete("robot"); else lien.searchParams.set("robot", m.cle);
+    history.replaceState(null, "", lien);
+    boutons(); annoncer(m.texte);
+  }
   function humeur(id) { L.humeur = id; annoncer(`Humeur : ${robot.visages[id].label.toLowerCase()}.`); }
-  function sauter() { if (L.y <= .1 && !L.flotte) { L.vy = SAUT; L.immobile = 0; } }
+  function sauter() { if (actif.roule) { annoncer("Ce modèle ne saute pas : ses pieds restent au sol."); return; } if (L.y <= .1 && !L.flotte) { L.vy = SAUT; L.immobile = 0; } }
   function choisirEcran(e, bavard = true) {
     ecran = e;
-    robot.lampe.color.set(e.lumiere.couleur);
+    robot.lampe.color.set(e.lumiere.couleur); actif.lampe.color.set(e.lumiere.couleur);
     for (const c of salle.cases) c.tete.visible = c.id !== e.id;
     boutons();
     if (bavard) annoncer(e.texte);
@@ -203,6 +228,7 @@ export async function demarrer(figure, { svg, modele }) {
     allume = on; boutons();
     annoncer(on ? "Lumière allumée." : "Lumière éteinte : l’écran, le socle et la table éclairent.");
   }
+  function accroupir() { if (actif.roule) annoncer("Ce modèle ne plie pas les jambes."); else L.accroupi = !L.accroupi; }
   function gravite() {
     if (L.flotte) return;
     L.flotte = .001; L.route = []; L.lieu = null; L.arrive = null; L.emote = null;
@@ -231,6 +257,7 @@ export async function demarrer(figure, { svg, modele }) {
   };
   const suivis = [];
   function boutons() { for (const [b, f] of suivis) b.setAttribute("aria-pressed", String(!!f())); }
+  for (const m of MODELES) bouton(zone("modeles"), m.label, () => changerModele(m), () => demande === m.cle);
   for (const l of LIEUX) bouton(zone("lieux"), l.label, () => aller(l.x, l.z, l));
   for (const e of GESTES) bouton(zone("gestes"), e.label, () => jouer(e));
   bouton(zone("gestes"), "Lire son livre", () => jouer(LECTURE));
@@ -253,7 +280,7 @@ export async function demarrer(figure, { svg, modele }) {
   });
   bouton(zone("ambiance"), "Lumière", () => lumiere(!allume), () => allume);
   bouton(zone("ambiance"), "Couper la gravité", gravite, () => L.flotte > 0);
-  bouton(zone("ambiance"), "S’accroupir", () => { L.accroupi = !L.accroupi; }, () => L.accroupi);
+  bouton(zone("ambiance"), "S’accroupir", accroupir, () => L.accroupi);
   bouton(zone("ambiance"), "Sauter", sauter);
   let suivi = true;
   bouton(zone("ambiance"), "Caméra qui le suit", () => { suivi = !suivi; }, () => suivi);
@@ -275,7 +302,7 @@ export async function demarrer(figure, { svg, modele }) {
     if (!appui || Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 6 || e.button) { appui = null; return; }
     appui = null;
     viser(e);
-    if (rayon.intersectObject(robot.groupe, true).length) {
+    if (rayon.intersectObject(actif.groupe, true).length) {
       if (L.emote === LECTURE) { L.emote = null; jouer(GESTES.find((x) => x.id === "haussement")); annoncer("Pris sur le fait ! Ce n’était qu’un vieux catalogue d’ordinateurs."); return; }
       const i = robot.emotions.indexOf(L.humeur);
       humeur(robot.emotions[(i + 1) % robot.emotions.length]); boutons();
@@ -292,7 +319,7 @@ export async function demarrer(figure, { svg, modele }) {
     if (e.shiftKey) touches.add("run"); else touches.delete("run");
     const c = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (e.key === " ") sauter();
-    else if (c === "c") { if (!e.repeat) L.accroupi = !L.accroupi; }
+    else if (c === "c") { if (!e.repeat) accroupir(); }
     else if (c === "l") { if (!e.repeat) lumiere(!allume); }
     else if (c === "e") { if (!e.repeat) choisirEcran(ECRANS[(ECRANS.indexOf(ecran) + 1) % ECRANS.length]); }
     else if (/^[1-9]$/.test(c)) jouer(GESTES.find((x) => x.touche === c));
@@ -409,7 +436,7 @@ export async function demarrer(figure, { svg, modele }) {
     pointeur.actif = Math.max(0, pointeur.actif - dt);
     const calme = !L.emote && !L.arrive && !L.flotte && L.vitesse < 5;
     corps.updateMatrixWorld();
-    robot.os.tete.getWorldPosition(tete); tete.y += 65;
+    actif.os.tete.getWorldPosition(tete); tete.y += 65;
     let rx = 0, ry = 0;
     if (calme) {
       if (pointeur.actif) { rayon.setFromCamera(souris.set(pointeur.x, pointeur.y), camera); rayon.ray.at(Math.max(120, camera.position.distanceTo(tete) - 260), cible); } else cible.copy(camera.position);
@@ -425,7 +452,8 @@ export async function demarrer(figure, { svg, modele }) {
     L.cligne -= dt;
     if (L.cligne < -.13) L.cligne = 2 + (temps * 7.3 % 3.5);
 
-    robot.poser(dt, { ...p, vif });
+    if (actif.roule) L.sautEmote = 0;
+    actif.poser(dt, { ...p, vif });
     const sautE = L.sautEmote ? L.sautEmote * ECHELLE : 0;
     corps.position.set(L.x, L.y + sautE + (Math.hypot(L.x - SOCLE.x, L.z - SOCLE.z) < 62 ? 9 : 0) + (L.x > -230 && L.x < 150 && L.z > -150 && L.z < 210 && decor.tapis !== "aucun" ? 3 : 0), L.z);
     corps.rotation.y = L.cap * RAD;
@@ -446,7 +474,7 @@ export async function demarrer(figure, { svg, modele }) {
       l.intensity = force * (veille ? .55 + .7 * (1 - energie) : 14 * (.35 + 1.1 * (1 - energie)));
       if (matiere) matiere.emissiveIntensity = 1 + (1 - energie);
     }
-    robot.lampe.intensity = ecran.lumiere.force * (700 + 3300 * (1 - energie)) * (ecran.id === "lampe" ? 3.4 : 1);
+    actif.lampe.intensity = ecran.lumiere.force * (700 + 3300 * (1 - energie)) * (ecran.id === "lampe" ? 3.4 : 1);
     salle.anneau.material.emissiveIntensity = 1.7 + .6 * Math.sin(temps * 2.4);
     const cx = vers(0, 820, surPont), cz = -10;
     plafonnier.target.position.set(cx, 0, cz); plafonnier.position.set(cx - 420, 1150, cz + 620);
@@ -515,7 +543,9 @@ export async function demarrer(figure, { svg, modele }) {
   });
   boutons();
   annoncer("Cliquez sur le sol : Lemegéton y va. Glissez pour tourner autour de lui.");
-  return { L, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, rendu, lieux: LIEUX, gestes: GESTES };
+  const voulu = MODELES.find((m) => m.cle === new URLSearchParams(location.search).get("robot"));
+  if (voulu && voulu.cle !== choisi) changerModele(voulu);
+  return { L, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, lieux: LIEUX, gestes: GESTES };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.
