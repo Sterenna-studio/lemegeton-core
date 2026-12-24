@@ -52,7 +52,7 @@ const robot = await readFile(join(gallery, "lemegeton.svg"), "utf8");
 assert.match(robot, /<!-- Lemegéton animé : généré par tools\/build-lemegeton-svg\.mjs/);
 assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
-for (const page of ["index.html", "carnet/index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html", "espace/3d/index.html", "reel/index.html", "reel/fabrication/index.html"]) {
+for (const page of ["index.html", "carnet/index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html", "espace/3d/index.html", "vaisseau/index.html", "reel/index.html", "reel/fabrication/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
   const refs = [...pageHtml.matchAll(/(?:src|href|data-v1|data-v2|data-v3|data-v3-module|data-robot-volume|data-robot-model|data-svg)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
@@ -107,10 +107,10 @@ assert.ok((await readFile(join(gallery, "svg", "index.html"), "utf8")).includes(
   assert.ok(/<nav class="vignettes"[^>]*data-vignettes hidden>/.test(page) && page.includes("data-galerie") && /src="\.\/galerie\.js\?v=[0-9a-f]{10}"/.test(page), "svg/index.html : galerie incomplète");
 }
 // Espaces : chaque page d'espace mène aux deux autres ; le studio a ses onglets et ses zones.
-for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.html", "../v2/"], ["espace/studio/index.html", "../studio/"], ["espace/atelier/index.html", "../atelier/"], ["espace/3d/index.html", "../3d/"]]) {
+for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.html", "../v2/"], ["espace/studio/index.html", "../studio/"], ["espace/atelier/index.html", "../atelier/"], ["espace/3d/index.html", "../3d/"], ["vaisseau/index.html", "./"]]) {
   const html = await readFile(join(gallery, page), "utf8");
   const liens = [...html.matchAll(/<a class="espaces__lien" href="([^"]+)"( aria-current="page")?/g)];
-  assert.equal(liens.length, 5, `${page} : 5 espaces attendus`);
+  assert.equal(liens.length, 6, `${page} : 6 espaces attendus`);
   assert.ok(/3d\/$/.test(liens[0][1]) && /espace\/3d\/"[^>]*>Espace<\/a>/.test(html), `${page} : « Espace » ouvre la salle en 3D, premier onglet`);
   assert.equal(liens.filter((l) => l[2]).map((l) => l[1]).join(), courant, `${page} : espace courant`);
 }
@@ -131,6 +131,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   for (const f of ["three.module.min.js", "three.core.min.js", "LICENSE.txt", "controls/OrbitControls.js", "loaders/GLTFLoader.js", "geometries/RoundedBoxGeometry.js", "utils/BufferGeometryUtils.js", "utils/SkeletonUtils.js"]) assert.ok((await stat(join(gallery, "vendor", "three", f))).size > 500, `vendor/three : ${f} manquant`);
   const { execFileSync } = await import("node:child_process");
   for (const f of await readdir(join(gallery, "salle3d"))) execFileSync(process.execPath, ["--check", join(gallery, "salle3d", f)]);
+  for (const f of (await readdir(join(gallery, "vaisseau"))).filter((f) => f.endsWith(".js"))) execFileSync(process.execPath, ["--check", join(gallery, "vaisseau", f)]);
   assert.ok((await stat(join(gallery, "modeles", "lemegeton-rig.glb"))).size < 900_000, "lemegeton-rig.glb : trop lourd pour la page");
 }
 // Vrai robot : la page, son modèle (os, animations, coque isolée) et la planche tirée du canon.

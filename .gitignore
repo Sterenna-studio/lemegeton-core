@@ -58,6 +58,9 @@
 !/gallery/espace/3d/*.html
 !/gallery/salle3d/
 !/gallery/salle3d/*.js
+!/gallery/vaisseau/
+!/gallery/vaisseau/*.html
+!/gallery/vaisseau/*.js
 !/gallery/vendor/
 !/gallery/vendor/three/
 !/gallery/vendor/three/**/*.js

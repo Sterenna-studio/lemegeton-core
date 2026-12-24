@@ -502,3 +502,52 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 }
 /* Vrai robot : ses deux pages, côte à côte même sur téléphone. */
 .espaces.espaces--deux { max-width: 1600px; padding: 0 clamp(24px, 8vw, 128px) 26px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Le Gwen Ha Star (vaisseau/) : mêmes panneaux que la salle 3D, plus son cadran, son alerte et son plan. */
+.espaces { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .espaces { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .espaces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .espaces { grid-template-columns: 1fr; } }
+.navire-hud { position: absolute; z-index: 1; top: 14px; left: 14px; margin: 0; padding: 7px 12px; display: grid; gap: 2px; border-radius: 10px; background: rgba(16, 17, 16, .82); font-size: 12px; pointer-events: none; }
+.navire-hud:has(strong:empty) { display: none; }
+.navire-hud strong { font-weight: 600; }
+.navire-hud span { color: var(--muted); }
+.navire-hud--manque span { color: #ffb14a; }
+.navire-alerte { position: absolute; z-index: 2; top: 14px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; border: 1px solid #ff5a4d; border-radius: 14px; background: rgba(28, 14, 13, .94); font-size: 14px; }
+.navire-alerte[hidden] { display: none; }
+.navire-alerte strong { font-weight: 500; }
+.navire-alerte button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--acid); color: #111; font: 500 13px/1 var(--sans); white-space: nowrap; cursor: pointer; }
+.navire-alerte button:disabled { opacity: .55; cursor: default; }
+.navire-alerte button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.navire-liste { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.navire-corps { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.navire-corps--ici { border-color: var(--cyan); }
+.navire-corps div { display: flex; align-items: baseline; gap: 8px; }
+.navire-corps strong { font-size: 14px; font-weight: 600; }
+.navire-corps em { font: italic 15px/1.2 var(--serif); color: var(--muted); }
+.navire-corps p { margin: 3px 0 8px; font-size: 12px; line-height: 1.4; }
+.navire-corps .navire-corps__bas { align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.navire-corps meter { flex: 1; min-width: 30px; max-width: 80px; height: 10px; }
+.navire .robot-chip:disabled { opacity: .5; cursor: default; }
+.navire-bilan { margin: 10px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.navire-bilan strong { color: var(--ink); font-weight: 500; }
+.navire-plan { display: block; width: 100%; margin: 4px 0 14px; }
+.navire-piece rect { fill: #1d3440; stroke: #35d6ff; stroke-width: 8; }
+.navire-piece text { fill: var(--ink); font: 500 74px var(--sans); text-anchor: middle; pointer-events: none; }
+.navire-piece:not(.navire-piece--fermee, .navire-piece--ailleurs) { cursor: pointer; }
+.navire-piece--eteinte rect { fill: #101210; stroke: #4a4d47; }
+.navire-piece--ailleurs rect { fill: #3a2a14; stroke: #d9a821; }
+.navire-piece--fermee rect { fill: none; stroke: #4a4d47; stroke-dasharray: 26 20; }
+.navire-piece--fermee text { fill: var(--muted); }
+.navire-point { fill: #ffb14a; stroke: #111; stroke-width: 8; pointer-events: none; }
+.navire-point--ici { fill: #fff; }
+@media (min-width: 601px) { .navire.panneau-ouvert .navire-alerte { left: calc(50% - 175px); } }
+@media (max-width: 760px) { .navire-alerte { top: 66px; width: max-content; max-width: 94%; } }
+@media (max-width: 600px) {
+  .navire-hud { top: 8px; left: 8px; padding: 5px 9px; font-size: 11px; }
+  .navire-alerte { gap: 10px; padding: 6px 6px 6px 12px; font-size: 13px; }
+  .navire-corps { padding: 7px 10px; }
+  .navire-corps p { margin: 1px 0 5px; font-size: 11px; }
+  .navire-plan { max-width: 330px; margin-inline: auto; }
+}
+@media (max-width: 350px) { .page-salle3d .espaces { flex-wrap: wrap; } }

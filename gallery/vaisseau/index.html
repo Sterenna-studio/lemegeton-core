@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="Le Gwen Ha Star en vraie 3D : le vaisseau de Lemegéton, où il passe d’un corps à l’autre et garde le bord en vie.">
+  <link rel="canonical" href="https://sterenna.fr/lemegeton/vaisseau/">
+  <link rel="icon" type="image/webp" href="../assets/icon.webp?v=9be2aa3">
+  <title>Lemegéton — le Gwen Ha Star | Sterenna</title>
+  <link rel="stylesheet" href="../styles.css?v=056681c79c">
+  <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/" } }</script>
+  <script type="module" src="./navire.js?v=7caab3f411"></script>
+</head>
+<body id="top">
+  <header class="topbar">
+    <a class="wordmark" href="../" aria-label="Lemegéton, accueil"><span class="wordmark-mark" aria-hidden="true"></span><span>STERENNA <i>·</i> LEMEGÉTON</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="../carnet/">Carnet</a>
+      <a href="../modeles/">Modèles 3D</a>
+      <a href="../reel/">Vrai robot</a>
+      <a href="../svg/">Versions SVG</a>
+      <a href="../espace/3d/" aria-current="page">Espace</a>
+      <a href="../eyes/">Les yeux</a>
+    </nav>
+  </header>
+
+  <main class="page-salle3d">
+    <section class="page-head" aria-labelledby="page-title">
+      <p class="eyebrow"><span class="signal-dot"></span> VRAIE 3D · VAISSEAU · CINQ CORPS</p>
+      <h1 id="page-title">Le Gwen Ha Star<br><em>et Lemegéton partout à bord.</em></h1>
+      <p>Lemegéton n’est pas un robot : c’est l’intelligence du bord, et il a plusieurs corps. Cliquez sur l’un d’eux : son écran s’éteint, une lumière file dans les câbles, et l’autre ouvre les yeux. Chacun sait faire ce que les autres ne savent pas, et le vaisseau a besoin de tous. Sa <a href="../espace/3d/">chambre et le pont d’observation</a> sont derrière la porte jaune ; la passerelle, le jardin et la soute viendront.</p>
+    </section>
+    <nav class="espaces" aria-label="Les espaces de Lemegéton">
+      <a class="espaces__lien" href="../espace/3d/"><span class="espaces__tag">Vraie 3D</span><strong>La salle et le pont</strong><span class="espaces__texte">La pièce en volumes, et une porte vers les étoiles.</span></a>
+      <a class="espaces__lien" href="./" aria-current="page"><span class="espaces__tag">Vaisseau</span><strong>Le Gwen Ha Star</strong><span class="espaces__texte">Le vaisseau, ses pièces, et cinq corps à habiter.</span></a>
+      <a class="espaces__lien" href="../espace/v2/"><span class="espaces__tag">Pièce v2</span><strong>L’atelier complet</strong><span class="espaces__texte">Mouvements, lumière, écrans, objets, décor et partage.</span></a>
+      <a class="espaces__lien" href="../espace/studio/"><span class="espaces__tag">Studio</span><strong>Lemegéton en gros plan</strong><span class="espaces__texte">Ses humeurs, gestes, écrans et effets, en quelques clics.</span></a>
+      <a class="espaces__lien" href="../espace/atelier/"><span class="espaces__tag">Animations</span><strong>L’atelier des animations</strong><span class="espaces__texte">Comparer, ralentir, la bibliothèque des gestes.</span></a>
+      <a class="espaces__lien" href="../espace/"><span class="espaces__tag">Pièce v1</span><strong>L’atelier d’origine</strong><span class="espaces__texte">La première pièce, gardée telle quelle.</span></a>
+    </nav>
+    <section class="espace" aria-label="Le Gwen Ha Star en 3D">
+      <figure class="espace-card salle3d navire" data-vaisseau data-svg="../lemegeton-v3.svg?v=fc8cc12c8b" data-modele="../modeles/lemegeton-a02.glb">
+        <div class="espace-stage salle3d-vue" data-vue>
+          <p class="salle3d-attente" data-attente role="status">Le vaisseau s’allume…</p>
+          <p class="navire-hud" data-hud><strong></strong><span></span></p>
+          <div class="navire-alerte" data-alerte role="status" hidden><strong></strong><button type="button" data-agir></button></div>
+          <button class="salle3d-i" type="button" data-panneau-i aria-expanded="false" aria-controls="panneau-bord" aria-label="Tableau de bord du vaisseau" hidden>i</button>
+          <aside class="salle3d-panneau" id="panneau-bord" data-panneau aria-label="Tableau de bord" hidden>
+            <div class="salle3d-tete">
+              <div class="salle3d-vues" role="group" aria-label="Affichage du tableau de bord"><button type="button" data-onglet="corps">Corps</button><button type="button" data-onglet="energie">Énergie</button><button type="button" data-onglet="plan">Plan</button><button type="button" data-onglet="aide">Aide</button></div>
+              <button class="salle3d-fermer" type="button" data-fermer aria-label="Fermer le tableau de bord">×</button>
+            </div>
+            <div class="salle3d-simple" data-page="corps">
+              <ul class="navire-liste" data-liste-corps></ul>
+              <h3>Lui demander</h3><div class="page-card__row" data-gestes></div>
+            </div>
+            <div class="salle3d-simple" data-page="energie" hidden>
+              <div class="salle3d-besoins navire-mesures" data-mesures></div>
+              <p class="navire-bilan" data-bilan></p>
+              <h3>Régime du noyau, et ce qu’il donne</h3><div class="page-card__row" data-regimes></div>
+              <h3>Ce qui est allumé, et ce que ça prend</h3><div class="page-card__row" data-reseaux></div>
+              <p class="navire-bilan" data-compte></p>
+            </div>
+            <div class="salle3d-simple" data-page="plan" hidden>
+              <svg class="navire-plan" data-plan viewBox="-1530 -790 3060 1440" role="img" aria-label="Plan du vaisseau"></svg>
+              <h3>Aller quelque part</h3><div class="page-card__row" data-lieux></div>
+              <p class="navire-bilan"><a href="../espace/3d/">Entrer dans sa chambre</a></p>
+            </div>
+            <div class="salle3d-simple" data-page="aide" hidden>
+              <p class="navire-bilan"><strong>À la souris ou au doigt.</strong> Cliquez sur le sol : il y va. Sur un corps endormi : il s’y envoie. Sur ce qui est en panne : il s’en occupe. Quand il est le vaisseau, cliquez sur une porte pour l’ouvrir.</p>
+              <p class="navire-bilan"><strong>Au clavier</strong>, une fois l’image cliquée. Flèches ou ZQSD pour avancer, Maj pour aller plus vite, 1 à 5 pour changer de corps, R pour s’occuper d’une panne, I pour ce tableau.</p>
+              <p class="navire-bilan"><strong>L’énergie.</strong> Le noyau donne, chaque pièce prend. S’il manque de l’énergie, les bonbonnes se vident, puis le bord éteint quelque chose. Rien n’est jamais perdu, et rien ne se passe quand vous n’êtes pas là.</p>
+              <p class="navire-bilan"><strong>Votre amitié</strong> est la même que dans sa chambre : réparer avec lui la fait monter un peu.</p>
+            </div>
+          </aside>
+        </div>
+        <figcaption><p class="page-card__mood" data-texte aria-live="polite">Le vaisseau s’allume…</p></figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer class="footer">
+    <a class="footer-brand" href="https://sterenna.fr/">STERENNA</a>
+    <span>Un carnet de création · Limoges, France</span>
+    <a href="../">Retour au carnet ↑</a>
+  </footer>
+</body>
+</html>
