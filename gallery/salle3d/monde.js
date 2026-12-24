@@ -2,8 +2,8 @@
 // (gallery/vendor/three/, MIT). Nouvelle page, à côté des pièces en pseudo-3D (v1, v2, studio,
 // animations), qui restent telles quelles.
 //
-// Elle reprend la pièce telle qu'elle est enregistrée par la v2 (décor, objets, écran), en
-// lecture seule : rien n'est écrit ici, et rien ne part sur un serveur.
+// Elle part de la pièce telle qu'elle est enregistrée par la v2 (décor, objets, écran), sans jamais
+// l'écrire, et se souvient à part de ce qu'on y change (memoire.js). Rien ne part sur un serveur.
 //
 // - glisser pour tourner autour, molette ou pincement pour s'approcher ;
 // - clic sur le sol : Lemegéton y va, en contournant les meubles (espace/trajet.js) ;
@@ -33,15 +33,16 @@ import { PRISES } from "../catalogues/prises.js?v=95849f7a87";
 import { ENERGIE, jauge, niveauApres, vitesse as vitesseEnergie } from "../espace/energie.js?v=536a6c861c";
 import { mainsDuGeste } from "./mains3d.js?v=3a9d2fea3c";
 import { RAYON } from "./pieds3d.js?v=fcf436f736";
-import { manipulations } from "./manip.js?v=5e89904d97";
+import { manipulations } from "./manip.js?v=b89137d690";
+import { departSalle, ecrireSalle, lireSalle, oublierSalle, texteSalle } from "./memoire.js?v=cbe6e90c5d";
 import { fondre, mobilesDuCorps } from "./fusion.js?v=0cdbc6fee4";
 import { PALIERS, depart as departAllure, suivreAllure } from "./allure.js?v=0dff9ff5b0";
 import { chargerRobot } from "./robot3d.js?v=2aef5ed2c8";
 import { BOUTON, BOUTON_A02 } from "./pose.js?v=a4669d48cf";
 import { MODELES, chargerModele } from "./modeles3d.js?v=eef059c996";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, MINITEL, PLATEAU, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
-import { construireSalle } from "./salle.js?v=3f00d863d5";
-import { construireCiel, construirePont } from "./pont.js?v=b6efbf7a3c";
+import { construireSalle } from "./salle.js?v=79086070ee";
+import { construireCiel, construirePont } from "./pont.js?v=e73e3bb855";
 import { fixerDefs, matiereSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const ECHELLE = .75; // comme dans la pièce v2 : le robot à 75 %
@@ -144,11 +145,12 @@ export async function demarrer(figure, { svg, modele }) {
     pm.dispose();
   }
 
-  // --- état : celui de la pièce v2, lu sans rien y écrire ---
+  // --- état : la pièce v2, lue sans rien y écrire, puis ce que la salle a retenu ---
   const { etat } = charger();
-  let decor = { sol: etat.decor.sol, murs: etat.decor.murs, tapis: etat.decor.tapis };
-  let ecran = ECRANS.find((e) => e.id === etat.robot.ecran) ?? ECRANS[0];
-  let allume = etat.lumiere !== false;
+  const { memo, ecriture } = lireSalle(), memoire = departSalle(etat, memo);
+  let decor = memoire.decor;
+  let ecran = ECRANS.find((e) => e.id === memoire.ecran) ?? ECRANS[0];
+  let allume = memoire.lumiere;
   const teteDe = (e) => {
     const t = robot.os.tete.clone(true);
     t.position.set(0, 0, 0); t.quaternion.identity();
@@ -184,7 +186,9 @@ export async function demarrer(figure, { svg, modele }) {
   robot.groupe.add(livre.groupe);
   const L = { x: borne(etat.robot.x ?? 0, -R + CORPS, R - CORPS), z: borne(etat.robot.z ?? 40, -R + CORPS, R - CORPS), y: 0, vy: 0, cap: etat.robot.cap ?? 40, vitesse: 0, phase: 0, route: [], lieu: null, arrive: null, emote: null, te: 0, humeur: "joy", visage: null, visageFin: 0, accroupi: false, immobile: 0, cligne: 2, pesanteur: 1, flotte: 0, regard: [0, 0], change: null,
     // LMG-A02 : pieds choisis, sorties (0 à 1), direction de la glisse, foulée du patineur, vol.
-    pieds: PIEDS[0].id, roues: 0, patins: 0, jets: 0, dir: null, roule: 0, foulee: 0, penche: 0, poussee: 0, gaz: 0, repos: 0, vole: false, batterie: 100, panne: false };
+    pieds: piedsDe(memoire.pieds).id, roues: 0, patins: 0, jets: 0, dir: null, roule: 0, foulee: 0, penche: 0, poussee: 0, gaz: 0, repos: 0, vole: false, batterie: 100, panne: false };
+  if (robot.emotions.includes(memoire.humeur)) L.humeur = memoire.humeur;
+  if (memoire.robot) Object.assign(L, { x: borne(memoire.robot.x, BORNES[0], BORNES[1]), z: borne(memoire.robot.z, -R + CORPS, R - CORPS), cap: memoire.robot.r });
   const touches = new Set();
   const pointeur = { actif: 0, x: 0, y: 0 };
 
@@ -270,7 +274,7 @@ export async function demarrer(figure, { svg, modele }) {
   }
   // --- clavier du torse : les modes de la pièce v2, sur les vraies touches des deux corps ---
   const modeDe = (id) => MODES.find((m) => m.id === id) ?? MODES.find((m) => m.id === CLAVIER_DEFAUT);
-  const clavier = { mode: modeDe(etat.robot.clavier?.mode).id, auto: etat.robot.clavier?.auto === true, prochain: 0, respecte: 0 };
+  const clavier = { mode: modeDe(memoire.clavier.mode).id, auto: memoire.clavier.auto, prochain: 0, respecte: 0 };
   const frappes = { lettres: new Map(), fonction: new Map() };
   function choisirClavier(m) {
     clavier.mode = m.id;
@@ -301,7 +305,7 @@ export async function demarrer(figure, { svg, modele }) {
   }
 
   // --- antenne : sa boule de verre, en mode, couleur et force ---
-  const antenne = { ...ANTENNE_DEFAUT }, modeAntenne = () => ANTENNES.find((m) => m.id === antenne.mode);
+  const antenne = { ...(ANTENNES.some((m) => m.id === memoire.antenne?.mode) ? memoire.antenne : ANTENNE_DEFAUT) }, modeAntenne = () => ANTENNES.find((m) => m.id === antenne.mode);
   function animerAntenne(humeur) {
     const m = modeAntenne();
     actif.antenne.peindre(etatAntenne(m, reduit.matches ? 0 : temps, { ...antenne, humeur, humeurs: HUMEURS }), 1 - energie);
@@ -324,17 +328,15 @@ export async function demarrer(figure, { svg, modele }) {
     decor = d;
     refaireSalle();
   }
+  /** Les objets, là où ils ont été posés (celui qu'il porte : sa dernière place). */
+  const placesObjets = () => salle.objets.map((o) => ({ origine: o.origine, place: o.place ?? null, coupes: o.lampes.map((l) => l.coupe === true) }));
   function refaireSalle() {
     // Les objets déplacés à la main gardent leur nouvelle place.
-    const places = salle.objets.filter((o) => o !== manip.tenu()).map((o) => [salle.objets.indexOf(o), o.groupe.position.clone(), o.groupe.rotation.y, o.solide, o.lampes.map((l) => l.coupe)]);
+    const places = placesObjets();
     scene.remove(salle.racine);
     salle.racine.traverse((n) => { if (n.isMesh) { n.geometry.dispose(); n.material.map?.dispose?.(); } });
     salle = batir();
-    for (const [i, p, r, s, coupes] of places) {
-      const o = salle.objets[i];
-      salle.solides[salle.solides.indexOf(o.solide)] = s;
-      o.solide = s; o.groupe.position.copy(p); o.groupe.rotation.y = r; o.lampes.forEach((l, n) => { l.coupe = coupes[n]; });
-    }
+    manip.replacer(places);
     scene.add(salle.racine);
     rects = obstacles();
     degager(); majObjets(); ombresFines();
@@ -346,6 +348,21 @@ export async function demarrer(figure, { svg, modele }) {
     L, scene, corps, echelle: ECHELLE, actif: () => actif, salle: () => salle, rects: () => rects, refaire: () => { rects = obstacles(); },
     annoncer, aller, ecrans: ECRANS, ecran: () => ecran, mettreEcran: (e) => choisirEcran(e, false), change: () => { majObjets(); boutons(); },
   });
+  manip.replacer(memoire.objets);
+  if (memoire.ballon) { manip.balle.p.x = memoire.ballon.x; manip.balle.p.z = memoire.ballon.z; }
+  rects = obstacles();
+  // La mémoire : écrite quand quelque chose a changé, au plus une fois par seconde, et en quittant la page.
+  const texteActuel = () => texteSalle(etat, {
+    decor, ecran: ecran.id, lumiere: allume, clavier: { mode: clavier.mode, auto: clavier.auto }, objets: placesObjets(),
+    ballon: { x: Math.round(manip.balle.p.x), z: Math.round(manip.balle.p.z), r: 0 }, robot: { x: Math.round(L.x), z: Math.round(L.z), r: Math.round(angle(L.cap)) },
+    pieds: L.pieds, humeur: L.humeur, antenne: { ...antenne },
+  });
+  let retenu = "", oublie = !ecriture;
+  function retenir() {
+    if (oublie) return;
+    const t = texteActuel();
+    if (t !== retenu) { retenu = t; ecrireSalle(t); }
+  }
   /** Touches du clavier et têtes rangées : leur ombre se voit à peine, on s'en passe hors du premier palier. */
   function ombresFines() {
     const oui = palier().details, regler = (o) => o.traverse((n) => { if (n.isMesh && (n.userData.ombre ??= n.castShadow)) n.castShadow = oui; });
@@ -428,14 +445,20 @@ export async function demarrer(figure, { svg, modele }) {
     const s = document.createElement("select"), l = document.createElement("label");
     s.className = "salle3d-choix";
     s.append(...f.choix.map((c) => new Option(c.label, c.id, false, decor[f.cle] === c.id)));
-    s.addEventListener("change", () => { changerDecor({ ...decor, [f.cle]: s.value }); annoncer("Le décor change, ici seulement : la pièce v2 n’est pas touchée."); });
+    s.addEventListener("change", () => { changerDecor({ ...decor, [f.cle]: s.value }); annoncer("Le décor change, et la salle s’en souviendra. La pièce v2 n’est pas touchée."); });
     l.className = "salle3d-label"; l.append(f.label, s); z.append(l);
     s.dataset.cle = f.cle;
   }
   bouton(zone("decor"), "Au hasard", () => {
     changerDecor(decorDeGraine(FAMILLES, nouvelleGraine()));
     for (const s of zone("decor").querySelectorAll("select")) s.value = decor[s.dataset.cle];
-    annoncer("Un décor tiré au hasard, ici seulement.");
+    annoncer("Un décor tiré au hasard ; la salle s’en souviendra.");
+  });
+  // Deux clics : le premier prévient.
+  let sur = 0;
+  bouton(zone("ambiance"), "Tout remettre comme au départ", () => {
+    if (temps - sur > 6 || !sur) { sur = temps; annoncer("Cliquez encore pour oublier vos changements et repartir de la pièce v2."); return; }
+    oublie = true; oublierSalle(); location.reload();
   });
   bouton(zone("ambiance"), "Lumière", () => lumiere(!allume), () => allume);
   bouton(zone("ambiance"), "Couper la gravité", gravite, () => L.flotte > 0);
@@ -446,6 +469,7 @@ export async function demarrer(figure, { svg, modele }) {
   bouton(zone("ambiance"), "Vue de départ", () => { orbite.minDistance = 260; camera.position.set(orbite.target.x + 760, 690, orbite.target.z + 1060); });
   choisirEcran(ecran, false);
   degager(); majObjets(); ombresFines();
+  retenu = texteActuel(); // rien n'est écrit tant que rien n'a changé
 
   // --- souris, doigt, clavier ---
   const rayon = new THREE.Raycaster(), souris = new THREE.Vector2(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), touche = new THREE.Vector3();
@@ -781,7 +805,9 @@ export async function demarrer(figure, { svg, modele }) {
   cadrer();
   // Sur un écran étroit, on part de plus loin pour voir toute la pièce.
   if (camera.aspect < 1) camera.position.multiplyScalar(1.35);
-  let vue = true, avant = 0;
+  let vue = true, avant = 0, garde = 0;
+  window.addEventListener("pagehide", retenir);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) retenir(); });
   // ?mesure dans l'adresse : le temps par image, pour essayer sur un vrai téléphone.
   const releve = new URLSearchParams(location.search).has("mesure") && Object.assign(document.createElement("output"), { className: "salle3d-mesure", textContent: "mesure…" });
   if (releve) scene3.append(releve);
@@ -798,6 +824,7 @@ export async function demarrer(figure, { svg, modele }) {
     if (releve && etatAllure.ms) releve.textContent = `${Math.round(1000 / etatAllure.ms)} images/s · palier ${etatAllure.palier} · ${rendu.domElement.width}×${rendu.domElement.height} · ${rendu.info.render.calls} dessins`;
     avant = t;
     image(dt);
+    if (t - garde > 1000) { garde = t; retenir(); }
   });
   boutons(); majObjets();
   annoncer("Cliquez sur le sol : Lemegéton y va. Glissez pour tourner autour de lui.");

@@ -228,8 +228,11 @@ l’atelier des animations ne changent pas.
   (`catalogues/mains.js`), `salle3d/pieds3d.js` sort roulettes, patins et réacteurs (vitesses de
   `catalogues/pieds.js`), `salle3d/manip.js` s’occupe des tâches : porter et poser un objet
   (`catalogues/prises.js`), le lampadaire, le ballon, le changement de tête à la garde-robe. Les bras sont
-  calculés par `atteindre()` (`salle3d/pose.js`). Rien de tout cela n’est enregistré : ni les objets
-  déplacés, ni la batterie. P change de pieds, E change de tête.
+  calculés par `atteindre()` (`salle3d/pose.js`). P change de pieds, E change de tête.
+- **Mémoire** (`salle3d/memoire.js`) : décor, tête, objets déplacés, ballon, lumière, clavier, antenne, pieds,
+  humeur et place sont gardés dans le navigateur (clé `lemegeton.salle3d`), à part de la pièce v2, qui n’est
+  jamais écrite. Un choix fait ensuite dans la v2 l’emporte. Ni la batterie ni le modèle (il est dans
+  l’adresse, `?robot=`) n’y sont. « Tout remettre comme au départ » (Ambiance) l’efface.
 - **Fluidité** : `salle3d/fusion.js` réunit au chargement ce qui ne bouge pas et partage la même matière ;
   tout objet animé ou caché à part doit être donné dans `mobiles`. `salle3d/allure.js` tient les paliers de
   finesse (ombres, définition, petites lampes) : un appareil lent descend tout seul, un écran tactile part

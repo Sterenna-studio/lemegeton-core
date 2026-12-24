@@ -303,6 +303,30 @@ cas("LMG-C03 : antenne en verre, sa couleur, éteinte", () => {
   assert.ok(!eteinte.halo && !eteinte.over.includes("#12ab34"), "éteinte : ni couleur, ni halo, ni ondes");
 });
 
+const MEMOIRE = await charger("salle3d/memoire.js");
+cas("salle 3D : elle se souvient, sans toucher à la pièce v2", () => {
+  const { lireSalle, departSalle, texteSalle, ecrireSalle, oublierSalle, origine, CLE_SALLE } = MEMOIRE;
+  const s = memoire();
+  assert.ok(ETAT.sauver(exemple, s));
+  const v2 = s.getItem(ETAT.CLE), vide = departSalle(exemple, lireSalle(s).memo);
+  assert.equal(vide.ecran, "videotex"); assert.equal(vide.decor.sol, "chevrons"); assert.equal(vide.robot, null);
+  const etagere = origine(exemple.objets[0]);
+  const choix = { decor: { sol: "lames", murs: "vert", tapis: "aucun" }, ecran: "crt", lumiere: true, clavier: { mode: "repos", auto: false },
+    objets: [{ origine: etagere, place: { x: 101.25, z: -40, r: 1.5 }, coupes: [true] }], ballon: { x: 5, z: 6, r: 0 }, robot: { x: 900, z: 10, r: -30 }, pieds: "patins", humeur: "love", antenne: { mode: "fixe", couleur: "#12ab34", force: 20 } };
+  assert.ok(ecrireSalle(texteSalle(exemple, choix), s));
+  assert.equal(json(departSalle(exemple, lireSalle(s).memo)), json(choix), "tout est retrouvé");
+  assert.equal(s.getItem(ETAT.CLE), v2, "la pièce v2 est intacte");
+  // Un décor changé ensuite dans la v2 l'emporte ; le reste est gardé.
+  const apres = departSalle({ ...exemple, decor: { ...exemple.decor, sol: "damier" } }, lireSalle(s).memo);
+  assert.equal(apres.decor.sol, "damier"); assert.equal(apres.ecran, "crt"); assert.equal(apres.objets.length, 1);
+  // Mémoire abîmée : rien ne casse, on repart de la v2.
+  for (const brut of ["{", "[]", "3", '{"v":0}']) assert.equal(lireSalle(memoire({ [CLE_SALLE]: brut })).memo, null, brut);
+  const abime = departSalle(exemple, { v: 1, objets: [null, 3, { origine: etagere, place: { x: "a" } }], robot: { x: null }, ballon: [], antenne: 4, humeur: "<b>" });
+  assert.equal(abime.objets[0].place, null); assert.equal(abime.robot, null); assert.equal(abime.antenne, null); assert.equal(abime.humeur, null);
+  assert.deepEqual(lireSalle(memoire({ [CLE_SALLE]: '{"v":99}' })), { memo: null, ecriture: false }, "une version plus récente n'est pas écrasée");
+  oublierSalle(s);
+  assert.equal(lireSalle(s).memo, null); assert.equal(s.getItem(ETAT.CLE), v2);
+});
 const ALLURE = await charger("salle3d/allure.js");
 cas("salle 3D : le rendu s'allège sur un appareil lent, et seulement là", () => {
   for (let i = 1; i < ALLURE.PALIERS.length; i += 1) {

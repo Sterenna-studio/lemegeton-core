@@ -4,7 +4,7 @@
 // Chaque action est une tâche : il s'approche (le trajet de monde.js), attend d'être debout, puis la
 // tâche donne, image par image, où vont ses paumes. pose.js (atteindre) calcule ses bras.
 // Repères : « salle » (unités de la pièce) et « corps » (mm du robot, autour de ses pieds).
-// Rien n'est enregistré : la pièce v2 n'est pas touchée.
+// Les nouvelles places sont gardées par memoire.js ; la pièce v2 n'est pas touchée.
 import * as THREE from "three";
 import { BALLON, PRISES } from "../catalogues/prises.js?v=95849f7a87";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, PORTE, R, SOCLE } from "./plan.js?v=b493b8a484";
@@ -78,6 +78,25 @@ export function manipulations(c) {
       }
     }
     return null;
+  }
+
+  /** Met un objet à une place choisie ; o.place : ce que la salle retient (memoire.js). */
+  function installer(o, l, h) {
+    o.groupe.position.set(l.x, 0, l.z); o.groupe.rotation.set(0, l.r, 0);
+    o.groupe.userData.r0 = undefined; o.groupe.userData.y0 = undefined;
+    o.solide = [l.x - h, l.x + h, l.z - h, l.z + h]; o.place = { x: l.x, z: l.z, r: l.r };
+  }
+  /** Remet les objets d'une pièce toute neuve là où on les avait laissés ; liste : { origine, place, coupes }. */
+  function replacer(liste) {
+    const s = c.salle(), bouges = [];
+    for (const o of s.objets) {
+      const g = liste.find((x) => x.origine === o.origine);
+      if (!g) continue;
+      o.lampes.forEach((l, i) => { l.coupe = g.coupes[i] === true; });
+      if (g.place) { bouges.push([o, g.place]); s.solides.splice(s.solides.indexOf(o.solide), 1); }
+    }
+    // Une place devenue impossible (la pièce v2 a changé) : l'objet reste où la v2 le met.
+    for (const [o, l] of bouges) { const h = demi(o.solide); if (libre(l.x, l.z, h)) installer(o, l, h); s.solides.push(o.solide); }
   }
 
   // --- commandes ---
@@ -211,9 +230,7 @@ export function manipulations(c) {
       if (t < 1.3) p.prises = mainsSur(base, prise, 20 * lache);
       p.mains = t < 1 ? [prise.main, prise.main] : ["ouverte", "ouverte"];
       if (t >= 1 && tenu) {
-        o.groupe.position.set(x, 0, z); o.groupe.rotation.y = L.cap * RAD + T.final;
-        o.groupe.userData.r0 = undefined; o.groupe.userData.y0 = undefined;
-        o.solide = [x - T.h, x + T.h, z - T.h, z + T.h];
+        installer(o, { x, z, r: L.cap * RAD + T.final }, T.h);
         c.salle().solides.push(o.solide); c.refaire(); tenu = null;
       }
       if (t >= 1.75) finir(`${o.label} : posé.`);
@@ -344,7 +361,7 @@ export function manipulations(c) {
   }
 
   return {
-    prendre, poserEn, poserIci, lampe, ramasser, lancer, changerTete, geste, image, apres, occupe, libre, abord, balle,
+    replacer, prendre, poserEn, poserIci, lampe, ramasser, lancer, changerTete, geste, image, apres, occupe, libre, abord, balle,
     tenu: () => tenu?.o ?? null, tache: () => tache, sansTete: () => sansTete,
     /** Un geste ou une marche commence : les mains repartent d'où elles sont. */
     relacher() { if (!tache) depuis = null; },

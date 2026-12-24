@@ -8,6 +8,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { SOLS, MURS, TAPIS } from "../catalogues/decors.js?v=8ebd8ed847";
 import { mur as dessinMur, sol as dessinSol, tapis as dessinTapis } from "../espace/decors.js?v=6c1feeb620";
 import { OBJETS, CASE } from "../catalogues/objets.js?v=b9e9aab0da";
+import { origine } from "./memoire.js?v=cbe6e90c5d";
 import { couleur, emprise, pieces } from "../espace/objets.js?v=1997f7978b";
 import { box, frame } from "../moteur/geometrie.js?v=d755555dd4";
 import { BUREAU, MINITEL, PLATEAU, EPAIS, MUR, PORTE, R, SOCLE } from "./plan.js?v=b493b8a484";
@@ -382,7 +383,7 @@ export function construireSalle({ decor, places, ecrans, tete }) {
     if (!o) continue;
     racine.add(o.groupe);
     solides.push(o.solide); lampes.push(...o.lampes); flottants.push(o.groupe);
-    objets.push({ id: place.id, label: o.groupe.userData.label, ...o });
+    objets.push({ id: place.id, origine: origine(place), label: o.groupe.userData.label, ...o });
   }
 
   let page = "";
