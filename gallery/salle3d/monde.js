@@ -22,9 +22,9 @@ import { LIVRE_18, etatLecture } from "../espace/livre-volume.js?v=a4f9f5fe4e";
 import { elargir, longueur, trajet } from "../espace/trajet.js?v=6b85610f58";
 import { chargerRobot } from "./robot3d.js?v=bed9ade84a";
 import { MODELES, chargerModele } from "./modeles3d.js?v=8359d12515";
-import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=0aa9473d00";
-import { construireSalle } from "./salle.js?v=6990d5acb6";
-import { construireCiel, construirePont } from "./pont.js?v=011f962ec8";
+import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
+import { construireSalle } from "./salle.js?v=a91405e345";
+import { construireCiel, construirePont } from "./pont.js?v=6a8d3638cb";
 import { fixerDefs, matiereSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const ECHELLE = .75; // comme dans la pièce v2 : le robot à 75 %
@@ -397,8 +397,11 @@ export async function demarrer(figure, { svg, modele }) {
       L.te += dt;
       const t = L.te, id = L.arrive.id;
       if (id === "minitel") {
-        const f = Math.sin(t * 13) * 5;
-        p.bras = [{ pitch: 62 + f, roll: 8, stretch: .52, coude: 22 }, { pitch: 62 - f, roll: 8, stretch: .52, coude: 22 }]; p.tangage = 6; p.doigts = 34;
+        // Ses épaules sont plus larges que le clavier : il pivote un peu et tape une main après l'autre.
+        const f = Math.sin(t * 13) * 3, cote = borne(Math.sin(t * 1.3) * 3, -1, 1) * Math.min(1, t * 2);
+        const main = (tape) => ({ pitch: tape > 0 ? 79 + f * tape : 79 - 5 * tape, roll: -5, stretch: .18, coude: 26 });
+        L.cap = L.arrive.cap + 15 * cote; p.lacet = -12 * cote;
+        p.bras = [main(cote), main(-cote)]; p.tangage = 6; p.doigts = 34;
       } else if (id === "garde-robe") {
         const k = Math.sin(Math.min(1, t / 2.4) * Math.PI);
         p.bras = [{ pitch: 120 * k, roll: 9 + 30 * k, stretch: .35 * k }, { pitch: 120 * k, roll: 9 + 30 * k, stretch: .35 * k }];
