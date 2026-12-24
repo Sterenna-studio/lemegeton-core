@@ -7,6 +7,7 @@
 // (decor : { graine, sol, murs, tapis }) et la permission donnée à Leme de redécorer (decorateur).
 // Version 6 (lot 11) : les objets posés (objets : [{ id, x, z, r }], cases et quarts de tour ; voir
 // espace/objets.js). Ce qui est gagné n'est pas ici mais dans espace/inventaire.js.
+// Version 9 : l'antenne du robot (robot.antenne : { mode, couleur, force }).
 // Version 7 : la pièce de départ n'est plus vide, un objet de base y est posé (OBJETS_DEPART).
 //
 // Règles :
@@ -16,14 +17,16 @@
 //   l'ancienne) n'est ni lue ni écrasée : on part de l'état par défaut sans rien enregistrer ;
 // - une sauvegarde illisible est remplacée par l'état par défaut à la prochaine écriture.
 
+import { ANTENNE_DEFAUT } from "../catalogues/antennes.js?v=5e8015ea94";
+
 export const CLE = "lemegeton.espace";
-export const VERSION = 8;
+export const VERSION = 9;
 
 /** Objets posés dans la pièce de départ : un pouf, à gauche devant Lemegéton, sur une case libre. */
 export const OBJETS_DEPART = [{ id: "pouf", x: 4, z: 9, r: 0 }];
 
 export function etatParDefaut() {
-  return { v: VERSION, piece: "v2", lumiere: true, decor: { graine: null, sol: "lames", murs: "vert", tapis: "canon" }, decorateur: false, objets: OBJETS_DEPART.map((o) => ({ ...o })), robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt", clavier: { mode: "repos", auto: false }, pieds: "jambes" } };
+  return { v: VERSION, piece: "v2", lumiere: true, decor: { graine: null, sol: "lames", murs: "vert", tapis: "canon" }, decorateur: false, objets: OBJETS_DEPART.map((o) => ({ ...o })), robot: { version: "v3bis", x: 0, z: 40, cap: 40, ecran: "crt", clavier: { mode: "repos", auto: false }, pieds: "jambes", antenne: { ...ANTENNE_DEFAUT } } };
 }
 
 /**
@@ -35,6 +38,7 @@ export function etatParDefaut() {
  * 5 → 6 (lot 11) : les objets apparaissent ; la pièce n'en a aucun.
  * 6 → 7 : une pièce encore vide reçoit l'objet de base ; une pièce qui a des objets les garde.
  * 7 → 8 : les pieds apparaissent, des jambes comme avant.
+ * 8 → 9 : l'antenne apparaît, allumée en magenta comme avant.
  */
 const MIGRATIONS = {
   1: (etat) => ({ ...etat, lumiere: true }),
@@ -44,6 +48,7 @@ const MIGRATIONS = {
   5: (etat) => ({ ...etat, objets: [] }),
   6: (etat) => ({ ...etat, objets: Array.isArray(etat.objets) && etat.objets.length ? etat.objets : OBJETS_DEPART.map((o) => ({ ...o })) }),
   7: (etat) => ({ ...etat, robot: { ...etat.robot, pieds: "jambes" } }),
+  8: (etat) => ({ ...etat, robot: { ...etat.robot, antenne: { ...ANTENNE_DEFAUT } } }),
 };
 
 /** Nombre maximal d'objets posés dans la pièce. */
@@ -90,6 +95,12 @@ function nettoyer(etat) {
       },
       // Modèle de pieds (catalogues/pieds.js), même règle.
       pieds: identifiant(robot.pieds, defaut.robot.pieds),
+      // Antenne : un mode de catalogues/antennes.js, une couleur #rrggbb, une force de 0 à 100.
+      antenne: {
+        mode: identifiant(robot.antenne?.mode, defaut.robot.antenne.mode),
+        couleur: /^#[0-9a-f]{6}$/i.test(typeof robot.antenne?.couleur === "string" ? robot.antenne.couleur : "") ? robot.antenne.couleur : defaut.robot.antenne.couleur,
+        force: Math.max(0, Math.min(100, nombre(robot.antenne?.force, defaut.robot.antenne.force))),
+      },
     },
   };
 }

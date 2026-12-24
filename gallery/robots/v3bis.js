@@ -33,7 +33,27 @@ export const K = {
 const STYLE = { prefixe: "lmg3", trait: K.line, magenta: K.magenta };
 
 export const camera = (yawDeg, pitchDeg, view = VIEW) => cameraMoteur(yawDeg, pitchDeg, view);
-export const drawPart = (part, cam) => dessinerPiece(part, cam, STYLE);
+/** Antenne au repos, si le mouvement n'en dit rien : allumée en magenta (salle3d/antenne.js, etatAntenne). */
+export const ANTENNE = { c: K.magenta, k: .6 };
+/** Boule de l'antenne : du verre clair, un cœur qui s'éclaire (lueur : { c, k }) et deux reflets. */
+function verre({ c: centre, r: rayon, lueur: { c, k } }, cam) {
+  const [x, y] = cam.proj(centre), r = rayon * cam.s;
+  const rond = (rr, plus) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(rr)}" ${plus}/>`;
+  return rond(r, `fill="#dff3fb" fill-opacity=".3"`)
+    + (k > .01 ? rond(r, `fill="${c}" fill-opacity="${(.15 + .45 * k).toFixed(2)}"`) : "")
+    + rond(r * .42, `fill="#d9d9d9" stroke="${K.line}" stroke-opacity=".35" stroke-width=".8"`)
+    + (k > .01 ? rond(r * .42, `fill="${c}" fill-opacity="${Math.min(1, .3 + k).toFixed(2)}"`) + rond(r * .24, `fill="#fff" fill-opacity="${(.85 * k).toFixed(2)}"`) : "")
+    + rond(r, `fill="none" stroke="${K.line}" stroke-width="1.6"`)
+    + `<ellipse cx="${f1(x - r * .38)}" cy="${f1(y - r * .45)}" rx="${f1(r * .3)}" ry="${f1(r * .17)}" transform="rotate(-38 ${f1(x - r * .38)} ${f1(y - r * .45)})" fill="#fff" fill-opacity=".8"/>`
+    + rond(r * .76, `fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1" stroke-dasharray="${f1(r * .9)} ${f1(r * 9)}" stroke-dashoffset="${f1(-r * .3)}"`);
+}
+/** Halo de la boule allumée ; à part, pour qu'il garde son éclat dans une pièce éteinte. */
+function haloAntenne({ c: centre, r: rayon, lueur: { c, k } }, cam) {
+  if (k <= .01) return "";
+  const [x, y] = cam.proj(centre), id = `lmg3-halo-${c.replace(/[^a-z0-9]/gi, "")}`;
+  return `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity=".9"/><stop offset=".35" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(rayon * cam.s * (1.6 + 2.2 * k))}" fill="url(#${id})" opacity="${(.25 + .75 * k).toFixed(2)}"/>`;
+}
+export const drawPart = (part, cam) => (part.extra === "verre" ? verre(part, cam) : dessinerPiece(part, cam, STYLE));
 
 // --- décors (dessinés à plat, en unités du modèle) ---
 const screws = (points) => `<g fill="${K.line}">${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join("")}</g>`;
@@ -293,6 +313,8 @@ function screenFrame(fn) {
  * roll l'écarte sur le côté (degrés, 180 = tendu vers le haut, négatif = vers l'intérieur), puis
  * pitch le lève vers l'avant (degrés), stretch l'allonge (0 à 1, tuyau spiralé). Absent : les bras de la v3.
  * Clavier actif (lot 7) : keys, voir keyboard() ; absent, le clavier de la v3.
+ * Antenne : antenne = { c, k }, couleur et force (0 à 1) de la lumière dans la boule de verre ;
+ * absente, ANTENNE (magenta).
  * Garde-robe (lot 12) : headLift = [dx, dy, dz], la tête (avec l'écran et l'antenne) déplacée
  * dans le repère du robot (+y vers le haut, +z devant) ; absent, la tête reste sur le cou.
  * Roulettes (issue #48) : roues (0 à 1) sort les roulettes puis rétracte les jambes, roule est
@@ -306,7 +328,7 @@ function screenFrame(fn) {
  * Collisions : un bras posé qui entrerait dans la tête est dégagé (degager) ; pas quand la tête
  * est portée à la main (headLift), où les bras la tiennent.
  */
-export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null, roues = 0, roule = 0, penche = 0, jets = 0, poussee = 0, patins = 0, foulee = 0 } = {}) {
+export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0, crouch = 0, jump = 0, air = 0, headYaw = 0, headPitch = 0, armPoses = null, keys = null, headLift = null, roues = 0, roule = 0, penche = 0, jets = 0, poussee = 0, patins = 0, foulee = 0, antenne = ANTENNE } = {}) {
   const { sorties } = tempsRoues(roues);
   if (roues) walk *= 1 - sorties; // sur roulettes, plus de pas
   if (jets) walk *= 1 - jets; // ni en vol
@@ -383,8 +405,9 @@ export function buildModel(t = 0, still = false, { walk = 0, phase = 0, run = 0,
   ].map((part) => apply(part, up, nod, look, neck, lean, lift, carry));
   const antenna = [
     box(-18, 18, 375, 386, -16, 12, K.dark),
-    box(-3, 3, 385, 420, -5, 1, K.dark),
-    ball([0, 426, -2], 9, "antenna"),
+    // Une tige fine, puis la boule de verre (22 de diamètre, comme LMG-A01).
+    box(-2, 2, 385, 417, -4, 0, "#a9adb0"),
+    { ...ball([0, 427, -2], 11, "verre"), lueur: antenne },
   ].map((part) => apply(part, up, nod, look, neck, lean, lift, carry));
   const arms = [-1, 1].map((side, index) => {
     const pose = headLift ? armPoses?.[index] : degager(armPoses?.[index], side, headYaw, headPitch);
@@ -469,14 +492,16 @@ export function render({ yaw = STILL.yaw, pitch = STILL.pitch, t = 0, still = fa
     + draw(model.body)
     + arms.filter((item) => near(item) && !overHead(item)).map((item) => draw(item.parts)).join("")
     + draw(model.head);
-  const [bx, by] = cam.proj(model.antenna[2].c);
-  const over = arms.filter(overHead).map((item) => draw(item.parts)).join("") + draw(model.antenna)
-    + [16, 28, 40].map((r) => `<path class="lmg3-wave-arc" d="${arc(bx, by, r * cam.s * size)}" fill="none" stroke="${K.magenta}" stroke-width="5" stroke-linecap="round" filter="url(#lmg3-glow)"/>`).join("");
+  const boule = model.antenna[2], [bx, by] = cam.proj(boule.c);
+  const halo = haloAntenne(boule, cam);
+  const over = arms.filter(overHead).map((item) => draw(item.parts)).join("") + halo + draw(model.antenna)
+    + (boule.lueur.k > .01 ? [16, 28, 40] : []).map((r) => `<path class="lmg3-wave-arc" d="${arc(bx, by, r * cam.s * size)}" fill="none" stroke="${boule.lueur.c}" stroke-width="5" stroke-linecap="round" filter="url(#lmg3-glow)"/>`).join("");
   const s = model.screen;
   const facing = cam.rot(unit(cross(s.v, s.u)))[2];
   return {
     under,
     over,
+    halo, // celui de l'antenne, déjà dans over ; à reposer par-dessus un robot assombri
     screen: facing > 0.05 ? cam.matrix(s.o, s.u, s.v) : null, // u et v portent la taille du robot
     depth: cam.rot([pose?.x ?? 0, 200 * size, pose?.z ?? 0])[2],
     model, // les pièces posées dans la scène (ombres portées de la pièce v2)

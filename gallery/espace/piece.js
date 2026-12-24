@@ -41,7 +41,7 @@
 // Commandes (controles.js) : flèches ou ZQSD (par rapport à l'écran), clic sur le sol pour y
 // envoyer le robot, clic sur lui pour changer d'humeur (robot.js).
 
-import * as robot from "../robots/v3bis.js?v=40fe2403fc";
+import * as robot from "../robots/v3bis.js?v=e3e25d8aea";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
 import { brancherClavier, directionClavier, pointDuSol, rayonDuPointeur } from "./controles.js?v=30b4e13895";
@@ -61,14 +61,16 @@ import { gagner, gagnes, possede } from "./inventaire.js?v=5dffa25880";
 import { LIVRE_18, etatLecture, pagesEnGrand, pagesEnvol, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { EMOTES, GENE, LECTURE, PAGES_VOLEES } from "../catalogues/emotes.js?v=09103b2be0";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=7f59ede212";
-import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=4abb286c15";
+import { ANTENNES } from "../catalogues/antennes.js?v=5e8015ea94";
+import { lumiereAntenne, modeAntenne, reglagesAntenne } from "./antenne-reglages.js?v=6dd3b10845";
+import { NUIT, definitions as nuitDefinitions, sourcesFixes, sourcesRobot } from "./lumiere.js?v=90b0e90705";
 import { ENERGIE, ecrire as ecrireEnergie, jauge, lire as lireEnergie, niveauApres, style as styleEnergie, vitesse as vitesseEnergie } from "./energie.js?v=536a6c861c";
 import { APESANTEUR, HUBLOT, SECOUSSES, hublot, style as styleHublot } from "./hublot.js?v=6a0c2590a4";
 import { FORCE, LUNE, PLAFONNIER, decoupes, dessiner as dessinerOmbre, eclaireParEcran, eclaireParLune, surfaces, trace as traceOmbre } from "./ombres.js?v=a224e38e95";
 import { elargir, libre as voieLibre, longueur, trajet } from "./trajet.js?v=6b85610f58";
 import { PIEDS, piedsDe } from "../catalogues/pieds.js?v=70b074007e";
-import { ancre, codePiece, lireCode } from "./partage.js?v=25633610a2";
-import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=3b41a80b49";
+import { ancre, codePiece, lireCode } from "./partage.js?v=e0343c8b8f";
+import { MAX_OBJETS, aDeCote, charger, effacer, etatParDefaut, mettreDeCote, oublierDeCote, reprendreDeCote, sauver } from "./etat.js?v=4bfb57976e";
 
 const R = 420; // demi-côté de la pièce
 const WALL = 520;
@@ -636,6 +638,39 @@ ${styleEnergie()}
     else frappes.lettres.set(toucheDe(event.key, modeDe("lettres").texte_touches), t);
     wake();
   });
+  // Antenne : la boule de verre, en mode, couleur et luminosité. Enregistrée comme le clavier.
+  const antenneChips = [];
+  let champsAntenne = null;
+  const marquerAntenne = () => {
+    const a = etat.robot.antenne;
+    antenneChips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.antenne === modeAntenne(a.mode).id)));
+    champsAntenne?.(a);
+  };
+  const changerAntenne = (antenne) => {
+    etat = { ...etat, robot: { ...etat.robot, antenne } };
+    state.oubli = false;
+    marquerAntenne();
+    enregistrer();
+    wake();
+  };
+  const menuAntenne = figure.querySelector("[data-espace-antenne]");
+  if (menuAntenne) {
+    for (const m of ANTENNES) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "robot-chip";
+      chip.dataset.antenne = m.id;
+      chip.textContent = m.type === "eteinte" ? "Antenne éteinte" : m.label;
+      chip.addEventListener("click", () => { changerAntenne({ ...etat.robot.antenne, mode: m.id }); tell(m.texte); button.focus({ preventScroll: true }); });
+      menuAntenne.append(chip);
+      antenneChips.push(chip);
+    }
+    champsAntenne = reglagesAntenne(menuAntenne, () => etat.robot.antenne, changerAntenne);
+    menuAntenne.hidden = false;
+  }
+  marquerAntenne();
+  // Sans mouvement, rien ne redessine la pièce quand l'humeur change : l'antenne le demande.
+  new MutationObserver(() => { if (etat.robot.antenne.mode === "humeur") wake(); }).observe(svg, { attributeFilter: ["data-emotion"] });
   // Décor (lot 9) : un bouton par choix, une graine à taper, le hasard, la pièce d'origine, et
   // « Leme décore » (coupé par défaut). Enregistré tout de suite.
   const decorChips = [];
@@ -1126,6 +1161,7 @@ ${styleEnergie()}
     appliquerEcran();
     Object.assign(clavier, { mode: etat.robot.clavier.mode, auto: etat.robot.clavier.auto, respecte: 0 });
     marquerClavier();
+    marquerAntenne();
     appliquerDecor();
     wake();
   };
@@ -1162,7 +1198,7 @@ ${styleEnergie()}
     else {
       remettre(lu.etat, false);
       enregistrer();
-      tell(`Pièce ouverte${origine} : son décor, ses objets, sa lumière, l’écran et le clavier de Lemegéton, et sa place.`);
+      tell(`Pièce ouverte${origine} : son décor, ses objets, sa lumière, l’écran, le clavier et l’antenne de Lemegéton, et sa place.`);
     }
     marquerDeCote();
     return true;
@@ -1549,6 +1585,7 @@ ${styleEnergie()}
       tell(onPad ? "Recharge… Lemegéton reprend des forces." : restingText);
     }
 
+    const boule = lumiereAntenne(etat.robot.antenne, reduced.matches ? 0 : tc, svg.dataset.emotion);
     const frameOut = robot.render({
       yaw: CAM.yaw, pitch: CAM.pitch, view: VIEW, t: now / 1000, still: reduced.matches,
       pose: { x: state.x, z: state.z, heading: state.heading, scale: SIZE }, motion: {
@@ -1560,7 +1597,7 @@ ${styleEnergie()}
         armPoses: gesteActif ? g.armPoses : null,
         headLift: leve ? g.lift : null,
         keys, roues: state.roues, roule: state.roule, penche: state.penche,
-        jets: state.jets, poussee: state.poussee, patins: state.patins, foulee: reduced.matches ? 0 : state.foulee,
+        jets: state.jets, poussee: state.poussee, patins: state.patins, foulee: reduced.matches ? 0 : state.foulee, antenne: boule,
       },
     });
     let marker = "";
@@ -1678,7 +1715,7 @@ ${styleEnergie()}
       const sources = sourcesRobot(cam, {
         x: state.x, z: state.z, lacet, taille: SIZE, pitch: CAM.pitch, ecran: frameOut.screen,
         hauteur: (300 + state.y - descendu(crouchNow)) * SIZE,
-        antenne: [state.x, (426 + state.y + (leve ? g.lift[1] : 0) - descendu(crouchNow)) * SIZE, state.z],
+        antenne: frameOut.model.antenna[2].c, boule,
         face: Math.max(0, Math.cos((lacet - CAM.yaw) * Math.PI / 180)),
         lumiere: lumiereDe(ecran),
         flammes: frameOut.model.flammes,

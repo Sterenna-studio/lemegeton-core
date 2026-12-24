@@ -82,9 +82,9 @@ function lueursFlammes(cam, flammes, taille, pitch) {
  * taille, hauteur (haut de l'écran au-dessus du sol, unités de la pièce), antenne ([x, y, z]),
  * ecran (matrix() de la vitre, ou null si elle ne se voit pas), face (0 à 1 : écran tourné vers
  * la caméra), lumiere (type d'écran, lot 6 : { couleur, force, portee }), clavier (lot 7 : null ou
- * { couleur, point : [x, y, z] du milieu du clavier }) }.
+ * { couleur, point : [x, y, z] du milieu du clavier }), boule (lumière de l'antenne : { c, k }) }.
  */
-export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran, face, pitch, lumiere = { couleur: CYAN, force: 1, portee: 1 }, clavier = null, flammes = null }) {
+export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran, face, pitch, lumiere = { couleur: CYAN, force: 1, portee: 1 }, clavier = null, flammes = null, boule = null }) {
   const { couleur, force, portee } = lumiere;
   const a = lacet * Math.PI / 180;
   // Flaque devant lui : l'écran éclaire le sol dans la direction où il regarde.
@@ -94,13 +94,13 @@ export function sourcesRobot(cam, { x, z, lacet, taille, hauteur, antenne, ecran
   const feu = lueursFlammes(cam, flammes, taille, pitch);
   const trous = tache(cam, sol, 170 * taille * portee, pitch, "url(#esp-trou)", .85 * force)
     + rond(cam, tete, 150 * taille * Math.sqrt(portee), "url(#esp-trou)", (.2 + .6 * face) * force)
-    + rond(cam, antenne, 30 * taille, "url(#esp-trou)", .8)
+    + rond(cam, antenne, 30 * taille, "url(#esp-trou)", boule ? Math.min(1, boule.k * 1.35) : .8)
     + vitre + feu.trous;
   // Lueur à la couleur de l'écran (son propre dégradé, réécrit à chaque image).
-  const degrade = `<radialGradient id="esp-lueur-ecran"><stop offset="0" stop-color="${couleur}" stop-opacity=".5"/><stop offset=".55" stop-color="${couleur}" stop-opacity=".22"/><stop offset="1" stop-color="${couleur}" stop-opacity="0"/></radialGradient>`;
+  const degrade = `<radialGradient id="esp-lueur-ecran"><stop offset="0" stop-color="${couleur}" stop-opacity=".5"/><stop offset=".55" stop-color="${couleur}" stop-opacity=".22"/><stop offset="1" stop-color="${couleur}" stop-opacity="0"/></radialGradient>${boule ? `<radialGradient id="esp-lueur-antenne"><stop offset="0" stop-color="${boule.c}" stop-opacity=".8"/><stop offset=".3" stop-color="${boule.c}" stop-opacity=".35"/><stop offset="1" stop-color="${boule.c}" stop-opacity="0"/></radialGradient>` : ""}`;
   const lueurs = degrade + feu.lueurs + tache(cam, sol, 160 * taille * portee, pitch, "url(#esp-lueur-ecran)", .8 * force)
     + rond(cam, tete, 130 * taille * Math.sqrt(portee), "url(#esp-lueur-ecran)", (.25 + .35 * face) * force)
-    + rond(cam, antenne, 26 * taille, "url(#esp-lueur-magenta)", .9);
+    + (boule ? rond(cam, antenne, (30 + 40 * boule.k) * taille, "url(#esp-lueur-antenne)", boule.k) : rond(cam, antenne, 26 * taille, "url(#esp-lueur-magenta)", .9));
   if (!clavier) return { trous, lueurs };
   // Clavier allumé (lot 7) : une petite lueur de sa couleur sur le torse.
   const lueurClavier = `<radialGradient id="esp-lueur-clavier"><stop offset="0" stop-color="${clavier.couleur}" stop-opacity=".45"/><stop offset="1" stop-color="${clavier.couleur}" stop-opacity="0"/></radialGradient>`;

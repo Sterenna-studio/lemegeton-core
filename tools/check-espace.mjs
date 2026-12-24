@@ -20,7 +20,7 @@ const OBJ = await charger("espace/objets.js");
 const INV = await charger("espace/inventaire.js");
 const { EMOTES, GENE, LECTURE } = await charger("catalogues/emotes.js");
 const MOTEUR = await charger("moteur/geometrie.js");
-const { K } = await charger("robots/v3bis.js");
+const { K, render: dessinerC03 } = await charger("robots/v3bis.js");
 const { ANTENNES, HUMEURS } = await charger("catalogues/antennes.js");
 const { etatAntenne } = await charger("salle3d/antenne.js");
 
@@ -36,7 +36,7 @@ const cas = (nom, fn) => { fn(); n += 1; console.log(`ok  ${nom}`); };
 const exemple = {
   ...ETAT.etatParDefaut(), lumiere: false, decorateur: true,
   decor: { graine: "LMG-7K3Q-9XPA", sol: "chevrons", murs: "bordeaux", tapis: "videotex" },
-  robot: { ...ETAT.etatParDefaut().robot, x: -120, z: 33, cap: 271, ecran: "videotex", clavier: { mode: "rvb", auto: true } },
+  robot: { ...ETAT.etatParDefaut().robot, x: -120, z: 33, cap: 271, ecran: "videotex", clavier: { mode: "rvb", auto: true }, antenne: { mode: "souffle", couleur: "#12ab34", force: 35 } },
   objets: [{ id: "etagere", x: 5, z: 0, r: 0 }, { id: "livre-18", x: 6, z: 12, r: 3 }],
 };
 
@@ -62,11 +62,13 @@ cas("migration de chaque version jusqu'à la courante", () => {
 });
 
 cas("valeurs invalides ramenées au défaut", () => {
-  const { etat } = ETAT.migrer({ ...exemple, decor: { graine: "LMG-IIII-0000", sol: "<b>" }, robot: { ...exemple.robot, ecran: "<script>", clavier: { mode: 3 } } });
+  const { etat } = ETAT.migrer({ ...exemple, decor: { graine: "LMG-IIII-0000", sol: "<b>" }, robot: { ...exemple.robot, ecran: "<script>", clavier: { mode: 3 }, antenne: { mode: "<b>", couleur: "url(x)", force: 900 } } });
   assert.equal(etat.decor.graine, null);
   assert.equal(etat.decor.sol, "lames");
   assert.equal(etat.robot.ecran, "crt");
   assert.equal(etat.robot.clavier.mode, "repos");
+  assert.equal(json(etat.robot.antenne), json({ mode: "fixe", couleur: "#ff3dff", force: 100 }));
+  assert.equal(json(ETAT.migrer({ v: 8, robot: {} }).etat.robot.antenne), json(ETAT.etatParDefaut().robot.antenne));
 });
 
 cas("même graine, même pièce", () => {
@@ -292,6 +294,15 @@ cas("salle 3D : le vrai robot reste dans ses butées, quel que soit le geste du 
   const page = readFileSync(join(gallery, "salle3d", "modeles3d.js"), "utf8");
   for (const [, f] of page.matchAll(/fichier: "([^"]+)"/g)) assert.equal(readFileSync(join(gallery, "modeles", f)).toString("ascii", 0, 4), "glTF");
 });
+cas("LMG-C03 : antenne en verre, sa couleur, éteinte", () => {
+  const image = (antenne) => dessinerC03({ still: true, motion: antenne ? { antenne } : {} });
+  assert.ok(image().halo.includes("#ff3dff"), "magenta par défaut");
+  const verte = image({ c: "#12ab34", k: .5 });
+  assert.ok(verte.over.includes("#12ab34") && verte.over.includes(verte.halo) && !verte.over.includes("#ff3dff"));
+  const eteinte = image({ c: "#12ab34", k: 0 });
+  assert.ok(!eteinte.halo && !eteinte.over.includes("#12ab34"), "éteinte : ni couleur, ni halo, ni ondes");
+});
+
 cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
   const glb = readFileSync(join(gallery, "modeles", "lemegeton-rig.glb"));
   assert.equal(glb.toString("ascii", 0, 4), "glTF");

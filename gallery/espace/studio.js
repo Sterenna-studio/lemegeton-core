@@ -1,13 +1,14 @@
 // Le studio de Lemegéton (gallery/espace/studio/) : Lemegéton en gros plan, sans la pièce, pour
 // montrer simplement ce qu'il sait faire. On le fait tourner (glisser, flèches, boutons de vue),
 // et un panneau à onglets joue ses effets : humeurs, gestes (catalogues/emotes.js), types d'écran
-// (catalogues/ecrans.js), modes du clavier du torse (catalogues/claviers.js), lumière, saut.
+// (catalogues/ecrans.js), modes du clavier du torse (catalogues/claviers.js), antenne
+// (catalogues/antennes.js), lumière, saut.
 // Mêmes modules que la pièce v2 (piece.js), qui reste l'atelier complet ; ici rien n'est
 // enregistré : chaque visite repart de l'écran cathodique, lumière allumée.
 // Chargé par robot.js (data-robot-volume) sur la figure qui porte lemegeton-v3.svg ; robot.js
 // garde les yeux qui suivent le pointeur, le clic qui change d'humeur, le true screen et la bouche.
 
-import * as robot from "../robots/v3bis.js?v=40fe2403fc";
+import * as robot from "../robots/v3bis.js?v=e3e25d8aea";
 import { LIVRE_18, etatLecture, piecesLivre } from "./livre-volume.js?v=a4f9f5fe4e";
 import { groupDepth } from "../moteur/rendu.js?v=fb14ff9fd7";
 import { transform } from "../moteur/geometrie.js?v=d755555dd4";
@@ -16,6 +17,8 @@ import { PIEDS, piedsDe } from "../catalogues/pieds.js?v=70b074007e";
 import { effets as effetsEmote, pose as poseEmote, repos as reposEmote } from "./emotes.js?v=7f59ede212";
 import { ECRANS, ECRAN_DEFAUT } from "../catalogues/ecrans.js?v=1415bc02b3";
 import { extras as ecranExtras, lumiereDe, style as ecranStyle } from "./ecrans.js?v=14644976df";
+import { ANTENNES, ANTENNE_DEFAUT } from "../catalogues/antennes.js?v=5e8015ea94";
+import { lumiereAntenne, modeAntenne, reglagesAntenne } from "./antenne-reglages.js?v=6dd3b10845";
 import { CLAVIER_DEFAUT, FONCTION, MODES } from "../catalogues/claviers.js?v=92b4b21427";
 import { lueur as lueurClavier, toucheDe, touches } from "./claviers.js?v=b171356f2c";
 
@@ -45,6 +48,11 @@ function pastilleClavier(m) {
   }[m.id] ?? ["#45433f"];
   return `<svg viewBox="0 0 40 30" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<rect x="${2 + (i % 3) * 13}" y="${4 + Math.floor(i / 3) * 12}" width="10" height="9" rx="2" fill="${couleurs[i % couleurs.length]}"/>`).join("")}</svg>`;
 }
+/** Pastille d'un mode de l'antenne : la tige et la boule, à ses couleurs. */
+function pastilleAntenne(m, couleur) {
+  const c = { eteinte: "none", arc: "url(#studio-arc)", humeur: "#00e5ff" }[m.id] ?? couleur;
+  return `<svg viewBox="0 0 40 30" aria-hidden="true">${m.id === "arc" ? `<linearGradient id="studio-arc"><stop offset=".15" stop-color="#ff2a2a"/><stop offset=".4" stop-color="#ffe62a"/><stop offset=".6" stop-color="#2aff7a"/><stop offset=".85" stop-color="#4a7cff"/></linearGradient>` : ""}<rect x="19" y="17" width="2" height="13" fill="#a9adb0"/>${m.id === "souffle" ? `<circle cx="20" cy="11" r="10.5" fill="${c}" opacity=".3"/>` : ""}<circle cx="20" cy="11" r="7.5" fill="${c}" stroke="#dff3fb" stroke-opacity=".7"/><ellipse cx="17.4" cy="8" rx="2.2" ry="1.3" fill="#fff" opacity=".8"/></svg>`;
+}
 
 export async function attach({ svg, button, figure, reduced }) {
   svg.setAttribute("viewBox", `0 0 ${VIEW.width} ${VIEW.height}`);
@@ -61,6 +69,8 @@ export async function attach({ svg, button, figure, reduced }) {
   halo.setAttribute("class", "studio-halo");
   halo.setAttribute("pointer-events", "none");
   svg.querySelector(".lmg3-under").before(halo);
+  // Pénombre : le halo de l'antenne, par-dessus le robot assombri.
+  const haloAntenne = couche("studio-antenne", svg.querySelector(".lmg3-over"));
   const effetsCouche = couche("studio-effets", svg.querySelector(".lmg3-over"));
   // Le livre en volume (geste « Lire ») : derrière le robot ou devant lui, selon la vue.
   const livreDerriere = document.createElementNS(SVG_NS, "g");
@@ -76,7 +86,7 @@ export async function attach({ svg, button, figure, reduced }) {
   const state = {
     yaw: 32, pitch: 10, cible: null, auto: false, glisse: null, bouge: 0,
     emote: null, geste: reposEmote(), saut: null, accroupi: 0, veutAccroupi: false, pieds: PIEDS[0].id, roues: 0, jets: 0, patins: 0, vol: 0, poussee: 0,
-    ecran: ECRANS.find((e) => e.id === ECRAN_DEFAUT), clavier: MODES.find((m) => m.id === CLAVIER_DEFAUT),
+    ecran: ECRANS.find((e) => e.id === ECRAN_DEFAUT), clavier: MODES.find((m) => m.id === CLAVIER_DEFAUT), antenne: { ...ANTENNE_DEFAUT },
     lumiere: true, nuit: 0, last: 0, raf: 0, visible: true,
   };
   const frappes = { lettres: new Map(), fonction: new Map() };
@@ -158,6 +168,22 @@ export async function attach({ svg, button, figure, reduced }) {
     dire(m.texte, 3500);
     reveiller();
   }));
+  // Antenne : ses modes, sa couleur, sa luminosité.
+  const zoneAntenne = zone("antenne");
+  const tuilesAntenne = ANTENNES.map((m) => tuile(zoneAntenne, { label: m.label, pastille: pastilleAntenne(m, state.antenne.couleur), data: { antenne: m.id } }, () => {
+    changerAntenne({ ...state.antenne, mode: m.id });
+    dire(m.texte, 3500);
+  }));
+  function changerAntenne(a) {
+    if (a.couleur !== state.antenne.couleur) tuilesAntenne.forEach((b, i) => { b.querySelector(".studio-tuile__pastille").innerHTML = pastilleAntenne(ANTENNES[i], a.couleur); });
+    state.antenne = a;
+    marquer(tuilesAntenne, (b) => b.dataset.antenne === modeAntenne(a.mode).id);
+    reveiller();
+  }
+  const zoneReglages = zone("antenne-reglages");
+  if (zoneReglages) reglagesAntenne(zoneReglages, () => state.antenne, changerAntenne);
+  // Avec le mouvement réduit, on redessine quand l'humeur change la couleur de l'antenne.
+  new MutationObserver(() => { if (state.antenne.mode === "humeur") reveiller(); }).observe(svg, { attributeFilter: ["data-emotion"] });
   // « Votre clavier » : les touches tapées sur la page enfoncent celles du torse (rien n'est gardé).
   document.addEventListener("keydown", (event) => {
     if (state.clavier.type !== "simulation" || event.key === " " || ["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Tab"].includes(event.key)) return;
@@ -168,17 +194,17 @@ export async function attach({ svg, button, figure, reduced }) {
     reveiller();
   });
 
-  // Ambiance : lumière ou pénombre (seuls l'écran et le clavier éclairent), saut, accroupi.
+  // Ambiance : lumière ou pénombre (seuls l'écran, le clavier et l'antenne éclairent), saut, accroupi.
   const zoneAmbiance = zone("ambiance");
   const tuilesLumiere = [
     tuile(zoneAmbiance, { label: "Lumière", sous: "le studio éclairé", data: { lumiere: "on" } }, () => lumiere(true)),
-    tuile(zoneAmbiance, { label: "Pénombre", sous: "seul l’écran éclaire", data: { lumiere: "off" } }, () => lumiere(false)),
+    tuile(zoneAmbiance, { label: "Pénombre", sous: "ses lumières éclairent", data: { lumiere: "off" } }, () => lumiere(false)),
   ];
   function lumiere(on) {
     state.lumiere = on;
     figure.toggleAttribute("data-nuit", !on);
     marquer(tuilesLumiere, (b) => b.dataset.lumiere === (on ? "on" : "off"));
-    dire(on ? "Lumière." : "Pénombre : l’écran et le clavier éclairent Lemegéton.", 3000);
+    dire(on ? "Lumière." : "Pénombre : l’écran, le clavier et l’antenne éclairent Lemegéton.", 3000);
     reveiller();
   }
   const actions = figure.querySelector("[data-studio=\"actions\"]");
@@ -304,6 +330,7 @@ export async function attach({ svg, button, figure, reduced }) {
   figure.querySelector("[data-studio-panneau]")?.removeAttribute("hidden");
   marquer(tuilesEcran, (b) => b.dataset.ecran === state.ecran.id);
   marquer(tuilesClavier, (b) => b.dataset.clavier === state.clavier.id);
+  marquer(tuilesAntenne, (b) => b.dataset.antenne === state.antenne.mode);
   marquer(tuilesLumiere, (b) => b.dataset.lumiere === "on");
 
   // --- image ---
@@ -359,6 +386,7 @@ export async function attach({ svg, button, figure, reduced }) {
         crouch, roues: state.roues, patins: state.patins, jets: state.jets, poussee: state.poussee, jump, air: Math.min(1, saut / 40),
         headYaw: geste ? g.headYaw : 0, headPitch: geste ? g.headPitch : 0,
         armPoses: geste ? g.armPoses : null, keys,
+        antenne: lumiereAntenne(state.antenne, reduced.matches ? 0 : t, svg.dataset.emotion),
       },
     });
     svg.querySelector(".lmg3-under").innerHTML = image.under;
@@ -372,6 +400,7 @@ export async function attach({ svg, button, figure, reduced }) {
     if (Math.abs(state.nuit - (state.lumiere ? 0 : 1)) < .005) state.nuit = state.lumiere ? 0 : 1;
     const sombre = state.nuit > 0 ? `brightness(${(1 - .62 * state.nuit).toFixed(3)})` : "";
     for (const c of [svg.querySelector(".lmg3-under"), svg.querySelector(".lmg3-over")]) c.style.filter = sombre;
+    haloAntenne.innerHTML = state.nuit > 0 ? `<g opacity="${state.nuit.toFixed(3)}">${image.halo}</g>` : "";
     if (state.nuit > 0) {
       const cam = robot.camera(state.yaw, Math.max(2, state.pitch), VIEW);
       const face = Math.max(0, Math.cos(state.yaw * Math.PI / 180));
