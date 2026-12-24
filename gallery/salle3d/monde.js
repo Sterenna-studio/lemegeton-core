@@ -455,9 +455,9 @@ export async function demarrer(figure, { svg, modele }) {
     annoncer("Un décor tiré au hasard ; la salle s’en souviendra.");
   });
   // Deux clics : le premier prévient.
-  let sur = 0;
+  let sur = -Infinity; // l'heure de la page : celle de la salle s'arrête hors de l'écran
   bouton(zone("ambiance"), "Tout remettre comme au départ", () => {
-    if (temps - sur > 6 || !sur) { sur = temps; annoncer("Cliquez encore pour oublier vos changements et repartir de la pièce v2."); return; }
+    if (performance.now() - sur > 6000) { sur = performance.now(); annoncer("Cliquez encore pour oublier vos changements et repartir de la pièce v2."); return; }
     oublie = true; oublierSalle(); location.reload();
   });
   bouton(zone("ambiance"), "Lumière", () => lumiere(!allume), () => allume);
