@@ -111,6 +111,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const html = await readFile(join(gallery, page), "utf8");
   const liens = [...html.matchAll(/<a class="espaces__lien" href="([^"]+)"( aria-current="page")?/g)];
   assert.equal(liens.length, 5, `${page} : 5 espaces attendus`);
+  assert.ok(/3d\/$/.test(liens[0][1]) && /espace\/3d\/"[^>]*>Espace<\/a>/.test(html), `${page} : « Espace » ouvre la salle en 3D, premier onglet`);
   assert.equal(liens.filter((l) => l[2]).map((l) => l[1]).join(), courant, `${page} : espace courant`);
 }
 {
@@ -316,7 +317,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
 const espaceHtml = await readFile(join(gallery, "espace", "index.html"), "utf8");
 assert.ok(espaceHtml.includes('data-robot-volume="./espace.js?v=') && espaceHtml.includes('data-robot-model="../lemegeton-v3.js?v='), "espace/index.html ne charge pas la scène et le robot");
 assert.ok((await readFile(join(gallery, "espace", "espace.js"), "utf8")).includes("export async function attach"), "espace.js : attach manquant");
-for (const page of ["index.html", "carnet/index.html", "svg/index.html", "modeles/index.html"]) assert.ok((await readFile(join(gallery, page), "utf8")).includes('espace/">Espace</a>'), `${page} : lien vers espace/ manquant`);
+for (const page of ["index.html", "carnet/index.html", "svg/index.html", "modeles/index.html"]) assert.ok((await readFile(join(gallery, page), "utf8")).includes('espace/3d/">Espace</a>'), `${page} : lien vers espace/3d/ manquant`);
 // Aperçu des yeux (eyes/) : page, iframe du moteur web et bundle généré par tools/build-eyes.mjs.
 const eyes = join(gallery, "eyes");
 const eyesHtml = await readFile(join(eyes, "index.html"), "utf8");
