@@ -179,7 +179,7 @@ export function construirePont() {
   for (const [x, z, s] of PLANTES_PONT) { const p = plante(110, 13, s); p.position.set(x, 0, z); g.add(p); }
 
   return {
-    racine: g, lampes, sol,
+    racine: g, lampes, sol, mobiles: [holo, vaisseau],
     animer(tps) {
       holo.rotation.y = tps * .35; holo.position.y = 142 + Math.sin(tps * 1.3) * 2.5;
       vaisseau.position.set(Math.cos(tps * .9) * 45, Math.sin(tps * .9) * 45 * -.93, Math.sin(tps * .9) * 45 * .36);

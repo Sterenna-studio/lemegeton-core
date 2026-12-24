@@ -411,6 +411,7 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .salle3d figcaption .page-card__mood { margin: 0 0 16px; }
 .salle3d-jauge { position: absolute; top: 14px; left: 14px; width: min(170px, 34%); pointer-events: none; }
 .salle3d-jauge svg { display: block; width: 100%; }
+.salle3d-mesure { position: absolute; right: 14px; bottom: 14px; padding: 4px 8px; font: 12px/1.4 monospace; color: #fff; background: rgba(0, 0, 0, .7); border-radius: 6px; pointer-events: none; }
 .salle3d-groupe { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
 .salle3d-groupe h2 { margin: 0; padding-top: 8px; color: var(--muted); font: 500 12px/1.2 var(--sans); }
 .salle3d-groupe .page-card__row { margin: 0; justify-content: flex-start; flex-wrap: wrap; }

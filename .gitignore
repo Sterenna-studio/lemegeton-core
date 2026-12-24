@@ -123,6 +123,7 @@
 !/tools/eyes/
 !/tools/eyes/*.js
 !/.github/workflows/deploy-gallery.yml
+!/.github/workflows/controles.yml
 
 # Programmes du vrai robot (robot-reel/) ; la clé radio de chacun reste chez lui.
 !/robot-reel/**/*.h

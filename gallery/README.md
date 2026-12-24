@@ -230,6 +230,11 @@ l’atelier des animations ne changent pas.
   (`catalogues/prises.js`), le lampadaire, le ballon, le changement de tête à la garde-robe. Les bras sont
   calculés par `atteindre()` (`salle3d/pose.js`). Rien de tout cela n’est enregistré : ni les objets
   déplacés, ni la batterie. P change de pieds, E change de tête.
+- **Fluidité** : `salle3d/fusion.js` réunit au chargement ce qui ne bouge pas et partage la même matière ;
+  tout objet animé ou caché à part doit être donné dans `mobiles`. `salle3d/allure.js` tient les paliers de
+  finesse (ombres, définition, petites lampes) : un appareil lent descend tout seul, un écran tactile part
+  du palier 1. `?mesure` dans l’adresse affiche les images par seconde, le palier et le nombre de dessins.
+- **Contrôles** : `.github/workflows/controles.yml` lance les trois contrôles sur chaque PR.
 - **Clavier du torse** (`salle3d/clavier3d.js`) : les modes de la pièce v2 (lettres, RVB, pixel art, votre
   clavier, auto) sur les 27 touches de lettres et les 5 de fonction des deux corps, un maillage par touche
   (`touche_lettres_0`…). Un clic sur une touche l’enfonce ; les lettres de LMG-R01 s’allument sans bouger.

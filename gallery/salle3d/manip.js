@@ -282,7 +282,7 @@ export function manipulations(c) {
   function apres(dt) {
     const a = c.actif();
     // La tête qu'il porte n'est pas aussi dans le meuble.
-    for (const x of c.salle().cases) x.tete.visible = !(a.complet && x.id === c.ecran().id);
+    for (const x of c.salle().cases) x.tete.visible = x.id !== c.ecran().id;
     if (tenu) {
       const b = versSalle(tenu.base ?? tenueDe(tenu.o, tenu.prise));
       tenu.o.groupe.position.copy(b); tenu.o.groupe.rotation.set(0, L.cap * RAD + (tenu.tourne ?? tenu.rel), 0);
