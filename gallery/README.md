@@ -62,12 +62,12 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
 
 ## Pages
 
-- `index.html` : le carnet (galerie, Lemegéton animé en haut de page : la v1 explose au bout de
-  six secondes et ses pièces se recomposent en v2, qui explose à son tour neuf secondes plus tard
-  pour devenir la v3 en volume, qui tourne ensuite comme dans `svg/` ; rotation en 13 images).
-  Le cycle se règle sur la figure : `data-robot-next` (v2) puis `data-robot-then`,
-  `data-robot-then-volume` (le module de la v3), `-delay` et `-text` ; il attend si l'on est en
-  train de manipuler le robot, et ne joue pas avec le mouvement réduit.
+- `index.html` : l’accueil. En haut, la boucle des versions (`accueil/`) : v0 (illustration
+  détourée par `tools/accueil/detourer_v0.py`), v1, v2, v3, le personnage en vraie 3D, puis le vrai
+  robot. Chaque version arrive en sept grandes parties (`mouvement.js`), et repart en explosant en
+  petits éléments. Un bouton par version arrête la boucle ; elle attend quand on manipule le robot,
+  et ne joue pas avec le mouvement réduit. Les modèles 3D ne se chargent qu’à l’approche de leur
+  tour. En dessous : la présentation du projet, la galerie et la rotation en 13 images.
 - `svg/` : les cinq versions SVG (v1 de face, v2 en quatre vues, v3 en volume, v4 à l’écran
   bombé, v5 en relief aux pièces séparables), avec « True screen ». La page est une galerie
   (`svg/galerie.js`) : une rangée de vignettes, et la version choisie s’affiche en grand en

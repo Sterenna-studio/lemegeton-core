@@ -34,7 +34,7 @@ for (const relative of assets) {
   total += bytes.length;
 }
 const media = await readdir(join(gallery, "assets"));
-assert.deepEqual(media.sort(), [...assets.map((item) => item.slice("assets/".length)), "icon.webp", "logo-sterenna.webp"].sort());
+assert.deepEqual(media.sort(), [...assets.map((item) => item.slice("assets/".length)), "icon.webp", "lemegeton-v0.webp", "logo-sterenna.webp"].sort());
 const icon = await readFile(join(gallery, "assets/icon.webp"));
 assert.equal(icon.toString("ascii", 0, 4), "RIFF");
 assert.equal(icon.toString("ascii", 8, 12), "WEBP");
@@ -52,7 +52,7 @@ assert.match(robot, /prefers-reduced-motion/);
 // Toutes les pages (hors eyes/, géré par build-eyes) : chaque .js, .css et .svg local porte son empreinte.
 for (const page of ["index.html", "svg/index.html", "modeles/index.html", "espace/index.html", "espace/v2/index.html", "espace/studio/index.html", "espace/atelier/index.html", "espace/3d/index.html", "reel/index.html", "reel/fabrication/index.html"]) {
   const pageHtml = await readFile(join(gallery, page), "utf8");
-  const refs = [...pageHtml.matchAll(/(?:src|href|data-robot-next|data-robot-volume|data-robot-model|data-svg)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
+  const refs = [...pageHtml.matchAll(/(?:src|href|data-v1|data-v2|data-v3|data-v3-module|data-robot-volume|data-robot-model|data-svg)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(\?v=[0-9a-f]+)?"/g)].filter(([, url]) => !url.includes("/vendor/") && !url.includes("eyes/"));
   assert.ok(refs.length > 0, `${page} : aucune ressource locale`);
   for (const [, url, query] of refs) {
     const source = (await readFile(join(gallery, dirname(page), url), "utf8")).replace(/\r\n/g, "\n");
@@ -296,9 +296,20 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
     });
   }
 }
-// Accueil : le cycle v1 → v2 → v3.
-const accueil = await readFile(join(gallery, "index.html"), "utf8");
-assert.ok(/data-robot-then="\.\/lemegeton-v3\.svg\?v=[0-9a-f]{10}"/.test(accueil) && /data-robot-then-volume="\.\/lemegeton-v3\.js\?v=[0-9a-f]{10}"/.test(accueil), "index.html : cycle v2 → v3 manquant");
+// Accueil : la boucle des versions (v0 à la 3D), assemblées en sept parties ; pas de « True screen » ici.
+{
+  const page = await readFile(join(gallery, "index.html"), "utf8"), boucle = await readFile(join(gallery, "accueil", "boucle.js"), "utf8");
+  for (const [attribut, fichier] of [["data-v1", "lemegeton.svg"], ["data-v2", "lemegeton-v2.svg"], ["data-v3", "lemegeton-v3.svg"], ["data-v3-module", "lemegeton-v3.js"]]) assert.ok(new RegExp(`${attribut}="\\./${fichier.replaceAll(".", "\\.")}\\?v=[0-9a-f]{10}"`).test(page), `index.html : ${attribut} manquant`);
+  assert.ok(!page.includes("data-robot-truescreen") && !page.includes("truescreen.js"), "index.html : pas de True screen dans la présentation");
+  assert.ok(/<a class="button button-primary" href="\.\/espace\/3d\/">/.test(page) && page.indexOf('id="projet"') < page.indexOf('id="galerie"'), "index.html : présentation du projet et bouton de la salle 3D");
+  assert.deepEqual([...boucle.matchAll(/(?:id: |dessin\(|modele\()"([^"]+)"/g)].map((m) => m[1]), ["v0", "v1", "v2", "v3", "3d", "robot"], "accueil : versions de la boucle");
+  const { PARTIES, ecart, DUREE_ASSEMBLAGE } = await import(pathToFileURL(join(gallery, "accueil", "mouvement.js")).href);
+  assert.equal(PARTIES.length, 7);
+  // dessin.js range les faces de la v3 par leur ordre : 196 faces, dont le bras droit et la tête à la fin.
+  const v3 = (await readFile(join(gallery, "lemegeton-v3.svg"), "utf8")).match(/<g class="lmg3-under">([\s\S]*?)<g class="lmg3-screen"/)[1];
+  assert.equal([...v3.matchAll(/matrix\(0\.53 -0\.176 0 0\.978 247\.7 143\.6\)/g)].length, 1, "v3 : la tête a changé de place, revoir accueil/dessin.js");
+  for (const nom of PARTIES) { const fin = ecart(nom, DUREE_ASSEMBLAGE); assert.ok(Math.abs(fin.x) + Math.abs(fin.y) + Math.abs(fin.r) < 1e-9 && fin.alpha === 1, `accueil : ${nom} ne finit pas en place`); }
+}
 // Atelier (espace/) : la v3 y marche ; module de la scène et module du robot, tous deux versionnés.
 const espaceHtml = await readFile(join(gallery, "espace", "index.html"), "utf8");
 assert.ok(espaceHtml.includes('data-robot-volume="./espace.js?v=') && espaceHtml.includes('data-robot-model="../lemegeton-v3.js?v='), "espace/index.html ne charge pas la scène et le robot");

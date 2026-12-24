@@ -5,9 +5,7 @@
 // par ses boutons de vue, en glissant, ou aux flèches ; « True screen » remplace les yeux
 // dessinés par le vrai visage de Lemegeton (truescreen.js, moteur de minitel-musee).
 // Avec data-robot-volume (v3), le module du pseudo-modèle 3D le fait tourner sur 360°.
-// Avec data-robot-next (accueil), la v1 explose au bout de quelques secondes et les pièces
-// se recomposent en v2 ; avec data-robot-then, la v2 explose à son tour et devient la v3
-// (data-robot-then-volume : son module, qui la fait tourner une fois rassemblée).
+// La boucle de l'accueil (accueil/boucle.js) monte ses versions par window.LemegetonRobot.mount.
 // Avec [data-robot-bouche], une bouche en mode test (bouche.js, reprise de Sigil) peut le faire parler.
 // Dans la pièce v2, le regard vient de la pièce (événement lmg-regard), pas du pointeur.
 (() => {
@@ -16,9 +14,14 @@
   const GAZE = 6;
   const RESTING = "joy"; // émotion par défaut du canon
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const robots = [];
 
+  /**
+   * Monte un robot dans la figure. next (accueil) : { src, replace (élément à remplacer), text,
+   * volume, reduced, arrivee (svg → promesse, avant que le module de volume prenne la main) }.
+   * Rend { button, svg, pret, detruire }, ou rien si le SVG n'a pas pu être lu.
+   */
   async function mount(figure, next = null) {
+    const fin = new AbortController();
     const image = next?.replace ?? figure.querySelector("[data-robot-img]");
     if (!image) return;
     let source;
@@ -35,14 +38,14 @@
     if (!svg) return;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = next ? image.className : `${image.className} robot-live`;
+    button.className = next ? "hero-robot robot-live" : `${image.className} robot-live`;
     button.setAttribute("aria-label", figure.dataset.robotLabel || "Changer l’humeur de Lemegéton");
     svg.setAttribute("aria-hidden", "true");
     svg.removeAttribute("role");
     svg.dataset.mode = "live";
     button.append(svg);
     image.replaceWith(button);
-    const rassemble = next ? assemble(svg) : null;
+    const rassemble = Promise.resolve(next?.arrivee?.(svg));
 
     const mood = figure.querySelector("[data-robot-mood]");
     if (next?.text && mood) mood.textContent = next.text;
@@ -55,7 +58,6 @@
     const robot = { svg, current: RESTING, view: views[0]?.id ?? null, screen: null, restTimer: 0, gaze: "", layout: "" };
     // Transformation des yeux : la place de parole (bouche.js) par-dessus le regard.
     robot.applyEyes = () => { if (eyes) eyes.style.transform = `${robot.layout} ${robot.gaze}`.trim(); };
-    robots.push(robot);
 
     const say = (text) => { if (mood) mood.textContent = text; };
     // En true screen, l'humeur se lit sur le visage : pas d'étiquette « Humeur : … ».
@@ -159,10 +161,10 @@
       const nx = clamp((event.clientX - cx) / (box.width * 1.2));
       const ny = clamp((event.clientY - cy) / (box.height * 1.2));
       regarder(nx, ny);
-    }, { passive: true });
+    }, { passive: true, signal: fin.signal });
 
     function blink() {
-      if (!svg.isConnected) return;
+      if (!svg.isConnected || fin.signal.aborted) return;
       if (!reduced.matches && !robot.screen && !["sleepy", "disgust"].includes(robot.current) && !document.hidden) {
         svg.classList.add("lmg-blinking");
         setTimeout(() => svg.classList.remove("lmg-blinking"), 140);
@@ -214,98 +216,19 @@
     if (!next) window.LemegetonBouche?.mount({ figure, svg, eyes, clip, robot, say, restingText, reduced });
 
     // v3 : pseudo-modèle 3D, que son module fait tourner (data-robot-volume, adresse versionnée).
-    // Au bout du cycle de l'accueil, la v3 n'est confiée à son module qu'une fois rassemblée
-    // (il redessine ses calques à chaque image).
+    // Le module ne prend la main qu'une fois le robot assemblé (il redessine ses calques à chaque image).
     const volume = next ? next.volume : figure.dataset.robotVolume;
+    let pret = rassemble;
     if (volume) {
       // Adresse relative à la page (import() la lirait relative à robot.js).
-      Promise.resolve(rassemble)
+      pret = rassemble
         .then(() => import(new URL(volume, document.baseURI).href))
-        .then((module) => module.attach({ svg, button, figure, reduced }))
+        .then((module) => { if (!fin.signal.aborted) module.attach({ svg, button, figure, reduced: next?.reduced ?? reduced }); })
         .catch(() => {});
     }
-    // On touche au robot : le cycle de l'accueil attend un peu avant l'étape suivante.
-    button.addEventListener("pointerdown", () => { figure.dataset.robotTouched = String(performance.now()); });
-    button.addEventListener("keydown", () => { figure.dataset.robotTouched = String(performance.now()); });
-
-    // Accueil : la v1 explose, puis les pièces de la v2 se rassemblent à sa place ; puis la v2
-    // explose à son tour et la v3 se rassemble (étape « then »).
-    const etape = next?.etape ?? 0;
-    const suite = etape === 0
-      ? figure.dataset.robotNext && { src: figure.dataset.robotNext, text: figure.dataset.robotNextText, delay: figure.dataset.robotNextDelay, volume: null, etape: 1 }
-      : etape === 1 && figure.dataset.robotThen && { src: figure.dataset.robotThen, text: figure.dataset.robotThenText, delay: figure.dataset.robotThenDelay, volume: figure.dataset.robotThenVolume, etape: 2 };
-    if (suite && !reduced.matches) {
-      const delai = Number(suite.delay) || 6000;
-      const passer = async () => {
-        // Pas pendant qu'on le manipule : on attend que la main se repose.
-        const touche = Number(figure.dataset.robotTouched || 0);
-        if (performance.now() - touche < 4000) { setTimeout(passer, 4000); return; }
-        robot.screen?.destroy();
-        robot.screen = null;
-        await explode(svg);
-        mount(figure, { ...suite, replace: button });
-      };
-      setTimeout(passer, delai);
-    }
+    return { button, svg, pret, detruire() { fin.abort(); clearTimeout(robot.restTimer); robot.screen?.destroy(); } };
   }
 
-  /** Pièces d'un SVG : enfants des groupes du corps, de la tête et des membres. */
-  function pieces(svg) {
-    const root = svg.querySelector(".lmg2-view-face") ?? svg.querySelector(".lmg-bot") ?? svg.querySelector(".lmg3-bot");
-    const list = [];
-    for (const child of root.children) {
-      if (child.matches(".lmg-head, .lmg2-head, .lmg-body, .lmg-legs, .lmg3-under, .lmg3-over")) list.push(...child.children);
-      else list.push(child);
-    }
-    return list.filter((piece) => !piece.matches("style, defs, title"));
-  }
-  /** Direction d'éjection : depuis le centre du robot, au hasard autour. */
-  function burst(piece, svg) {
-    const view = svg.viewBox.baseVal;
-    let box;
-    try { box = piece.getBBox(); } catch { box = { x: view.width / 2, y: view.height / 2, width: 0, height: 0 }; }
-    const dx = box.x + box.width / 2 - view.width / 2;
-    const dy = box.y + box.height / 2 - view.height * 0.55;
-    const length = Math.hypot(dx, dy) || 1;
-    const force = 140 + Math.random() * 160;
-    return { x: (dx / length) * force + (Math.random() - .5) * 80, y: (dy / length) * force + (Math.random() - .5) * 80 - 40, r: (Math.random() - .5) * 220 };
-  }
-  // Les propriétés translate et rotate s'ajoutent à l'attribut transform des pièces.
-  // Animation image par image (requestAnimationFrame) : l'API Web Animations laissait
-  // les pièces de la v2 en attente plusieurs secondes après leur insertion.
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
-  function tween(svg, { duration, stagger, from, to }) {
-    const list = pieces(svg).map((piece, index) => {
-      piece.style.transformBox = "fill-box";
-      piece.style.transformOrigin = "center";
-      return { piece, b: burst(piece, svg), delay: index * stagger };
-    });
-    const paint = (elapsed) => {
-      let done = true;
-      for (const { piece, b, delay } of list) {
-        const t = Math.max(0, Math.min(1, (elapsed - delay) / duration));
-        if (t < 1) done = false;
-        const k = from + (to - from) * ease(t); // 0 = en place, 1 = éjectée
-        piece.style.translate = `${b.x * k}px ${b.y * k}px`;
-        piece.style.rotate = `${b.r * k}deg`;
-        piece.style.opacity = String(Math.max(0, Math.min(1, (1 - k) * 2.2)));
-      }
-      return done;
-    };
-    paint(0);
-    return new Promise((resolve) => {
-      const start = performance.now();
-      const step = (now) => {
-        if (paint(now - start)) {
-          if (to === 0) list.forEach(({ piece }) => { piece.style.translate = piece.style.rotate = piece.style.opacity = ""; });
-          resolve();
-        } else requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    });
-  }
-  const explode = (svg) => tween(svg, { duration: 900, stagger: 6, from: 0, to: 1 });
-  const assemble = (svg) => tween(svg, { duration: 1100, stagger: 18, from: 1, to: 0 });
-
+  window.LemegetonRobot = { mount };
   for (const figure of document.querySelectorAll("[data-robot]")) mount(figure);
 })();

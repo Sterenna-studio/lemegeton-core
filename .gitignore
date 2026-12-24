@@ -104,6 +104,10 @@
 !/gallery/.htaccess
 !/gallery/assets/
 !/gallery/assets/*.webp
+!/gallery/accueil/
+!/gallery/accueil/*.js
+!/tools/accueil/
+!/tools/accueil/*.py
 !/tools/check-gallery.mjs
 !/tools/check-espace.mjs
 !/tools/build-lemegeton-svg.mjs

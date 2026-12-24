@@ -230,7 +230,7 @@ export function versionPages() {
   // eyes/index.html aussi : ses scripts et sa feuille de style (eyes.js reste généré par build-eyes.mjs).
   for (const page of [...galleryPages(), join(gallery, "eyes", "index.html")]) {
     let html = readFileSync(page, "utf8");
-    html = html.replace(/(src|href|data-robot-next|data-robot-then|data-robot-then-volume|data-robot-volume|data-robot-model|data-svg)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(?:\?v=[0-9a-f]+)?"/g, (whole, attr, url) => {
+    html = html.replace(/(src|href|data-v1|data-v2|data-v3|data-v3-module|data-robot-volume|data-robot-model|data-svg)="(\.{1,2}\/[^"?#]+?\.(?:js|css|svg))(?:\?v=[0-9a-f]+)?"/g, (whole, attr, url) => {
       if (url.includes("/vendor/") || url.includes("eyes/")) return whole;
       const file = join(dirname(page), url);
       return `${attr}="${url}?v=${assetVersion(file)}"`;
