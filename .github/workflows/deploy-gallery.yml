@@ -86,7 +86,9 @@ jobs:
           curl -fsS -o /dev/null https://sterenna.fr/lemegeton/vendor/three/three.module.min.js
           curl -fsS "https://sterenna.fr/lemegeton/espace/hublot.js?deploy=${{ github.sha }}" | grep -q 'esp-planete-a'
           curl -fsS "https://sterenna.fr/lemegeton/espace/?deploy=${{ github.sha }}" | grep -q 'href="./studio/"'
-          curl -fsS "https://sterenna.fr/lemegeton/?deploy=${{ github.sha }}" | grep -q 'data-robot-then='
+          curl -fsS "https://sterenna.fr/lemegeton/?deploy=${{ github.sha }}" | grep -q 'data-v3-module='
+          curl -fsS "https://sterenna.fr/lemegeton/accueil/boucle.js?deploy=${{ github.sha }}" | grep -q 'const ETAPES'
+          curl -fsS -o /dev/null https://sterenna.fr/lemegeton/assets/lemegeton-v0.webp
           curl -fsS https://sterenna.fr/lemegeton/lemegeton-v3.js | grep -q 'export function attach'
           curl -fsS https://sterenna.fr/lemegeton/espace/ | grep -q 'data-robot-model'
           curl -fsS https://sterenna.fr/lemegeton/espace/espace.js | grep -q 'export async function attach'
