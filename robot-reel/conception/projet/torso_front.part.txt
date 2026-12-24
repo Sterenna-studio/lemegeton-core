@@ -1,0 +1,86 @@
+partdown 2
+// Front of the torso case, in the robot's axes: feet on z = 0, front toward -y.
+part "Torso front" {
+  material "PETG"
+  color "#b0743b"
+  made by print(walls: 4, infill: 25)
+  param wall: length = 3 in 2.4..4 "Wall"
+  param seam_y: length = 34 in 30..38 "Seam to the back shell"
+  // Outer shape, as the character: upright chin, sloped keyboard, narrow top
+  sketch side_view on yz { wedge = polygon([[-54, 86], [-54, 104], [-18, 196], [20, 196], [57, 173.8], [57, 86]], corner: [4, 4, 5, 6, 6, 4]) }
+  body = extrude(side_view, 160, both: true)
+  soft_cheeks = fillet(edges(body.start + body.end, body.sides), 3)
+  hollow = shell(wall: wall)
+  // Open toward the back shell
+  seam = cut(below: xz(-seam_y))
+  // why: the roof behind the neck belongs to the back, so the servo deck slides straight in
+  sketch roof_view on yz(100) { strip = rect(40, 40, center: [39, 198]) }
+  roof_gap = cut(roof_view, depth: 200)
+
+  // Screw posts for the back shell
+  sketch posts_view on xz(-22) { posts = repeat(circle(d: 9.6) + rect(12, 8), at: [[72, 97], [-72, 97], [72, 132], [-72, 132]]) - rect(141, 200, center: [0, 130]) + repeat(circle(d: 9.6), at: [[72, 97], [-72, 97], [72, 132], [-72, 132]]) }
+  posts = extrude(posts_view, seam_y - 22, down: true)
+  post_holes = hole(posts.back, at: [[-72, 97], [72, 97], [-72, 132], [72, 132]], d: 4, depth: 7)
+
+  // Thicker floor over each leg, with its four screws and the wire hole
+  sketch pads_plan on xy(88) { pads = rect(24, 28, center: [43, 4], corner: 2) + rect(24, 28, center: [-43, 4], corner: 2) }
+  leg_pads = extrude(pads_plan, 2.5)
+  leg_screws = hole(leg_pads.top, at: [[36, -5], [50, -5], [36, 15], [50, 15], [-36, -5], [-50, -5], [-36, 15], [-50, 15]], d: 3.4)
+  leg_wires = hole(leg_pads.top, at: [[43, 5], [-43, 5]], d: 9)
+
+  // Neck hole and the eight screws of the deck
+  sketch neck_plan on xy(196) { neck = circle(d: 26.4, center: [0, 5]) }
+  neck_hole = cut(neck_plan, depth: 10)
+  sketch deck_screws_plan on xy(196) { holes = repeat(circle(d: 3.4), at: [[27, -8], [-27, -8], [27, 13], [-27, 13], [69, -8], [-69, -8], [69, 13], [-69, 13]]) }
+  deck_screws = cut(deck_screws_plan, depth: 10)
+
+  // Round holes that also carry the shoulder hubs if someone leans on an arm
+  sketch shoulder_view on yz { hub = circle(d: 30.4, center: [5, 170]) }
+  shoulder_holes = cut(shoulder_view)
+
+  // why: end stops for the shoulders. The hub's key runs in this slot and should meet its ends 5 degrees past the program's limits
+  sketch key_slot_view on yz { key_slot = circle(r: 18.6, center: [5, 170]) & polygon([[5, 170], [-1.6, 209.4], [-40, 209.4], [-40, 130.6], [-1.6, 130.6]]) }
+  key_slots = cut(key_slot_view)
+  // why: end stops for the head turn. The neck's lug should meet them at 48 degrees
+  sketch turn_stop_plan on xy(194) {
+    stop = polygon([[15.68, -3.74], [20.51, -8.09], [25.19, -2.89], [20.36, 1.46]])
+    stops = stop + mirror(stop, across: y)
+  }
+  turn_stops = extrude(turn_stop_plan, 9)
+
+  // Opening behind the keyboard, and the four screws of its plate
+  frame slope = place(origin: [0, -36, 150], z: [0, -0.9312, 0.3644], x: [1, 0, 0])
+  sketch bosses_plan on slope { bosses = repeat(circle(d: 9), at: [[-64, 39], [64, 39], [-64, -42.8], [64, -42.8]]) }
+  key_bosses = extrude(bosses_plan, 5, from: -7)
+  sketch key_plan on slope { opening = rect(136, 72.4, center: [0, -3.2], corner: 3) }
+  key_opening = cut(key_plan, depth: 14)
+  key_screws = hole(slope, at: [[-64, 39], [64, 39], [-64, -42.8], [64, -42.8]], d: 4, depth: 6.5)
+
+  // Ways out for the arm servos' leads
+  sketch leads_view on yz { ways = slot(from: [24, 146], to: [24, 151], width: 7) }
+  arm_lead_ways = cut(leads_view)
+
+  // Slot on the chin: sound comes out, and the marker lamps sit beside it
+  sketch chin_view on xz(54) { slots = repeat(slot(from: [-46, 0], to: [46, 0], width: 2.4), at: row(from: [0, 93], to: [0, 98], count: 2)) }
+  chin_slots = cut(chin_view, depth: 8)
+
+  // Holes under the speaker
+  sketch grille_plan on xy(86) { grille = repeat(slot(from: [0, -44], to: [0, -26], width: 2.4), at: row(from: [-45, 0], to: [-5, 0], count: 9)) }
+  sound_holes = cut(grille_plan, depth: 8, both: true)
+  // Low fence that holds the speaker
+  sketch fence_plan on xy(88) { fence = rect(74.6, 34.6, center: [-25, -33.5], corner: 5) - rect(70.6, 30.6, center: [-25, -33.5], corner: 4) - rect(50, 50, center: [-25, -33.5]) }
+  speaker_fence = extrude(fence_plan, 7)
+  // Screws of the battery tray, from below
+  sketch tray_plan on xy(86) { holes = circle(d: 3.4, center: [-19.5, 11]) + circle(d: 3.4, center: [54.5, 28]) }
+  tray_screws = cut(tray_plan, depth: 8, both: true)
+
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, seam_y, 140], z: [0, 1, 0], x: [-1, 0, 0])
+  frame keyboard_seat = place(origin: [0, -36, 150], z: [0, -0.9312, 0.3644], x: [1, 0, 0])
+  frame speaker_seat = place(origin: [-25, -33.5, 89], z: [0, 0, 1], x: [1, 0, 0])
+  frame yaw = place(origin: [0, 5, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame shoulder_l = place(origin: [102, 5, 170], z: [-1, 0, 0], x: [0, 1, 0])
+  frame shoulder_r = place(origin: [-102, 5, 170], z: [-1, 0, 0], x: [0, 1, 0])
+  frame deck_screw_seats = place(body.top, at: [[27, -8], [-27, -8], [27, 13], [-27, 13], [69, -8], [-69, -8], [69, 13], [-69, 13]])
+  frame leg_screw_seats = place(leg_pads.top, at: [[36, -5], [50, -5], [36, 15], [50, 15], [-36, -5], [-50, -5], [-36, 15], [-50, 15]])
+}

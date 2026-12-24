@@ -314,6 +314,22 @@ cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
     assert.ok(Math.min(...bas) > -.3 && Math.min(...bas) < .8, `${ou} : semelle à ${Math.min(...bas).toFixed(1)} mm du sol`);
     if (pli === 0 && ampleur >= 20 && (k === 0 || k === 24)) assert.ok(bas[k ? 1 : 0] - bas[k ? 0 : 1] > 3, `${ou} : le pied qui avance traîne`);
   }
+  // L'animation « marche » enregistrée dans le GLB (page Modèles 3D), entre les images clés aussi.
+  const anim = animations.find((x) => x.name === "marche"), indice = Object.fromEntries(nodes.map((x, i) => [x.name, i]));
+  const valeurs = (i, d) => { const a = doc.accessors[i], v = doc.bufferViews[a.bufferView]; return Array.from({ length: a.count }, (_, k) => Array.from({ length: d }, (_, q) => bin.readFloatLE((v.byteOffset ?? 0) + (a.byteOffset ?? 0) + 4 * (k * d + q)))); };
+  const piste = (nom, path) => { const c = anim.channels.find((x) => x.target.node === indice[nom] && x.target.path === path); assert.ok(c, `marche : piste ${nom}/${path} absente`); return valeurs(anim.samplers[c.sampler].output, path === "rotation" ? 4 : 3); };
+  const entre = (l, t) => { const i = Math.min(Math.floor(t), l.length - 2), m = l[i].map((x, q) => x + (l[i + 1][q] - x) * (t - i)); return m; };
+  const tourne = (p, q) => { const n = Math.hypot(...q), [a, b, c, w] = q.map((x) => x / n), [x, y, z] = p, u = 2 * (b * z - c * y), v = 2 * (c * x - a * z), s = 2 * (a * y - b * x); return [x + w * u + b * s - c * v, y + w * v + c * u - a * s, z + w * s + a * v - b * u]; };
+  const P = Object.fromEntries(["d", "g"].flatMap((s) => ["cuisse", "tibia", "pied"].map((o) => [`${o}_${s}`, piste(`${o}_${s}`, "rotation")]))), tR = piste("torse", "rotation"), tT = piste("torse", "translation");
+  for (let t = 0; t <= tT.length - 1; t += .25) {
+    const h = entre(tT, t), r = entre(tR, t);
+    const bas = pieds.map((points, i) => Math.min(...points.map((p) => {
+      let q = p;
+      for (const o of ["pied", "tibia", "cuisse"]) { const nom = `${o}_${i ? "g" : "d"}`, d = nodes[indice[nom]].translation; q = tourne(q, entre(P[nom], t)).map((x, k) => x + d[k]); }
+      return tourne(q, r)[1] + h[1];
+    })));
+    assert.ok(Math.min(...bas) > -.5 && Math.min(...bas) < 1, `marche du GLB, image ${t} : semelle à ${Math.min(...bas).toFixed(1)} mm du sol`);
+  }
 });
 
 console.log(`État de l'atelier : ${n} cas OK`);

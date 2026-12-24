@@ -1,0 +1,44 @@
+{
+ "title": "Arm servo on its stop",
+ "format": "3.133",
+ "target": 2,
+ "body": "hub_l",
+ "inputs": [
+  "shoulder_servo_l.grams",
+  "hub_l.xmin"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=dk3or5j2166136261;axis=z;parts=067zc,3,0 0w2j4,1,0 193k9,1,0 1sgg9,2,0 28t0w,2,1 2blx4,1,0 2hyzw,1,0 3qt53,4,1 3r31i,5,0 4j57o,1,0 5yywl,2,0 75o9r,1,0 858bz,1,0 8dev0,1,0 9372h,1,0 9n1a6,8,0 9zwp6,1,0 am6vv,1,0 an870,1,0 az4ne,1,0 c8wf1,4,0 cbhht,4,0 cie9w,2,0 cvlg0,2,0 czyni,72,1 d9820,1,0 dpixq,2,0 dxdgf,2,0 erpks,12,0 fcuiv,1,0 g8mpk,1,0 gzcab,2,0 h248v,1,0 h9ag5,3,0 hkjli,4,0 i3so0,2,1 idcta,2,0 kyv5u,1,0 ls2o9,1,0 lzlsy,1,0 m6422,1,0 mc2i8,4,2 meptx,1,0 mpvj2,2,0 mqyj3,2,0 mveab,1,0 ojlhd,1,0 oqjd6,4,1 ow00m,2,0 p64s8,1,0 pl2ht,2,1 q17m5,1,0 q5spy,1,0 qcdko,4,0 qchl7,2,0 qdov8,2,0 qhine,1,0 qzcps,1,0 r7baz,1,0 rp1wv,1,0 ryhdy,1,0 s4plz,4,0 ssfip,1,0 t9bp0,1,0 tp2r7,1,0 tvyu2,1,0 u5jbs,2,0 ublkf,1,1 uwghs,1,0 vbtfw,1,0 vquut,1,1 vxbn6,1,0 w21av,1,0 wkb8u,1,0 wz857,4,0 ze8d4,1,0;28t0w:contact=77.3,114,80.7,82.7 -16.1,26.1,-16,26 149,191,149,191;3qt53:contact=77.3,114,77.3,78.5 -16.1,26.1,-5,15 149,191,160,180;czyni:contact=77.3,114,99.2,104.8 -16.1,26.1,18.1,26.1 149,191,167.2,172.8;i3so0:contact=77.3,114,86.6,114 -16.1,26.1,11.4,21.6 149,191,149,185.4;mc2i8:contact=77.3,114,94,94.8,110.3,114 -16.1,26.1,-12,-1.1,11.1,17.1 149,191,149,149,149,181.2;oqjd6:contact=77.3,114,85,105.5 -16.1,26.1,-13.7,-9.7 149,191,166.5,173.5;pl2ht:contact=77.3,114,86.1,114 -16.1,26.1,-10.2,17.1 149,191,149,185.4;ublkf:contact=77.3,114,77.3,80 -16.1,26.1,-16.1,26.1 149,191,149,191;vquut:contact=77.3,114,77.3,80 -16.1,26.1,13,26.1 149,191,149,191;28t0w:material=TPU;shoulder_servo_l.grams=60;hub_l.xmin=77.3;#=gd3x6s",
+  "touches": "0=1;0:28t0w=1;1=1;1:ublkf=1",
+  "strength": "formed=",
+  "answer": "source=dk3or5j2166136261;axis=z;solid=1208927534;strength=4173598988;up=[0,0,1];asked=2293784176;seconds=23"
+ },
+ "partBox": [
+  [77.3,-16.15,149],
+  [114,26.15,191]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 0,
+ "clamps": [
+  {
+   "name": "Horn screws",
+   "faces": [
+    "disc_screws flat [1,0,0] from [82.5,6.75,161.85] to [82.5,13.15,168.25] 0t7z-bkrc-56-03dr-wabf-@pj28",
+    "disc_screws flat [1,0,0] from [82.5,6.75,171.75] to [82.5,13.15,178.15] 0t7z-kr0e-56-nwc7-smyj-@fni3",
+    "disc_screws flat [1,0,0] from [82.5,-3.15,171.75] to [82.5,3.25,178.15] 0t7z-c520-56-wabf-03dr-@pkeq",
+    "disc_screws flat [1,0,0] from [82.5,-3.15,161.85] to [82.5,3.25,168.25] 0t7z-lbb2-56-smyj-nwc7-@ejoh"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Stop",
+   "faces": [
+    "stop_key flat [0,-0.08,1] from [77.3,-13.14,168.57] to [80.5,-6.96,169.06] 0t7z-lpm3-73-@rtqh"
+   ],
+   "newtons": [0,8.7,-110.7]
+  }
+ ]
+}

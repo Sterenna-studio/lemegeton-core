@@ -1,6 +1,6 @@
 // Construit gallery/modeles/lemegeton-reel.glb : le vrai robot (servos et électronique), à partir du
-// maillage d'aperçu de son modèle CAO (project/preview.mesh.txt de l'artefact, non versionné).
-// Usage : node tools/lemegeton-3d/build-reel.mjs <preview.mesh.txt>
+// maillage d'aperçu de son modèle CAO (robot-reel/conception/projet/preview.mesh.txt).
+// Usage : node tools/lemegeton-3d/build-reel.mjs [preview.mesh.txt]
 //
 // Une pièce = un numéro dans l'aperçu ; les tables ci-dessous disent à quelle articulation elle tient et
 // de quel côté elle part dans la vue éclatée. Si la CAO change, l'aperçu peut se renuméroter : les
@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 
-const texte = readFileSync(process.argv[2], "utf8");
+const texte = readFileSync(process.argv[2] ?? new URL("../../robot-reel/conception/projet/preview.mesh.txt", import.meta.url), "utf8");
 const pieces = JSON.parse(gunzipSync(Buffer.from(texte.slice(texte.indexOf(",") + 1), "base64")));
 
 // --- décodage : points en écarts successifs, en unités de l'aperçu ---

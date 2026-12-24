@@ -1,0 +1,12 @@
+partdown 2
+// Orange marks on the toe, glued on. Left foot, in the robot's axes.
+part "Toe marks" {
+  material "PETG"
+  color "#ff8a00"
+  made by print(walls: 2, infill: 100)
+  sketch toe_view on xz(58) { marks = rect(9, 4, center: [22, 12.5], corner: 1) + rect(9, 4, center: [58, 12.5], corner: 1) }
+  marks = extrude(toe_view, 1.2)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+}

@@ -1,0 +1,11 @@
+partdown 2
+// Origin: middle of the face that presses on the part; it stands along +z.
+part "M3 nut" {
+  material "304 stainless"
+  color "#9aa0a8"
+  bought
+  designation "ISO 4032 M3 hexagon nut"
+  sketch plan on xy { nut = polygon([[3.175, 0], [1.588, 2.75], [-1.588, 2.75], [-3.175, 0], [-1.588, -2.75], [1.588, -2.75]]) - circle(d: 3.05) }
+  nut = extrude(plan, 2.4)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

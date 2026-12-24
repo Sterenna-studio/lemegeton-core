@@ -1,0 +1,17 @@
+partdown 2
+// Ball bearing, drawn as one ring. Origin: middle of its lower face.
+part "Ball bearing" {
+  material "Bearing steel" (density: 0.0065 g/mm3)
+  color "#b9bdc4"
+  bought
+  designation "Deep-groove ball bearing {bore} x {outer} x {width} mm"
+  param bore: length = 20 in 3..30 "Bore"
+  param outer: length = 32 in 8..45 "Outside"
+  param width: length = 7 in 3..10 "Width"
+  sketch plan on xy { ring = circle(d: outer) - circle(d: bore) }
+  ring = extrude(plan, width)
+  // Shield step between the two rings
+  sketch shield_plan on xy { shield = circle(d: outer - (outer - bore) * 0.3) - circle(d: bore + (outer - bore) * 0.3) }
+  shield_low = cut(shield_plan, depth: 0.4, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

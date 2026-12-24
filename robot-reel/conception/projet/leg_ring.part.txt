@@ -1,0 +1,13 @@
+partdown 2
+// Dark ring round the leg, slid on and glued. Left leg, in the robot's axes.
+part "Leg ring" {
+  material "PETG"
+  color "#5a5a5e"
+  made by print(walls: 3, infill: 30)
+  param low: length = 41 in 38..80 "Lower edge"
+  sketch plan on xy(low) { ring = rect(39, 37, center: [43, 5], corner: 8) - rect(32.4, 30.4, center: [43, 5], corner: 4.2) }
+  ring = extrude(plan, 9)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+}

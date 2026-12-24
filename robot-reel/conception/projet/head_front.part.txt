@@ -1,0 +1,48 @@
+partdown 2
+// Front frame: carries the screen and the side buttons. Four corner screws open the head. In the robot's axes, head level.
+part "Head front" {
+  material "PLA"
+  color "#b0743b"
+  made by print(walls: 4, infill: 15)
+  param wall: length = 2.4 in 2..3.2 "Wall"
+  let sx = -12
+  let sz = 298
+  sketch side_view on yz { case = polygon([[-70, 210], [-70, 380], [74, 380], [100, 356], [100, 256], [58, 210]], corner: [6, 6, 10, 10, 10, 8]) }
+  case = extrude(side_view, 200, both: true)
+  soft_cheeks = fillet(edges(case.start + case.end, case.sides), 5)
+  hollow = shell(wall: wall)
+  // 1.6 mm shadow gap to the shell
+  seam = cut(below: xz(49.6))
+  // Window
+  sketch window_view on xz(70) { window = rect(150, 114, center: [sx, sz], corner: 11) }
+  window = cut(window_view, depth: 12)
+  // Holes of the six side buttons
+  sketch buttons_view on xz(70) { holes = repeat(rect(16.6, 13.6, corner: 3.2), at: row(from: [85, 343.5], to: [85, 248.5], count: 6)) }
+  button_holes = cut(buttons_view, depth: 12)
+  // Tubes of the corner screws
+  sketch tubes_view on xz(69) { tubes = repeat(rect(11, 11, corner: 2), at: [[-92, 216.5], [92, 216.5], [-92, 373.5], [92, 373.5]]) }
+  tubes = extrude(tubes_view, 19.4, down: true)
+  corner_screws = hole(case.front, at: [[-89, 219], [89, 219], [-89, 371], [89, 371]], d: 3.4, counterbore_d: 6.4, counterbore_depth: 6)
+  // Posts for the screen clamp
+  sketch clamp_view on xz(68) { posts = repeat(circle(d: 8), at: [[sx - 60, sz - 66.5], [sx + 60, sz - 66.5], [sx - 60, sz + 66.5], [sx + 60, sz + 66.5]]) }
+  clamp_posts = extrude(clamp_view, 6, down: true)
+  clamp_inserts = hole(clamp_posts.back, at: [[-(sx - 60), sz - 66.5], [-(sx + 60), sz - 66.5], [-(sx - 60), sz + 66.5], [-(sx + 60), sz + 66.5]], d: 4, depth: 6)
+  // Posts for the button board
+  sketch board_view on xz(68) { posts = repeat(circle(d: 8), at: [[85, 232.5], [85, 359.5]]) }
+  board_posts = extrude(board_view, 9.9, down: true)
+  board_inserts = hole(board_posts.back, at: [[-85, 232.5], [-85, 359.5]], d: 4, depth: 6)
+
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(case.front, at: [0, 0])
+  frame corner_1 = place(origin: [-89, -64, 219], z: [0, -1, 0], x: [1, 0, 0])
+  frame corner_2 = place(origin: [89, -64, 219], z: [0, -1, 0], x: [1, 0, 0])
+  frame corner_3 = place(origin: [-89, -64, 371], z: [0, -1, 0], x: [1, 0, 0])
+  frame corner_4 = place(origin: [89, -64, 371], z: [0, -1, 0], x: [1, 0, 0])
+  frame buttons_1 = place(origin: [85, -70, 343.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame buttons_2 = place(origin: [85, -70, 324.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame buttons_3 = place(origin: [85, -70, 305.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame buttons_4 = place(origin: [85, -70, 286.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame buttons_5 = place(origin: [85, -70, 267.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame buttons_6 = place(origin: [85, -70, 248.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame button_board = place(origin: [85, -58.1, 296], z: [0, -1, 0], x: [1, 0, 0])
+}

@@ -1,6 +1,5 @@
-# Le dépôt ne versionne que les formats texte (scripts, docs, rapports) :
-# GLB, .blend, OBJ, images, vidéos et sauvegardes restent dans la copie de
-# travail locale, comme dans minitel-musee (alors lemegeton-minitel) avant la séparation.
+# Liste blanche : tout est ignoré, sauf ce qui est nommé ici. Depuis le 2026-12-24, les sources
+# lourdes (images, GLB, .blend, vidéos) sont versionnées aussi, par Git LFS (voir .gitattributes).
 /**
 !/**/
 !/**/*.md
@@ -116,3 +115,30 @@
 !/robot-reel/**/*.sh
 !/robot-reel/**/platformio.ini
 /robot-reel/commun/cle.h
+
+# Sources lourdes, par Git LFS.
+!/01_REFERENCES/**/*.png
+!/01_REFERENCES/**/*.gif
+!/01_REFERENCES/**/*.zip
+!/02_SOURCES_3D/**/*.glb
+!/02_SOURCES_3D/**/*.ply
+!/03_RIGS/**/*.glb
+!/04_BLENDER/**/*.blend
+!/04_BLENDER/**/*.blend1
+!/04_BLENDER/**/*.glb
+!/05_EXPORTS/**/*.png
+!/05_EXPORTS/**/*.glb
+!/05_EXPORTS/**/*.mp4
+!/05_EXPORTS/**/*.npz
+!/06_MODEL/**/*.glb
+!/08_AUDIT/**/*.png
+!/08_AUDIT/**/*.log
+!/08_AUDIT/**/*.tsx
+!/08_AUDIT/**/*.mjs
+!/08_AUDIT/**/*.gitignore
+!/08_AUDIT/**/.gitignore
+!/robot-reel/conception/*.step
+!/tools/lemegeton-3d/*.step
+!/tools/lemegeton-3d/cao/stl/*.stl
+# Originaux gardés sur le PC : mêmes fichiers, avec le nom du compte Windows dans des chemins.
+/09_SAUVEGARDES/ORIGINAUX_AVANT_DEPOT_2026-12-24/

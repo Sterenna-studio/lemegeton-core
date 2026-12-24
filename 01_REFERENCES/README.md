@@ -10,8 +10,7 @@ SHA-256 des neuf images sont consignés dans le manifeste racine
 
 ## Ajouts postérieurs au tri du 2026-10-13
 
-Ces fichiers ne figurent pas dans `TRI_MANIFEST.csv` (images et archive, locales
-et ignorées par Git) :
+Ces fichiers ne figurent pas dans `TRI_MANIFEST.csv` (images et archive) :
 
 - `STORYBOARDS/` : le GIF `Storyboard_lemegeton.gif`, sept planches
   `Storyboard_lemegeton_bis_ (1)` à `(7)`, `Storyboard_lemegeton_mix.png` et

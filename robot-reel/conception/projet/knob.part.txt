@@ -1,0 +1,18 @@
+partdown 2
+// Volume knob. Origin: on the shaft's axis at the cheek, z outward.
+part "Volume knob" {
+  material "PETG"
+  color "#5a5a5e"
+  made by print(walls: 4, infill: 50)
+  sketch plan on xy(0.8) { knob = circle(d: 26) }
+  knob = extrude(plan, 11.7, draft: 4 deg)
+  sketch nut_plan on xy(5.2) { nut = circle(d: 15) }
+  nut_room = cut(nut_plan, depth: 4.4)
+  sketch shaft_plan on xy(11) { shaft = circle(d: 6.15) }
+  shaft_hole = cut(shaft_plan, depth: 10.2)
+  sketch mark_plan on knob.top { mark = rect(2, 8, center: [0, 6.5], corner: 0.8) }
+  mark = cut(mark_plan, depth: 0.8)
+  color mark "#ff8a00"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(knob.top, at: [0, 0])
+}

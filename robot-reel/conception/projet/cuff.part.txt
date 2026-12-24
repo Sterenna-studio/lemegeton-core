@@ -1,0 +1,12 @@
+partdown 2
+// Dark ring at the wrist. Left arm, in the robot's axes.
+part "Wrist cuff" {
+  material "PETG"
+  color "#5a5a5e"
+  made by print(walls: 3, infill: 50)
+  sketch cuff_plan on xy(93) { cuff = circle(d: 24, center: [103, 5]) - circle(d: 14.5, center: [103, 5]) }
+  cuff = extrude(cuff_plan, 3.4, down: true)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+}

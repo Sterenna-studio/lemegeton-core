@@ -1,0 +1,36 @@
+partdown 2
+// Gives each servo its own self-resetting fuse. Origin: middle of the board's underside; fuses toward +z.
+// rough: outlines from sellers' listings. Check your fuses' size and figures against their maker's sheet.
+part "Servo fuse board" {
+  mass 14 g
+  color "#3f7a52"
+  bought
+  designation "Prototyping board 1.6 mm, cut to 38 x 30 mm, with a 3 x 8 pin header and a 2-way screw terminal"
+  sketch pcb_plan on xy { pcb = rect(38, 30, corner: 1) }
+  pcb = extrude(pcb_plan, 1.6)
+  mounts = hole(pcb.top, at: [[-16.5, -12], [16.5, -12], [-16.5, 13], [16.5, 13]], d: 2.2)
+  // Eight fuses on edge, with air between: four for the large servos, four for the small ones
+  sketch legs_plan on xy(1.6) { legs = repeat(rect(0.6, 6, center: [0, 5.5]), at: row(from: [-15.4, 0], to: [15.4, 0], count: 8)) }
+  legs = extrude(legs_plan, 4)
+  sketch fuse_view on yz(-16.9) { disc = circle(d: 9.4, center: [5.5, 8.6]) }
+  large_fuses = extrude(fuse_view, 3)
+  more_large = repeat(large_fuses, count: 4, by: [4.4, 0, 0])
+  sketch small_view on yz(0.7) { disc = circle(d: 7.4, center: [5.5, 7.6]) }
+  small_fuses = extrude(small_view, 3)
+  more_small = repeat(small_fuses, count: 4, by: [4.4, 0, 0])
+  color large_fuses "#e8b11c"
+  color more_large "#e8b11c"
+  color small_fuses "#e8b11c"
+  color more_small "#e8b11c"
+  // Servo plugs, and the 5 V terminal
+  sketch header_plan on xy(1.6) { header = rect(20.3, 7.6, center: [6.5, -4.4]) }
+  header = extrude(header_plan, 2.5)
+  sketch pins_plan on xy(4.1) { pins = repeat(rect(0.64, 0.64), at: grid(center: [6.5, -4.4], count: [8, 3], step: [2.54, 2.54])) }
+  pins = extrude(pins_plan, 6)
+  color header "#4a4844"
+  color pins "#c9b26a"
+  sketch terminal_plan on xy(1.6) { terminal = rect(10, 7.6, center: [-11.5, -4.4]) }
+  terminal = extrude(terminal_plan, 9)
+  color terminal "#3b6ea5"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

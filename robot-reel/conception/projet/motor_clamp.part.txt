@@ -1,0 +1,14 @@
+partdown 2
+// Bridge that holds the wheel motor down. Origin: on top of the cradle, over the motor.
+part "Motor clamp" {
+  material "PETG"
+  color "#7d8188"
+  made by print(walls: 4, infill: 60)
+  sketch view on yz(-10) { bridge = polygon([[-15.6, 0.2], [-6.3, 0.2], [-6.3, 5.1], [6.3, 5.1], [6.3, 0.2], [15.6, 0.2], [15.6, 4], [9, 8], [-9, 8], [-15.6, 4]]) }
+  bridge = extrude(view, 14)
+  sketch screws_plan on xy(9) { holes = circle(d: 3.4, center: [-3.5, 11.2]) + circle(d: 3.4, center: [-3.5, -11.2]) }
+  screws = cut(screws_plan)
+  sketch heads_plan on xy(9) { heads = circle(d: 6.6, center: [-3.5, 11.8]) + circle(d: 6.6, center: [-3.5, -11.8]) }
+  heads = cut(heads_plan, depth: 5.6)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

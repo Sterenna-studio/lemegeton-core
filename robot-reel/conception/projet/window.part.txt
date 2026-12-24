@@ -1,0 +1,12 @@
+partdown 2
+// Smoked window: dark when he sleeps, lit when he looks at you. In the robot's axes, head level.
+part "Smoked window" {
+  material "Acrylic" (density: 0.00119 g/mm3)
+  color "#2f4644"
+  made by laser
+  or made by cnc_router
+  sketch view on xz(67.6) { pane = rect(158, 122, center: [-12, 298], corner: 8) }
+  pane = extrude(view, 2, down: true)
+  frame eyes_seat = place(origin: [-12, -67.6, 298], z: [0, 0, 1], x: [1, 0, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

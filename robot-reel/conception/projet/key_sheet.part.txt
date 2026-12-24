@@ -1,0 +1,26 @@
+partdown 2
+// All letter keys on one thin sheet, printed in clear-ish plastic so that each lights up. In the keyboard's axes.
+part "Letter keys" {
+  material "PETG"
+  color "#a8a59a"
+  made by print(walls: 2, infill: 15)
+  let kx = -58.35
+  let px = 16.67
+  let py = 14.5
+  let ky = 26
+  sketch sheet_plan on xy(-1.2) { sheet = rect(115, 70, center: [-8, -2.9], corner: 2) }
+  sheet = extrude(sheet_plan, 1)
+  sketch caps_plan on xy(-1.2) {
+    cap = rect(13, 11, corner: 2.4)
+    row_1 = repeat(cap, at: row(from: [kx, ky], to: [kx + 5 * px, ky], count: 6))
+    rows = repeat(cap, at: grid(center: [kx + 3 * px, ky - 2 * py], count: [7, 3], step: [px, py]))
+    last_row = repeat(cap, at: [[kx, ky - 4 * py], [kx + 5 * px, ky - 4 * py], [kx + 6 * px, ky - 4 * py]])
+    space = rect(3 * px + 13, 11, center: [kx + 2.5 * px, ky - 4 * py], corner: 2.4)
+  }
+  caps = extrude(caps_plan, 7, draft: 3 deg)
+  // Clear of the plate's pillars and of the green key
+  sketch clear_plan on xy(0.1) { clear = repeat(circle(d: 5.2), at: [[-33.35, 18.75], [16.68, 18.75], [-33.35, -24.75], [16.68, -24.75]]) + rect(16.4, 14.6, center: [kx + 6 * px, ky + 0.2]) }
+  clear = cut(clear_plan, depth: 1.5)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(sheet.bottom, at: [0, 0])
+}

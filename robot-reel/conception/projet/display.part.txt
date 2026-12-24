@@ -1,0 +1,19 @@
+partdown 2
+// Screen and face computer in one. Origin: middle of the glass, front toward -y.
+part "Face display" {
+  mass 190 g
+  color "#1f3d3b"
+  bought
+  designation "Waveshare ESP32-S3-Touch-LCD-7, version without touch, 164 x 97 mm, 800 x 480"
+  // rough: the depth of the circuit side and the 190 g are guesses; the 164 x 97 mm outline is the maker's.
+  sketch panel_view on xz { panel = rect(164, 97, corner: 1) }
+  panel = extrude(panel_view, 5.7, down: true)
+  sketch pcb_view on xz(-5.7) { pcb = rect(150, 84, corner: 2) }
+  pcb = extrude(pcb_view, 5, down: true)
+  sketch plugs_view on xz(-10.7) { plugs = rect(40, 9, center: [-45, -34]) + rect(26, 8, center: [30, -34]) + rect(18, 25, center: [0, 8]) }
+  plugs = extrude(plugs_view, 4, down: true)
+  sketch active_view on xz { active = rect(154, 86) }
+  active = cut(active_view, depth: 0.1)
+  color active.floor "#17302f"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

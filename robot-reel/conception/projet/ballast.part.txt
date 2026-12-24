@@ -1,0 +1,12 @@
+partdown 2
+// Low weight that steadies him. Origin: middle of its underside.
+part "Steel ballast" {
+  material "1018 steel"
+  color "#8a8f98"
+  bought
+  designation "Mild steel flat bar 30 x 10 mm, cut to 50 mm, edges filed"
+  sketch plan on xy { bar = rect(50, 30, corner: 0.8) }
+  bar = extrude(plan, 10)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame top_seat = place(origin: [0, 0, 10], z: [0, 0, 1], x: [1, 0, 0])
+}

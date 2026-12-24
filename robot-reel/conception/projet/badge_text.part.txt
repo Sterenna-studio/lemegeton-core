@@ -1,0 +1,10 @@
+partdown 2
+// Raised word on the strip, in the keyboard's axes.
+part "Minitel badge" {
+  material "PETG"
+  color "#d9d9d9"
+  made by print(walls: 2, infill: 100, multicolor: true, piece: "badge")
+  sketch words_plan on xy(3.3) { words = text("MINITEL", height: 4.6, font: bold, at: [-36, 35.7], align: center) }
+  words = extrude(words_plan, 0.6)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

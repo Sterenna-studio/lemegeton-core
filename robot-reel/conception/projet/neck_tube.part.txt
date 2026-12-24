@@ -1,0 +1,21 @@
+partdown 2
+// Hollow neck spindle; the head's wires run inside. In the robot's axes.
+part "Neck tube" {
+  material "6061-T6"
+  color "#a9adb3"
+  bought
+  designation "Aluminium round tube 20 x 2 mm, cut to 76 mm and drilled"
+  param top: length = 215 in 205..216 "Upper end"
+  param bottom: length = 139 in 138..145 "Lower end"
+  sketch plan on xy(bottom) { tube = circle(d: 20, center: [0, 5]) - circle(d: 16, center: [0, 5]) }
+  tube = extrude(plan, top - bottom)
+  // Cross holes for the two clamp screws
+  sketch cross_view on yz { holes = circle(d: 3.3, center: [5, 207]) }
+  cross_holes = cut(cross_view)
+  sketch low_cross_view on xz { hole_shape = circle(d: 3.3, center: [0, 143]) }
+  low_cross_hole = cut(low_cross_view)
+  // Wire window, toward the back
+  sketch window_view on xz { window = slot(from: [0, 151], to: [0, 153.5], width: 9) }
+  wire_window = cut(window_view, depth: 30)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

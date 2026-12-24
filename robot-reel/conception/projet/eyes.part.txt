@@ -1,0 +1,15 @@
+partdown 2
+// The lit pixels of the face, drawn where they shine through the window. A picture, not a part to buy or print.
+part "Lit eyes" {
+  material "Light" (density: 0.000001 g/mm3)
+  color "#00e5ff"
+  bought
+  designation ""
+  let p = 6
+  sketch eye_view on xz {
+    eye = rect(3 * p, p, center: [33, 12]) + rect(5 * p, p, center: [33, 7]) + rect(2 * p, p, center: [33 - 2.5 * p, 1.5]) + rect(2 * p, p, center: [33 + 2.5 * p, 1.5]) + rect(p * 1.5, p, center: [33 - 3.2 * p, -4]) + rect(p * 1.5, p, center: [33 + 3.2 * p, -4])
+    both_eyes = eye + mirror(eye, across: y)
+  }
+  eyes = extrude(eye_view, 0.2)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

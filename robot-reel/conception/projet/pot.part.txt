@@ -1,0 +1,15 @@
+partdown 2
+// Volume control. Origin: on its axis at the panel's inner face, shaft toward +z.
+part "Volume control" {
+  mass 7 g
+  color "#8a8f98"
+  bought
+  designation "Alpha 16 mm potentiometer, 10 k linear, M7 bush, 6 mm shaft"
+  sketch can_plan on xy { can = circle(d: 16.5) + rect(16.5, 12, center: [0, -8]) }
+  can = extrude(can_plan, 8.5, down: true)
+  sketch bush_plan on xy { bush = circle(d: 6.8) }
+  bush = extrude(bush_plan, 6)
+  sketch shaft_plan on xy(6) { shaft = circle(d: 6) }
+  shaft = extrude(shaft_plan, 7)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

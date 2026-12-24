@@ -1,0 +1,34 @@
+partdown 2
+// Folds at the elbow. Slides up onto the elbow servo's horn. Left arm, in the robot's axes.
+part "Forearm" {
+  material "PETG"
+  color "#b0743b"
+  made by print(walls: 5, infill: 30)
+  param ax: length = 102 in 100..106 "Spread axis, from the middle"
+  param ez: length = 125 in 120..125 "Elbow height"
+  let ay = 5
+  // Fork and sleeve in one
+  sketch front_view on xz(11 - ay) { fork = polygon([[ax - 19.2, ez + 10], [ax - 15.2, ez + 10], [ax - 15.2, ez - 17], [ax + 17.8, ez - 17], [ax + 17.8, ez + 10], [ax + 22.8, ez + 10], [ax + 22.8, ez - 21], [ax + 15, ez - 28], [ax + 15, ez - 32], [ax - 13, ez - 32], [ax - 13, ez - 28], [ax - 19.2, ez - 21]], corner: [0, 0, 1.5, 1.5, 0, 0, 2, 1, 0, 0, 1, 2]) }
+  fork = extrude(front_view, 22, down: true)
+  // Rounds the ears about the elbow axis
+  sketch round_view on yz { profile = circle(r: 10, center: [ay, ez]) + polygon([[ay - 10, ez], [ay + 10, ez], [ay + 11, ez - 17], [ay + 11, ez - 40], [ay - 11, ez - 40], [ay - 11, ez - 17]]) }
+  rounded = cut(round_view, depth: 260, both: true, outside: true)
+  // Channel for the horn, open at the top
+  sketch channel_view on yz(ax + 20.5) { channel = slot(from: [ay, ez], to: [ay, ez - 14], width: 7.6) + rect(7.6, 20, center: [ay, ez + 10]) }
+  channel = cut(channel_view, depth: 2.8)
+  shaft_screw = hole(fork.right, at: [ay, ez], d: 5, depth: 5.2)
+  horn_screws = hole(fork.right, at: [[ay, ez - 9], [ay, ez - 13]], d: 1.8, depth: 5.2)
+  pivot = hole(fork.left, at: [-ay, ez], d: 3.2, depth: 4.2)
+  // Socket of the hand, and its clamp screw from behind
+  socket = hole(fork.bottom, at: [ax + 1, -ay], d: 14.3, depth: 12)
+  hand_screw = hole(fork.back, at: [-(ax + 1), ez - 26], d: 3.4, depth: 6)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame elbow = place(origin: [ax, ay, ez], z: [-1, 0, 0], x: [0, 1, 0])
+  frame elbow_r = place(origin: [ax, ay, ez], z: [1, 0, 0], x: [0, 1, 0])
+  frame micro_horn = place(origin: [ax - 10.5, ay, ez], z: [1, 0, 0], x: [0, 0, -1])
+  frame pivot_seat = place(origin: [ax - 19.2, ay, ez], z: [-1, 0, 0], x: [0, 1, 0])
+  frame hand_screw_seat = place(origin: [ax + 1, ay + 11, ez - 26], z: [0, 1, 0], x: [1, 0, 0])
+  frame print_bed = place(fork.back, at: [0, 0])
+}

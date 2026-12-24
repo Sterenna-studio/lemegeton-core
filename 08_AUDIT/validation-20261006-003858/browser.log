@@ -1,0 +1,77 @@
+npm notice run minitel-web@0.1.0 test:browser
+npm notice run playwright test
+
+Running 12 tests using 1 worker
+
+(node:24136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   1 [desktop] › tests\browser\app.spec.ts:3:1 › lecture Canvas apres changement de visibilite avec frame stable (953ms)
+(node:28432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 [desktop] › tests\browser\app.spec.ts:81:1 › asset, ecran dynamique, navigation, camera et responsive (4.4s)
+  ok  3 [desktop] › tests\browser\app.spec.ts:172:1 › reduced motion neutralise le scintillement (830ms)
+  ok  4 [desktop] › tests\browser\app.spec.ts:178:1 › fallback sans WebGL garde la navigation (740ms)
+  ok  5 [desktop] › tests\browser\app.spec.ts:197:1 › touche 3D, clavier physique, zoom et inspection (4.1s)
+  ok  6 [desktop] › tests\browser\app.spec.ts:251:1 › petit ecran et tablette sans debordement (2.6s)
+(node:11800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   7 [mobile] › tests\browser\app.spec.ts:3:1 › lecture Canvas apres changement de visibilite avec frame stable (925ms)
+(node:27748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  8 [mobile] › tests\browser\app.spec.ts:81:1 › asset, ecran dynamique, navigation, camera et responsive (4.1s)
+  ok  9 [mobile] › tests\browser\app.spec.ts:172:1 › reduced motion neutralise le scintillement (838ms)
+  ok 10 [mobile] › tests\browser\app.spec.ts:178:1 › fallback sans WebGL garde la navigation (715ms)
+  ok 11 [mobile] › tests\browser\app.spec.ts:197:1 › touche 3D, clavier physique, zoom et inspection (4.0s)
+  ok 12 [mobile] › tests\browser\app.spec.ts:251:1 › petit ecran et tablette sans debordement (2.5s)
+
+
+  1) [desktop] › tests\browser\app.spec.ts:3:1 › lecture Canvas apres changement de visibilite avec frame stable 
+
+    Error: page.evaluate: TypeError: client.createRoot is not a function
+        at eval (eval at evaluate (:311:30), <anonymous>:12:25)
+        at async <anonymous>:337:30
+        at eval (eval at evaluate (:311:30), <anonymous>:12:25)
+        at async <anonymous>:337:30
+        at C:\Users\lemeg\Downloads\lemegeton_3d\07_WEB_MINITEL\tests\browser\app.spec.ts:5:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\app-lecture-Canvas-apres-c-c9ffa-isibilite-avec-frame-stable-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\app-lecture-Canvas-apres-c-c9ffa-isibilite-avec-frame-stable-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\app-lecture-Canvas-apres-c-c9ffa-isibilite-avec-frame-stable-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\app-lecture-Canvas-apres-c-c9ffa-isibilite-avec-frame-stable-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests\browser\app.spec.ts:3:1 › lecture Canvas apres changement de visibilite avec frame stable 
+
+    Error: page.evaluate: TypeError: client.createRoot is not a function
+        at eval (eval at evaluate (:311:30), <anonymous>:12:25)
+        at async <anonymous>:337:30
+        at eval (eval at evaluate (:311:30), <anonymous>:12:25)
+        at async <anonymous>:337:30
+        at C:\Users\lemeg\Downloads\lemegeton_3d\07_WEB_MINITEL\tests\browser\app.spec.ts:5:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\app-lecture-Canvas-apres-c-c9ffa-isibilite-avec-frame-stable-mobile\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\app-lecture-Canvas-apres-c-c9ffa-isibilite-avec-frame-stable-mobile\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\app-lecture-Canvas-apres-c-c9ffa-isibilite-avec-frame-stable-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\app-lecture-Canvas-apres-c-c9ffa-isibilite-avec-frame-stable-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests\browser\app.spec.ts:3:1 › lecture Canvas apres changement de visibilite avec frame stable 
+    [mobile] › tests\browser\app.spec.ts:3:1 › lecture Canvas apres changement de visibilite avec frame stable 
+  10 passed (30.7s)

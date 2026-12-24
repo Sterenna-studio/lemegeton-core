@@ -1,0 +1,16 @@
+partdown 2
+// Loose cap that presses a switch. Origin: middle of the cap, on the frame's outer face; front toward -y.
+part "Blue button" {
+  material "PETG"
+  color "#007bff"
+  made by print(walls: 3, infill: 40)
+  sketch cap_view on xz { cap = rect(16, 13, corner: 3) }
+  cap = extrude(cap_view, 3.4)
+  stem = extrude(cap_view, 3.2, down: true)
+  // Flange keeps it from falling out
+  sketch flange_view on xz(-2.8) { flange = rect(18.4, 15.4, corner: 3) }
+  flange = extrude(flange_view, 1.4, down: true)
+  soft = fillet(edges(cap.front, cap.sides), 1)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(flange.back, at: [0, 0])
+}

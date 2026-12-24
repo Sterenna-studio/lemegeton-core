@@ -1,2 +1,22 @@
 09_SAUVEGARDES/INTAKE_LEMEGETON_WIP_2026-10-13/** -text
 robot-reel/**/*.sh text eol=lf
+# Sources lourdes : Git LFS. Jamais dans gallery/, que le déploiement lit sans LFS.
+/01_REFERENCES/**/*.png filter=lfs diff=lfs merge=lfs -text
+/01_REFERENCES/**/*.gif filter=lfs diff=lfs merge=lfs -text
+/01_REFERENCES/**/*.zip filter=lfs diff=lfs merge=lfs -text
+/02_SOURCES_3D/**/*.glb filter=lfs diff=lfs merge=lfs -text
+/02_SOURCES_3D/**/*.ply filter=lfs diff=lfs merge=lfs -text
+/03_RIGS/**/*.glb filter=lfs diff=lfs merge=lfs -text
+/04_BLENDER/**/*.blend filter=lfs diff=lfs merge=lfs -text
+/04_BLENDER/**/*.blend1 filter=lfs diff=lfs merge=lfs -text
+/04_BLENDER/**/*.glb filter=lfs diff=lfs merge=lfs -text
+/05_EXPORTS/**/*.png filter=lfs diff=lfs merge=lfs -text
+/05_EXPORTS/**/*.glb filter=lfs diff=lfs merge=lfs -text
+/05_EXPORTS/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+/05_EXPORTS/**/*.npz filter=lfs diff=lfs merge=lfs -text
+/06_MODEL/**/*.glb filter=lfs diff=lfs merge=lfs -text
+/08_AUDIT/**/*.png filter=lfs diff=lfs merge=lfs -text
+/robot-reel/conception/*.step filter=lfs diff=lfs merge=lfs -text
+/tools/lemegeton-3d/*.step filter=lfs diff=lfs merge=lfs -text
+/tools/lemegeton-3d/cao/stl/*.stl filter=lfs diff=lfs merge=lfs -text
+/robot-reel/conception/projet/** -text

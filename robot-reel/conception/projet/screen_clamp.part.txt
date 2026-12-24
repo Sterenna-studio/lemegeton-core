@@ -1,0 +1,27 @@
+partdown 2
+// Presses the screen and the window against the front frame. In the robot's axes, head level.
+part "Screen clamp" {
+  material "PLA"
+  color "#4a4844"
+  made by print(walls: 4, infill: 25)
+  let sx = -12
+  let sz = 298
+  sketch frame_view on xz(65.5) { frame_shape = rect(167, 138.6, center: [sx, sz], corner: 4) }
+  body = extrude(frame_view, 8, down: true)
+  // Pocket for the screen, from the front
+  sketch pocket_view on xz(65.5) { pocket = rect(164.6, 97.6, center: [sx, sz], corner: 1) }
+  pocket = cut(pocket_view, depth: 5.8)
+  sketch back_view on xz(65.5) { opening = rect(156, 90, center: [sx, sz], corner: 2) }
+  opening = cut(back_view)
+  // Sits on the four posts of the front frame
+  sketch corners_view on xz(65.5) { reliefs = repeat(circle(d: 8.8), at: [[sx - 60, sz - 66.5], [sx + 60, sz - 66.5], [sx - 60, sz + 66.5], [sx + 60, sz + 66.5]]) }
+  post_reliefs = cut(corners_view, depth: 3.5)
+  screws = hole(body.back, at: [[-(sx - 60), sz - 66.5], [-(sx + 60), sz - 66.5], [-(sx - 60), sz + 66.5], [-(sx + 60), sz + 66.5]], d: 3.4)
+  // Lighter above and below the picture
+  sketch windows_view on xz(65.5) { cuts = rect(92, 11, center: [sx, sz + 58], corner: 3) + rect(92, 11, center: [sx, sz - 58], corner: 3) }
+  lighten = cut(windows_view)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.back, at: [0, 0])
+  frame screen_seat = place(origin: [sx, -65.4, sz], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_seats = place(body.back, at: [[-(sx - 60), sz - 66.5], [-(sx + 60), sz - 66.5], [-(sx - 60), sz + 66.5], [-(sx + 60), sz + 66.5]])
+}

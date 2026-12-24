@@ -1,0 +1,25 @@
+partdown 2
+// Closes the upper arm and carries the spread pivot's insert. Left arm, in the robot's axes.
+part "Arm cover" {
+  material "PETG"
+  color "#b0743b"
+  made by print(walls: 5, infill: 50)
+  param ax: length = 102 in 100..106 "Spread axis, from the middle"
+  param elbow: length = 45 in 45..50 "Shoulder to elbow"
+  let ay = 5
+  let az = 170
+  let ez = az - elbow
+  let back_y = ay + 12.15
+  sketch cover_view on xz(-back_y - 0.05) { cover = circle(r: 14, center: [ax, az]) + polygon([[ax - 14, az], [ax + 14, az], [ax + 14, ez - 12], [ax - 14, ez - 12]], corner: [0, 0, 2, 2]) }
+  cover = extrude(cover_view, 4.4, down: true)
+  soft = fillet(edges(cover.back, cover.sides), 1.5)
+  // Presses on the elbow servo
+  sketch pad_view on xz(-back_y - 1) { pad = rect(11, 14, center: [ax - 2, ez + 5]) }
+  pad = extrude(pad_view, 6.8)
+  pivot_insert = hole(cover.back, at: [-ax, az], d: 4)
+  screws = hole(cover.back, at: [[-(ax - 10.2), az - 1], [-(ax + 10.2), az - 1], [-(ax - 4), ez - 9.2]], d: 2.3, counterbore_d: 4.4, counterbore_depth: 2)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame print_bed = place(cover.back, at: [0, 0])
+}

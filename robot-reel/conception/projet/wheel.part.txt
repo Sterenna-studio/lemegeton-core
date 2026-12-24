@@ -1,0 +1,15 @@
+partdown 2
+// Wheel with rubber tyre. Origin: on its axis, at the inner face.
+part "Drive wheel" {
+  material "Rubber" (density: 0.0011 g/mm3)
+  mass 3.2 g
+  color "#4a4844"
+  bought
+  designation "Pololu wheel 32 x 7 mm, press fit on a 3 mm D shaft"
+  sketch plan on xy { wheel = circle(d: 32) - circle(d: 3) }
+  wheel = extrude(plan, 7)
+  sketch dish_plan on xy(7) { dish = circle(d: 25) - circle(d: 8) }
+  dish = cut(dish_plan, depth: 4)
+  color dish "#d9d9d9"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

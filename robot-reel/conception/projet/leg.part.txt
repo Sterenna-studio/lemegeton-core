@@ -1,0 +1,15 @@
+partdown 2
+// Straight leg, bolted above and below; the foot's wires run inside. Left leg, in the robot's axes.
+part "Leg" {
+  material "PETG"
+  color "#b0743b"
+  made by print(walls: 5, infill: 40)
+  sketch plan on xy(38) { leg = rect(32, 30, center: [43, 5], corner: 4) - circle(d: 9.6, center: [43, 5]) }
+  leg = extrude(plan, 48)
+  top_inserts = hole(leg.top, at: [[36, -5], [50, -5], [36, 15], [50, 15]], d: 4, depth: 7)
+  foot_inserts = hole(leg.bottom, at: [[36, 5], [50, 5], [36, -15], [50, -15]], d: 4, depth: 7)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame print_bed = place(leg.bottom, at: [0, 0])
+}

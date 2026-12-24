@@ -1,0 +1,39 @@
+partdown 2
+// Face of the keyboard. Origin: middle of the slope's opening line, z out of the slope.
+part "Keyboard plate" {
+  material "PETG"
+  color "#55534f"
+  made by print(walls: 4, infill: 60)
+  let kx = -58.35
+  let px = 16.67
+  let py = 14.5
+  let ky = 26
+  sketch plan on xy { plate = rect(146, 91.6, center: [0, -1.4], corner: 5) }
+  plate = extrude(plan, 2.5)
+  soft = fillet(edges(plate.top, plate.sides), 0.8)
+  sketch windows_plan on xy {
+    key = rect(13.6, 11.6, corner: 2.7)
+    keys = repeat(key, at: grid(center: [kx + 3.5 * px, ky - 1.5 * py], count: [8, 4], step: [px, py]))
+    last_row = repeat(key, at: [[kx, ky - 4 * py], [kx + 5 * px, ky - 4 * py], [kx + 6 * px, ky - 4 * py], [kx + 7 * px, ky - 4 * py]])
+    space = rect(3 * px + 13.6, 11.6, center: [kx + 2.5 * px, ky - 4 * py], corner: 2.7)
+  }
+  key_windows = cut(windows_plan)
+  // Pillars that hold the light board, between the keys
+  sketch pillars_plan on xy { pillars = repeat(circle(d: 4.4), at: [[-33.35, 18.75], [16.68, 18.75], [-33.35, -24.75], [16.68, -24.75]]) }
+  pillars = extrude(pillars_plan, 8.9, down: true)
+  pillar_holes = hole(pillars.end, at: [[-33.35, -18.75], [16.68, -18.75], [-33.35, 24.75], [16.68, 24.75]], d: 1.7, depth: 9)
+  corner_holes = hole(plate.top, at: [[-64, 39], [64, 39], [-64, -42.8], [64, -42.8]], d: 3.4)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  let keycol = kx + 7 * px
+  frame green = place(origin: [kx + 6 * px, ky, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame fn_1 = place(origin: [keycol, ky - 0 * py, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame fn_2 = place(origin: [keycol, ky - 1 * py, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame fn_3 = place(origin: [keycol, ky - 2 * py, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame fn_4 = place(origin: [keycol, ky - 3 * py, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame fn_5 = place(origin: [keycol, ky - 4 * py, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_1 = place(origin: [-64, 39, 2.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_2 = place(origin: [64, 39, 2.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_3 = place(origin: [-64, -42.8, 2.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_4 = place(origin: [64, -42.8, 2.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.top, at: [0, 0])
+}

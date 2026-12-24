@@ -11,7 +11,9 @@ Lire [PASSATION_AGENTS.md](PASSATION_AGENTS.md), [AGENTS.md](AGENTS.md),
 [PIPELINE_TRAVAIL.md](PIPELINE_TRAVAIL.md) et
 [l’audit global](08_AUDIT/AUDIT_GLOBAL.md). Les sources 3D, rigs et scènes sont
 préservés : ne pas supprimer ni remplacer une variante sur la seule base de son
-nom. Les binaires de travail restent locaux et ne sont pas versionnés par Git.
+nom. Les binaires de travail (images, GLB, scènes Blender) sont versionnés par Git LFS :
+installer [Git LFS](https://git-lfs.com) avant de cloner, ou cloner sans eux avec
+`GIT_LFS_SKIP_SMUDGE=1 git clone …` (environ 2 Go).
 
 ## Canon
 
@@ -31,6 +33,8 @@ du visage, identité et étapes vers le rassemblement des dépôts. Vérificatio
 | `04_BLENDER/` | Scènes de travail/audit et scripts Blender; conserver aussi les `.blend1` |
 | `05_EXPORTS/` | Rendus, captures, animations et rapports d’export |
 | [06_MODEL](06_MODEL/README.md) | Générations Meshy et autres modèles expérimentaux |
+| [robot-reel](robot-reel/README.md) | Vrai robot : programmes, [spécifications](robot-reel/conception/SPECIFICATIONS.md), [guide de montage](robot-reel/conception/GUIDE_MONTAGE.md) et plans |
+| `tools/lemegeton-3d/` | Le personnage en vraie 3D : sources CAO (`cao/`), pièces STL, assemblage STEP et fabrication des modèles du site |
 | `08_AUDIT/` | Inventaires, rapports, validations et historique de migration |
 | [09_SAUVEGARDES/INTAKE_LEMEGETON_WIP_2026-10-13](09_SAUVEGARDES/INTAKE_LEMEGETON_WIP_2026-10-13/README.md) | Lot historique de concepts et prototypes 2D/cut-out, préservé sans extraction |
 
@@ -44,9 +48,13 @@ d’assets. Ce dépôt ne contient plus ces deux fichiers.
 
 [TRI_MANIFEST.csv](TRI_MANIFEST.csv) conserve les chemins d’origine, chemins
 actuels, tailles et empreintes SHA-256 des 51 fichiers de l’inventaire initial.
-Le réarrangement des références est reporté dans ce manifeste. Les nouveaux
-assets locaux ne sont pas inclus dans Git; l’archive `INTAKE_LEMEGETON_WIP`
-est l’exception explicitement demandée et possède son propre inventaire SHA-256.
+Le réarrangement des références est reporté dans ce manifeste. L’archive
+`INTAKE_LEMEGETON_WIP` possède son propre inventaire SHA-256.
+
+Depuis le 2026-12-24, les sources lourdes sont dans le dépôt, par Git LFS. Dans les
+scènes Blender, les rendus et les journaux, le nom du compte Windows a été remplacé
+par `lemeg` dans les chemins enregistrés ; images et géométrie sont inchangées. Seule
+la conversation ChatGPT exportée à la racine reste locale.
 
 Les changements de classement sont documentés dans
 [08_AUDIT/ORGANISATION_ASSETS_2026-10-13.md](08_AUDIT/ORGANISATION_ASSETS_2026-10-13.md).
