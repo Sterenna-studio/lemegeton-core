@@ -33,6 +33,7 @@ export const ENVIES = [
   { id: "patins", besoin: "jeu", gain: 60, poids: .9, si: (m) => m.complet && m.batterie > 55, pensees: ["Et si je patinais un peu ?"], plan: () => tour("patins") },
   { id: "vol", besoin: "jeu", gain: 60, poids: .95, si: (m) => m.complet && m.batterie > 60, pensees: ["Un petit vol, juste au-dessus du tapis."], plan: () => tour("reacteurs") },
   { id: "venir", besoin: "compagnie", gain: 45, poids: 1, si: (m) => m.present, pensees: ["Tiens, vous êtes encore là !", "Je viens vous voir."], plan: () => [{ faire: "venir" }, { attendre: .7 }, { faire: "geste", id: "salut" }, { attendre: 4 }] },
+  { id: "demander", besoin: "compagnie", gain: 20, poids: 1, si: (m) => m.present && Boolean(m.demande), pensees: (m) => [m.demande], plan: () => [{ faire: "venir" }, { attendre: .7 }, { faire: "geste", id: "haussement" }, { attendre: 5 }] },
   { id: "coeur", besoin: "compagnie", gain: 35, poids: .7, si: (m) => m.present, pensees: ["Je suis content que vous soyez là."], plan: () => [{ faire: "venir" }, { attendre: .7 }, { faire: "geste", id: "coeur" }, { attendre: 3 }] },
   { id: "lampe", poids: .9, si: (m) => m.complet && !m.lumiere && m.lampe, pensees: ["On n’y voit rien, j’allume la lampe."], plan: () => [{ faire: "lampe" }, { attendre: 3 }] },
   { id: "livre", poids: .3, si: (m) => !m.present, pensees: ["Personne ne regarde ? Un peu de lecture…"], plan: () => [{ faire: "livre" }] },
@@ -46,17 +47,18 @@ const borne = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 
 /**
  * m, à chaque image : { pret (rien en cours), batterie, lumiere, lampe (un lampadaire éteint existe),
- * present (le visiteur a bougé la souris ou touché il y a peu), complet (LMG-A02), tenu, balle }.
+ * demande (la mission dont il a envie de parler), present (le visiteur a bougé la souris ou touché il y a peu), complet (LMG-A02), tenu, balle }.
  * agir(etape) : fait une étape ({ faire, id }) ; hasard : tiré entre 0 et 1.
  */
 export function creerVie({ libre = true, besoins = {}, hasard = Math.random } = {}) {
   const n = Object.fromEntries(BESOINS.map((b) => [b.id, borne(Number.isFinite(besoins[b.id]) ? besoins[b.id] : 70)]));
   let plan = [], envie = null, attente = 3, bloque = 0, derniere = [], caresses = [], t = 0;
-  let pensee = "", emoi = null, choix = null;
+  let pensee = "", emoi = null, choix = null, soufflee = false;
   const penser = (x) => { pensee = x; };
   const tirer = (l) => l[Math.min(l.length - 1, Math.floor(hasard() * l.length))];
   const sentir = (humeur, duree) => { emoi = { humeur, fin: t + duree }; };
-  const suivre = (etapes, dans = .6) => { plan = [...etapes]; envie = null; attente = dans; bloque = 0; };
+  const dites = (e, m) => (typeof e.pensees === "function" ? e.pensees(m) : e.pensees);
+  const suivre = (etapes, dans = .6) => { soufflee = false; plan = [...etapes]; envie = null; attente = dans; bloque = 0; };
 
   function choisir(m) {
     // Les mains prises par le visiteur : il finit par poser, ou par lancer.
@@ -69,7 +71,7 @@ export function creerVie({ libre = true, besoins = {}, hasard = Math.random } = 
     }).sort((a, b) => b.note - a.note);
     const e = notes[0].e;
     derniere = [e.id, ...derniere.filter((x) => x !== e.id)].slice(0, 5);
-    penser(tirer(e.pensees));
+    penser(tirer(dites(e, m)));
     suivre([{ faire: "pieds", id: null }, ...e.plan(m)], 0);
     envie = e;
   }
@@ -79,7 +81,11 @@ export function creerVie({ libre = true, besoins = {}, hasard = Math.random } = 
     set libre(v) { libre = v; plan = []; envie = null; attente = 1; emoi = choix = null; penser(v ? "À moi de jouer !" : ""); },
     get pensee() { return pensee; },
     get envie() { return envie?.id ?? null; },
+    /** Ce qu'il fait lui a été demandé depuis le panneau. */
+    get soufflee() { return soufflee; },
     besoins: n,
+    /** Le temps passe sans qu'il décide de rien : pendant une partie. */
+    patienter(dt) { t += dt; },
 
     /** Une image de sa vie. */
     vivre(dt, m, agir) {
@@ -117,7 +123,7 @@ export function creerVie({ libre = true, besoins = {}, hasard = Math.random } = 
       return envie?.besoin === "jeu" ? "excitement" : envie?.id === "coeur" ? "love" : "joy";
     },
     /** Le visiteur lui souffle une envie : il la suit tout de suite. */
-    souffler(id, m) { const e = ENVIES.find((x) => x.id === id); suivre(e.plan(m), .2); envie = e; penser(tirer(e.pensees)); },
+    souffler(id, m) { const e = ENVIES.find((x) => x.id === id); suivre(e.plan(m), .2); envie = e; soufflee = true; penser(tirer(dites(e, m))); },
     /** Le visiteur choisit une humeur : elle tient une minute, puis la sienne revient. */
     imposerHumeur(id) { emoi = null; if (libre) choix = { humeur: id, fin: t + 60 }; },
 
@@ -142,6 +148,7 @@ export function creerVie({ libre = true, besoins = {}, hasard = Math.random } = 
       else if (nom === "retour") { sentir("joy", 6); penser("Vous revoilà !"); n.compagnie = borne(n.compagnie + 15); suivre([{ faire: "venir" }, { attendre: .7 }, { faire: "geste", id: "salut" }], .4); }
       else if (nom === "decor") { sentir("surprise", 4); penser("Oh, c’est tout neuf ici !"); n.decouverte = borne(n.decouverte - 30); suivre([{ attendre: 1 }, { faire: "flaner" }, { attendre: 1.5 }, { faire: "geste", id: "tada" }], .8); }
       else if (nom === "pesanteur") { sentir("confusion", 5); penser("Ouf… tout le monde va bien ?"); n.jeu = borne(n.jeu + 40); suivre([{ attendre: 1 }, { faire: "flaner" }], 1); }
+      else if (nom === "fete") { sentir("excitement", 5); penser(tirer(["On l’a fait !", "Vous êtes formidable !", "Quelle équipe !"])); suivre([{ faire: "geste", id: "tada" }], .5); }
       else return null;
       return pensee;
     },

@@ -313,7 +313,7 @@ cas("salle 3D : elle se souvient, sans toucher à la pièce v2", () => {
   const etagere = origine(exemple.objets[0]);
   const choix = { decor: { sol: "lames", murs: "vert", tapis: "aucun" }, ecran: "crt", lumiere: true, clavier: { mode: "repos", auto: false },
     objets: [{ origine: etagere, place: { x: 101.25, z: -40, r: 1.5 }, coupes: [true] }], ballon: { x: 5, z: 6, r: 0 }, robot: { x: 900, z: 10, r: -30 }, pieds: "patins", humeur: "love", antenne: { mode: "fixe", couleur: "#12ab34", force: 20 },
-    vie: { libre: false, besoins: { jeu: 40 } }, panneau: { ouvert: true, avance: false } };
+    vie: { libre: false, besoins: { jeu: 40 } }, panneau: { ouvert: true, vue: "missions" } };
   assert.ok(ecrireSalle(texteSalle(exemple, choix), s));
   assert.equal(json(departSalle(exemple, lireSalle(s).memo)), json(choix), "tout est retrouvé");
   assert.equal(s.getItem(ETAT.CLE), v2, "la pièce v2 est intacte");
@@ -370,6 +370,53 @@ cas("salle 3D : le visiteur passe avant, et il réagit", () => {
   m.complet = false; m.lampe = true; assert.ok(!faireVivre(vie, 1200, m).some((e) => ["ballon", "lampe"].includes(e.faire)), "sans mains, ni ballon ni lampe");
   vie.libre = false;
   assert.equal(faireVivre(vie, 300, m).length, 0); assert.equal(vie.evenement("caresse"), null); assert.equal(vie.humeur(m), null);
+});
+const JEU = await charger("salle3d/jeu.js"), CADEAUX = await charger("catalogues/missions.js"), PAN = await charger("salle3d/panier.js");
+cas("amitié : toutes les missions se font, les cadeaux arrivent, rien ne se perd", () => {
+  const s = memoire(), ctx = { portable: true, libre: true }, jour = () => "2026-1-1";
+  let jeu = JEU.creerJeu({ stockage: s, jour });
+  assert.equal(jeu.actives(ctx).length, 3); assert.equal(jeu.evenement("rien", 1, ctx).length, 0); assert.equal(s.getItem(JEU.CLE_JEU), null, "rien d'écrit pour rien");
+  const recus = [];
+  for (let k = 0; k < 400 && jeu.actives(ctx).length; k += 1) {
+    const m = jeu.actives(ctx)[0], n = m.record ? jeu.tir(true, ctx) : jeu.evenement(m.fait, m.unite ? .3 : 1, ctx);
+    recus.push(...n); if (k % 7 === 0) jeu = JEU.creerJeu({ stockage: s, jour }); // la page est rechargée en route
+    if (m.record) for (let i = 0; i < 3; i += 1) recus.push(...jeu.tir(true, ctx));
+  }
+  assert.equal(jeu.faites, CADEAUX.MISSIONS.length); assert.equal(recus.filter((r) => r.mission).length, CADEAUX.MISSIONS.length, "chacune fêtée une fois");
+  assert.equal(recus.filter((r) => r.cadeau).length, 4); assert.equal(jeu.niveau(), CADEAUX.NIVEAUX.length - 1, "les missions seules mènent au bout");
+  assert.ok(CADEAUX.MISSIONS.reduce((a, m) => a + m.amitie, 0) >= CADEAUX.NIVEAUX.at(-1).points);
+  assert.ok(JEU.creerJeu({ stockage: s, jour }).a("borne"));
+  const avant = jeu.points; for (let i = 0; i < 50; i += 1) jeu.evenement("caresse", 1, ctx); assert.ok(jeu.points - avant <= CADEAUX.JOUR);
+  // Sans objet à porter, ou s'il ne vit pas sa vie : ces missions attendent, sans bloquer.
+  const autre = JEU.creerJeu({ stockage: memoire(), jour }); for (let i = 0; i < 40; i += 1) { const a = autre.actives({ portable: false, libre: false }); if (!a.length) break; assert.ok(!a.some((m) => m.si)); if (a[0].record) for (let j = 0; j < 3; j += 1) autre.tir(true, {}); else autre.evenement(a[0].fait, a[0].combien, { portable: false, libre: false }); }
+  assert.equal(autre.faites, CADEAUX.MISSIONS.length - 2);
+  for (const b of ["{", "[]", '{"v":1,"points":-4,"faites":["x"],"progres":3}']) assert.equal(JEU.creerJeu({ stockage: memoire({ [JEU.CLE_JEU]: b }) }).points, 0, b);
+  const futur = memoire({ [JEU.CLE_JEU]: '{"v":9}' }); JEU.creerJeu({ stockage: futur, jour }).evenement("caresse", 1, ctx); assert.equal(futur.getItem(JEU.CLE_JEU), '{"v":9}');
+  const lieux = new Set(PLAN.LIEUX.map((l) => l.id)), gestes = new Set(TOUS_GESTES.map((g) => g.id));
+  for (const m of CADEAUX.MISSIONS) { const [t, id] = m.fait.split(":"); if (t === "lieu") assert.ok(lieux.has(id)); if (t === "geste") assert.ok(gestes.has(id)); }
+});
+cas("salle 3D : les objets gagnés trouvent une place sans gêner personne", () => {
+  for (const objets of [[], ETAT.OBJETS_DEPART, [{ id: "caisse", x: 13, z: 12, r: 0 }, { id: "caisse", x: 0, z: 5, r: 0 }]]) {
+    const places = JEU.placesCadeaux(["trophee", "borne"], objets, OBJETS, PLAN.R); assert.equal(places.length, 2);
+    const r = [...objets, ...places].map((p) => OBJ.emprise(OBJETS.find((o) => o.id === p.id), p, PLAN.R));
+    for (let i = 0; i < r.length; i += 1) for (const q of [...r.slice(i + 1), ...PLAN.MEUBLES]) assert.ok(!OBJ.chevauche(r[i], q));
+    const murs = [...PLAN.VIDES, ...PLAN.MEUBLES, ...PLAN.MEUBLES_PONT, ...r].map((q) => TRAJET.elargir(q, PLAN.CORPS));
+    for (const l of PLAN.LIEUX) { const f = TRAJET.trajet({ x: 0, z: 40 }, l, murs, PLAN.BORNES).at(-1); assert.ok(f && Math.hypot(f.x - l.x, f.z - l.z) < 1, `${l.id} inaccessible`); }
+  }
+  assert.equal(JEU.placesCadeaux(["trophee"], [{ id: "trophee", x: 3, z: 3, r: 0 }], OBJETS, PLAN.R).length, 0, "déjà posé dans la v2");
+});
+cas("panier : dans le vert ça rentre, loin du vert non", () => {
+  const tirer = (x, z, g, dt) => {
+    const p = { x, y: 175, z }, d = Math.hypot(x - PAN.PANIER.x, z - PAN.PANIER.z), v = PAN.vitesseTir(p, PAN.ecartDe(g, d));
+    for (let t = 0; t < 4 && p.y > 15; t += dt) { const a = { ...p }; v.y -= PAN.G * dt; p.x += v.x * dt; p.y += v.y * dt + PAN.G / 2 * dt * dt; p.z += v.z * dt; if (PAN.passerPanier(a, p, v, 15)) return true; }
+    return false;
+  };
+  let rates = 0, hors = 0, n = 0;
+  for (let x = -130; x <= 260; x += 30) for (let z = -110; z <= 330; z += 40) {
+    const d = Math.hypot(x - PAN.PANIER.x, z - PAN.PANIER.z); if (d < 200 || d > 560) continue;
+    for (const dt of [1 / 240, 1 / 80]) { for (const k of [-.98, -.5, 0, .5, .98]) { n += 1; if (!tirer(x, z, k * PAN.vert(d), dt)) rates += 1; } for (const g of [-1, -.8, .8, 1]) hors += tirer(x, z, g, dt); }
+  }
+  assert.equal(rates, 0, `${rates} tirs dans le vert ratés sur ${n}`); assert.ok(hors < n * .12, `${hors} tirs hors du vert réussis`);
 });
 const ALLURE = await charger("salle3d/allure.js");
 cas("salle 3D : le rendu s'allège sur un appareil lent, et seulement là", () => {

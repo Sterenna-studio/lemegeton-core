@@ -242,6 +242,11 @@ l’atelier des animations ne changent pas.
   déplace pas les objets et ne change ni la tête, ni le décor, ni la lumière. Coupée au départ si le mouvement réduit est demandé.
 - **Panneau « i »** (`salle3d/panneau.js`, contenu dans `espace/3d/index.html`) : simple (ses besoins, quelques
   demandes) ou avancé (tous les réglages, un onglet par `data-page`). À droite, ou en bas sur téléphone debout.
+- **Amitié et missions** (`catalogues/missions.js` pour les données, `salle3d/jeu.js` pour les règles) : ajouter une
+  mission = ajouter une entrée ; `monde.js` signale ce qui se passe par `noter("…")`, et seul ce que le visiteur a
+  demandé compte. L’amitié ne baisse jamais ; elle est gardée à part (clé `lemegeton.amitie`), même après une remise à
+  zéro de la salle. Les objets gagnés vont dans l’inventaire de la pièce v2 et apparaissent dans la salle.
+- **Panier** (`salle3d/panier.js` : tir, jauge et rebonds, sans three.js ; `panier3d.js` : le dessin), sur la garde-robe.
 - **Clavier du torse** (`salle3d/clavier3d.js`) : les modes de la pièce v2 (lettres, RVB, pixel art, votre
   clavier, auto) sur les 27 touches de lettres et les 5 de fonction des deux corps, un maillage par touche
   (`touche_lettres_0`…). Un clic sur une touche l’enfonce ; les lettres de LMG-R01 s’allument sans bouger.

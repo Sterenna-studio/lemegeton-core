@@ -8,9 +8,9 @@
   <link rel="canonical" href="https://sterenna.fr/lemegeton/espace/3d/">
   <link rel="icon" type="image/webp" href="../../assets/icon.webp?v=9be2aa3">
   <title>Lemegéton — la salle en 3D | Sterenna</title>
-  <link rel="stylesheet" href="../../styles.css?v=5b1da6d050">
+  <link rel="stylesheet" href="../../styles.css?v=8b6e67b7ab">
   <script type="importmap">{ "imports": { "three": "../../vendor/three/three.module.min.js", "three/addons/": "../../vendor/three/" } }</script>
-  <script type="module" src="../../salle3d/monde.js?v=0ae077f1e2"></script>
+  <script type="module" src="../../salle3d/monde.js?v=08a622df1a"></script>
 </head>
 <body id="top">
   <header class="topbar">
@@ -29,7 +29,7 @@
     <section class="page-head" aria-labelledby="page-title">
       <p class="eyebrow"><span class="signal-dot"></span> VRAIE 3D · SALLE · PONT D’OBSERVATION</p>
       <h1 id="page-title">La salle, en vraie 3D<br><em>et une porte s’ouvre.</em></h1>
-      <p>La même pièce que la <a href="../v2/">pièce v2</a>, refaite en volumes éclairés en temps réel, avec LMG-A02, articulé jusqu’au bout des doigts : il roule, patine, vole, porte vos objets et change lui-même de tête. Il retrouve votre décor et vos objets de la v2, sans rien y changer, et la salle se souvient de ce que vous y déplacez. Laissez-le faire : il vit sa vie, suit ses envies et réagit à ce que vous faites. Le « i », sur le côté, ouvre ses réglages. Et la porte jaune ne sert plus de décor : elle mène au pont d’observation, sous les étoiles.</p>
+      <p>La même pièce que la <a href="../v2/">pièce v2</a>, refaite en volumes éclairés en temps réel, avec LMG-A02, articulé jusqu’au bout des doigts : il roule, patine, vole, porte vos objets et change lui-même de tête. Il retrouve votre décor et vos objets de la v2, sans rien y changer, et la salle se souvient de ce que vous y déplacez. Laissez-le faire : il vit sa vie, suit ses envies et réagit à ce que vous faites. Devenez son ami : il a des missions pour vous, et des cadeaux. Tout est dans le « i », sur le côté. Et la porte jaune ne sert plus de décor : elle mène au pont d’observation, sous les étoiles.</p>
     </section>
     <nav class="espaces" aria-label="Les espaces de Lemegéton">
       <a class="espaces__lien" href="../3d/" aria-current="page"><span class="espaces__tag">Vraie 3D</span><strong>La salle et le pont</strong><span class="espaces__texte">La pièce en volumes, et une porte vers les étoiles.</span></a>
@@ -45,7 +45,7 @@
           <button class="salle3d-i" type="button" data-panneau-i aria-expanded="false" aria-controls="panneau-salle" aria-label="Lemegéton et sa salle : infos et réglages" hidden>i</button>
           <aside class="salle3d-panneau" id="panneau-salle" data-panneau aria-label="Lemegéton et sa salle" hidden>
             <div class="salle3d-tete">
-              <div class="salle3d-vues" role="group" aria-label="Affichage du panneau"><button type="button" data-vue="simple" aria-pressed="true">Simple</button><button type="button" data-vue="avance" aria-pressed="false">Avancé</button></div>
+              <div class="salle3d-vues" role="group" aria-label="Affichage du panneau"><button type="button" data-vue="simple" aria-pressed="true">Simple</button><button type="button" data-vue="missions" aria-pressed="false">Missions</button><button type="button" data-vue="avance" aria-pressed="false">Avancé</button></div>
               <button class="salle3d-fermer" type="button" data-fermer aria-label="Fermer le panneau">×</button>
             </div>
             <div class="salle3d-simple" data-simple>
@@ -55,6 +55,14 @@
               <p class="salle3d-aide" data-etat-vie></p>
               <h3>Lui demander</h3>
               <div class="page-card__row" data-salle="simple"></div>
+            </div>
+            <div class="salle3d-simple" data-missions hidden>
+              <div class="salle3d-amitie" data-amitie></div>
+              <h3>Ce qu’il aimerait</h3>
+              <ul class="salle3d-missions" data-liste-missions></ul>
+              <h3>Le panier</h3>
+              <div class="page-card__row" data-salle="jeux"></div>
+              <p class="salle3d-aide" data-scores></p>
             </div>
             <div class="salle3d-avance" data-avance hidden>
             <section data-page="Agir" aria-label="Agir">
@@ -82,6 +90,7 @@
             <section data-page="Aide" aria-label="Aide">
               <p class="salle3d-aide"><strong>Au clavier</strong>, une fois la salle cliquée. Flèches ou ZQSD pour marcher, Maj pour courir, C pour s’accroupir, Espace pour sauter, 1 à 8 pour les gestes, P pour changer de pieds, E pour changer de tête, L pour la lumière, I pour ce panneau.</p>
               <p class="salle3d-aide"><strong>À la souris ou au doigt.</strong> Cliquez sur un objet ou sur le ballon : LMG-A02 va le prendre ; cliquez ensuite où le poser ou le lancer. Cliquez sur une touche de son clavier pour l’enfoncer ; sur LMG-R01, les lettres s’allument sans bouger, car elles sont d’une seule feuille. LMG-A01, la version d’avant, marche et saute ; LMG-R01, le vrai robot, roule. Dans la salle, il tourne et va plus vite que ce qui est prévu pour de bon.</p>
+              <p class="salle3d-aide"><strong>Votre amitié.</strong> Les missions la font monter, et chaque niveau apporte un cadeau. Jouer avec lui compte aussi, un peu, chaque jour. Elle ne baisse jamais. Au panier, cliquez ou appuyez sur Espace quand le repère est dans le vert ; Échap pour arrêter.</p>
               <p class="salle3d-aide"><strong>Sa vie.</strong> Il a trois besoins, en plus de sa batterie : découvrir, jouer, être avec vous. Il suit ses envies tout seul. À la moindre demande, il s’arrête et vous laisse la main un moment. Il ne déplace pas vos objets et ne touche ni à sa tête, ni au décor. Cliquez sur lui pour le caresser : un peu, il aime ; beaucoup, moins.</p>
             </section>
             </div>

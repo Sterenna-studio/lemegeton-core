@@ -442,6 +442,30 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .salle3d-besoins meter { width: 100%; height: 12px; }
 .salle3d-onglets { position: sticky; z-index: 1; top: 0; display: grid; grid-template-columns: repeat(5, auto); gap: 2px; margin: 0 -8px 4px; padding-bottom: 6px; background: #131413; }
 .salle3d-onglets button { padding: 0 4px; border-radius: 8px; }
+.a-du-neuf .salle3d-i::after { content: ""; position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--pink); }
+.salle3d-amitie { display: grid; gap: 4px; margin-top: 4px; }
+.salle3d-amitie strong { font: italic 600 22px/1.2 var(--serif); }
+.salle3d-amitie span { color: var(--muted); font-size: 12px; }
+.salle3d-amitie meter, .salle3d-progres meter { width: 100%; height: 12px; }
+.salle3d-missions { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; }
+.salle3d-missions li { display: grid; gap: 2px; }
+.salle3d-missions em { font-family: var(--serif); font-size: 14px; }
+.salle3d-missions span, .salle3d-missions small { color: var(--muted); font-size: 12px; }
+.salle3d-progres { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.salle3d-fete { position: absolute; z-index: 2; top: 70px; left: 50%; translate: -50% 0; width: max-content; max-width: min(340px, 86%); display: grid; gap: 2px; padding: 12px 20px; border-radius: 14px; background: var(--acid); color: #111; text-align: center; pointer-events: none; }
+.salle3d-fete[hidden], .salle3d-tir[hidden] { display: none; }
+.salle3d-fete strong { font: italic 600 19px/1.25 var(--serif); }
+.salle3d-fete span { font-size: 13px; }
+.salle3d-tir { position: absolute; z-index: 2; bottom: 16px; left: 50%; translate: -50% 0; width: min(340px, 92%); padding: 10px 14px 12px; border-radius: 14px; background: rgba(16, 17, 16, .9); }
+.salle3d-tir p { margin: 0 0 8px; text-align: center; font-size: 14px; }
+.salle3d-jauge-tir { position: relative; height: 16px; border-radius: 8px; background: linear-gradient(90deg, #b3402e, #c98a2b, #b3402e); }
+.salle3d-jauge-tir i { position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; background: #4fd06d; }
+.salle3d-jauge-tir b { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 5px; margin-left: -2.5px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px #111; }
+.salle3d-tir__bas { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.salle3d-tir button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 99px; background: #1c1f1c; color: var(--ink); font: 500 13px/1 var(--sans); cursor: pointer; }
+.salle3d-tir [data-tirer] { background: var(--acid); color: #111; }
+.salle3d-tir button:disabled { opacity: .4; cursor: default; }
+@media (min-width: 601px) { .panneau-ouvert .salle3d-fete, .panneau-ouvert .salle3d-tir { left: calc(50% - 175px); max-width: calc(94% - 350px); } }
 .salle3d-bulle { position: absolute; z-index: 1; top: 0; left: 0; width: max-content; max-width: min(230px, 60%); padding: 7px 12px; border-radius: 14px 14px 14px 3px; background: #f0eee7; color: #161716; font-size: 13px; line-height: 1.35; pointer-events: none; }
 /* Téléphone, debout ou couché : la salle et ses commandes tiennent dans l'écran. */
 @media (max-width: 600px), (max-width: 960px) and (max-height: 520px) {
