@@ -49,7 +49,7 @@ function ecarter(p, droite, pivot, x, y, r, t = 1, axe = Z) {
 function remettre(p) { p.mesh.position.copy(p.pos); p.mesh.quaternion.copy(p.tour); p.mesh.scale.copy(p.taille); p.mesh.visible = p.vu ?? true; }
 
 export async function creerVolume({ svgV3, calme }) {
-  const base = new URL("../modeles/lemegeton-rig.glb", import.meta.url).href;
+  const base = new URL("../modeles/lemegeton-a02.glb", import.meta.url).href;
   const canvas = document.createElement("canvas");
   canvas.className = "hero-toile";
   const rendu = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -73,7 +73,7 @@ export async function creerVolume({ svgV3, calme }) {
     }
     scene.environment = pm.fromScene(s, .04).texture; scene.environmentIntensity = .5; pm.dispose();
   }
-  const perso = await chargerRobot(base, svgV3), corps = { personnage: Promise.resolve(perso) };
+  const perso = await chargerRobot(base, svgV3), corps = { a02: Promise.resolve(perso) };
   const humeurs = perso.emotions;
 
   let actif = null, raf = 0, avant = 0, tour = -28, vitesse = 0, repos = 0, ne = 0, salut = false, humeur = "joy", finHumeur = 0, cligne = 0, regard = [0, 0], monte = false;
@@ -88,7 +88,7 @@ export async function creerVolume({ svgV3, calme }) {
   function poser(dt, now) {
     const t = (now - ne) / 1000, leve = salut && t > .1 && t < 3.6 ? 1 : 0, onde = 24 * Math.sin(t * 8);
     const geste = actif === perso ? { pitch: 158 * leve, roll: 34 * leve, coude: leve * (34 + onde) } : { pitch: 72 * leve, roll: 30 * leve, coude: leve * (24 + onde * .5) };
-    actif.poser(dt, { lacet: regard[0] * 20 * (Math.cos(tour * RAD) > .2 ? 1 : 0), tangage: regard[1] * 7, bras: [{}, geste] });
+    actif.poser(dt, { lacet: regard[0] * 20 * (Math.cos(tour * RAD) > .2 ? 1 : 0), tangage: regard[1] * 7, bras: [{}, geste], mains: ["repos", leve ? "ouverte" : "repos"] });
     perso.visage.peindre(humeur, ECRAN, { cligne: now > cligne && now < cligne + 140, regard });
     if (now > cligne + 140) cligne = now + 2200 + Math.random() * 3200;
     if (finHumeur && now > finHumeur) { humeur = "joy"; finHumeur = 0; }
