@@ -1,4 +1,4 @@
-# Lemegéton, vrai robot : les programmes
+# LMG-R, le vrai robot Lemegéton : les programmes
 
 **Rien ici n’a tourné sur une vraie carte, et le robot n’a pas été construit.** Les règles communes passent
 leurs essais sur PC, et les deux programmes se compilent en entier pour l’ESP32-S3 (PlatformIO, espressif32

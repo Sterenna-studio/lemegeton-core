@@ -168,6 +168,9 @@ place (classes en `lmg5-`). Deux changements :
 
 ## Modèles 3D
 
+Noms des deux modèles : **LMG-A** (animé, `lemegeton-rig.glb`) et **LMG-R** (réel, `lemegeton-reel.glb`).
+Voir [canon/IDENTITE.md](../canon/IDENTITE.md).
+
 `modeles/*.glb` sont des copies allégées produites par `node tools/build-models.mjs`
 (glTF-Transform : maillage simplifié, positions quantifiées, textures WebP 1024 px ; moins de
 5 Mo chacune, vérifié par `check-gallery.mjs`). Publiés : le modèle texturé (et, sans ses
