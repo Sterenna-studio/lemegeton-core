@@ -5,7 +5,9 @@
 // Repère du modèle : x à droite de l'image, y en haut, z vers l'avant ; unités : millimètres.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { allure, borne, jambes, permise, semelles } from "./pose.js?v=dd9e1ee4b6";
+import { SEMELLE, JAMBE, allure, atteindre, borne, jambes, patinage, permise, semelles } from "./pose.js?v=a4669d48cf";
+import { mains3d } from "./mains3d.js?v=3a9d2fea3c";
+import { HAUT, pieds3d, tempsRoues } from "./pieds3d.js?v=fcf436f736";
 import { antenne3d } from "./antenne3d.js?v=b2efd0dce9";
 import { clavier3d } from "./clavier3d.js?v=3c0bd3b624";
 import { fil, imageSvg, texture, toile } from "./textures.js?v=842f951d7b";
@@ -90,11 +92,14 @@ export function lueurTorse(groupe) {
   return lueur;
 }
 
-/** Charge Lemegéton ; rend l'objet à poser dans la scène et ses commandes. */
-export async function chargerRobot(url, svgV3) {
+/**
+ * Charge Lemegéton (LMG-A01 ou LMG-A02) ; rend l'objet à poser dans la scène et ses commandes.
+ * partage : le visage d'un corps déjà chargé, pour que les deux montrent le même.
+ */
+export async function chargerRobot(url, svgV3, partage = null) {
   const visages = lireVisages(svgV3);
-  const visage = new Visage(visages);
-  const [gltf] = await Promise.all([new GLTFLoader().loadAsync(url), visage.preparer()]);
+  const visage = partage ?? new Visage(visages);
+  const [gltf] = await Promise.all([new GLTFLoader().loadAsync(url), partage || visage.preparer()]);
   const modele = gltf.scene;
   modele.scale.setScalar(1000); // le GLB est en mètres, la salle compte en millimètres du robot
   const { map, bumpMap } = fil();
@@ -133,7 +138,25 @@ export async function chargerRobot(url, svgV3) {
   const vu = { lacet: 0, tangage: 0, bras: [{ pitch: 0, roll: 9, stretch: 0, coude: 0 }, { pitch: 0, roll: 9, stretch: 0, coude: 0 }], pli: 0, marche: 0, antenne: 0, vAntenne: 0, doigts: 12 };
   const vers = (a, b, k) => a + (b - a) * k;
 
+  // LMG-A02 : vraies mains, hanches qui s'écartent, équipements sous les pieds.
+  const complet = Boolean(os.hanche_g);
+  const mains = complet && mains3d(os, tourner), pieds = complet && pieds3d(os, groupe, matieres);
+  const but3 = new THREE.Vector3(), inverse = new THREE.Matrix4(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), HAUTEUR = new THREE.Vector3(0, 1, 0);
+  const coins = [-1, 1].flatMap((u) => [SEMELLE.talon, SEMELLE.pointe].map((z) => new THREE.Vector3(u * SEMELLE.cote, -JAMBE.pied, z)));
+  /** Le point le plus bas des deux semelles, torse à hauteur 0, d'après les os eux-mêmes. */
+  function basDesSemelles() {
+    let bas = Infinity;
+    os.torse.position.y = 0; os.torse.updateMatrix();
+    for (const s of ["d", "g"]) {
+      M.copy(os.torse.matrix);
+      for (const n of ["hanche", "cuisse", "tibia", "pied"]) { const o = os[`${n}_${s}`]; o.updateMatrix(); M.multiply(o.matrix); }
+      for (const c of coins) bas = Math.min(bas, but3.copy(c).applyMatrix4(M).y);
+    }
+    return bas;
+  }
+
   return {
+    complet,
     groupe, os, visages, matieres, lampe, visage, clavier, antenne, lueur,
     emotions: Object.keys(visages).filter((id) => id !== "blink"),
     /**
@@ -141,27 +164,55 @@ export async function chargerRobot(url, svgV3) {
      * accroupi ; vol : jambes pendantes ; accel : à-coups, pour le balancement de l'antenne ;
      * vif : 1 suit la pose sans retard (gestes déjà adoucis par le catalogue).
      */
-    poser(dt, { lacet = 0, tangage = 0, bras = [{}, {}], pli = 0, phase = 0, ampleur = 0, vol = 0, accel = 0, appui = 0, doigts = 12, vif = 0, balance = 1 }) {
+    poser(dt, { lacet = 0, tangage = 0, bras = [{}, {}], pli = 0, phase = 0, ampleur = 0, vol = 0, accel = 0, appui = 0, doigts = 12, vif = 0, balance = 1,
+      mains: tenues = null, prises = null, roues = 0, patins = 0, jets = 0, poussee = 0, roule = 0, foulee = 0, penche = 0, sol = 0, t = 0, calme = false }) {
       const k = 1 - Math.exp(-dt * (vif ? 24 : 9));
-      const but = permise({ lacet, tangage, bras });
+      const but = permise({ lacet, tangage, bras }, complet ? 30 : 6);
       vu.lacet = vers(vu.lacet, but.lacet, k); vu.tangage = vers(vu.tangage, but.tangage, k);
       vu.pli = vers(vu.pli, pli, k); vu.marche = vers(vu.marche, ampleur, 1 - Math.exp(-dt * 10)); vu.doigts = vers(vu.doigts, doigts, k);
       tourner("cou", vu.lacet); tourner("tete", vu.tangage);
       const pas = jambes({ phase, ampleur: vu.marche, pli: vu.pli, vol }), torse = allure(phase, vu.marche, vu.pli);
+      if (penche) { torse.avant += penche; for (const j of pas) j.cheville = borne(j.cheville + penche, -20, 25); }
       ["d", "g"].forEach((s, i) => { tourner(`cuisse_${s}`, pas[i].hanche); tourner(`tibia_${s}`, pas[i].genou); tourner(`pied_${s}`, pas[i].cheville); });
       // La semelle la plus basse touche le sol : le bassin monte et descend avec la foulée.
       os.torse.position.y = -Math.min(...semelles(pas, torse));
       os.torse.rotation.set(torse.avant * RAD, torse.lacet * RAD, torse.roulis * RAD);
+      if (complet) {
+        const { sorties, rentrees } = tempsRoues(roues);
+        // Patins : la foulée du patineur prend le pas sur la marche ; les pieds restent à plat.
+        const g = patins > 0 ? patinage(phase, foulee, vu.pli) : null;
+        if (g) os.torse.rotation.z += g.roulis * patins * RAD;
+        ["d", "g"].forEach((s, i) => {
+          const j = g?.jambes[i];
+          tourner(`hanche_${s}`, j ? j.ecart * patins : 0);
+          os[`hanche_${s}`].position.y = neutre[`hanche_${s}`].y + HAUT.rentre * rentrees;
+          if (!j) return;
+          tourner(`cuisse_${s}`, vers(pas[i].hanche, j.hanche, patins)); tourner(`tibia_${s}`, vers(pas[i].genou, j.genou, patins));
+          Q.copy(os.torse.quaternion);
+          for (const n of ["hanche", "cuisse", "tibia"]) Q.multiply(os[`${n}_${s}`].quaternion);
+          os[`pied_${s}`].quaternion.copy(Q.invert()).multiply(Q2.setFromAxisAngle(HAUTEUR, (i ? 1 : -1) * j.ouvre * patins * RAD));
+        });
+        os.torse.position.y = -basDesSemelles() + HAUT.roues * sorties + HAUT.patin * patins + HAUT.tuyere * jets;
+        pieds.poser({ roues, patins, jets, poussee, roule, sol, t, calme });
+        mains.poser(dt, tenues ?? []);
+        os.torse.updateMatrix(); inverse.copy(os.torse.matrix).invert();
+      }
       ["d", "g"].forEach((s, i) => {
         const b = vu.bras[i], v = but.bras[i];
         for (const c of ["pitch", "roll", "stretch", "coude"]) b[c] = vers(b[c], v[c], k);
         const swing = balance * vu.marche * .95 * Math.sin(phase + (i ? 0 : Math.PI));
-        tourner(`epaule_${s}`, borne(b.pitch + swing, -60, 180));
+        // Une main qui tient ou vise quelque chose : le bras se calcule (prises : points du corps, en mm).
+        const vise = complet && prises?.[i];
+        if (vise) {
+          const a = atteindre(but3.copy(vise).applyMatrix4(inverse).toArray(), i ? 1 : -1);
+          Object.assign(b, { pitch: a.pitch, roll: a.roll, stretch: a.stretch, coude: a.coude });
+        }
+        tourner(`epaule_${s}`, borne(b.pitch + (vise ? 0 : swing), -60, 180));
         tourner(`bras_${s}`, b.roll);
-        tourner(`coude_${s}`, borne(b.coude + balance * vu.marche * .5, 0, 100));
+        tourner(`coude_${s}`, borne(b.coude + (vise ? 0 : balance * vu.marche * .5), 0, 100));
         const e = b.stretch * 110;
         glisser(`avantbras_${s}`, e); glisser(`tuyau1_${s}`, e * .25); glisser(`tuyau2_${s}`, e * .5); glisser(`tuyau3_${s}`, e * .75);
-        tourner(`doigts_${s}`, borne(vu.doigts, 0, 70));
+        if (!complet) tourner(`doigts_${s}`, borne(vu.doigts, 0, 70));
       });
       glisser("bouton_rouge", appui * 3);
       // Antenne : un ressort amorti, excité par les à-coups de la marche.
@@ -170,6 +221,8 @@ export async function chargerRobot(url, svgV3) {
       vu.antenne = borne(vu.antenne + vu.vAntenne * h, -15, 15);
       tourner("antenne", vu.antenne);
     },
+    /** Le milieu de la paume, dans la salle (LMG-A02). */
+    paume(i, cible = new THREE.Vector3()) { return os[`poignet_${i ? "g" : "d"}`].localToWorld(cible.set(0, -14.5, 0)); },
     main(cote, cible = new THREE.Vector3()) { return os[`main_${cote}`].getWorldPosition(cible); },
   };
 }

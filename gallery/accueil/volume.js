@@ -1,8 +1,8 @@
 // Accueil : les modèles en vraie 3D dans la boucle (le personnage articulé et le vrai robot).
 // Mêmes corps, même visage et mêmes butées que la salle (salle3d/). Chargé à la demande.
 import * as THREE from "three";
-import { chargerRobot } from "../salle3d/robot3d.js?v=43e19b8593";
-import { MODELES, chargerModele } from "../salle3d/modeles3d.js?v=f8e3f13a1c";
+import { chargerRobot } from "../salle3d/robot3d.js?v=2aef5ed2c8";
+import { MODELES, chargerModele } from "../salle3d/modeles3d.js?v=eef059c996";
 import { DUREE_ASSEMBLAGE, DUREE_ECLAT, animer, ecart, eclat, sortie } from "./mouvement.js?v=09e1b192e9";
 
 const MARGE = .3;

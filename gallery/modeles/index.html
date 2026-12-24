@@ -8,9 +8,9 @@
   <link rel="canonical" href="https://sterenna.fr/lemegeton/modeles/">
   <link rel="icon" type="image/webp" href="../assets/icon.webp?v=9be2aa3">
   <title>Lemegéton — modèles 3D | Sterenna</title>
-  <link rel="stylesheet" href="../styles.css?v=351145a96a">
+  <link rel="stylesheet" href="../styles.css?v=2c651657fb">
   <script type="module" src="./vendor/model-viewer.min.js"></script>
-  <script src="./modeles.js?v=7d0ebd7d29" defer></script>
+  <script src="./modeles.js?v=ad028e5c16" defer></script>
 </head>
 <body id="top">
   <header class="topbar">
@@ -34,12 +34,24 @@
     <section class="page-grid" aria-label="Modèles 3D">
       <figure class="page-card">
         <div class="page-card__stage">
+          <model-viewer id="mv-a02" src="./lemegeton-a02.glb" alt="LMG-A02, Lemegéton avec de vraies mains : modèle 3D animé à faire tourner" camera-controls autoplay animation-name="mains" camera-orbit="-28deg 78deg auto" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy"></model-viewer>
+        </div>
+        <figcaption>
+          <span class="page-card__tag">Dernière version · A pour animé</span>
+          <h2>LMG-A02, celui qui se sert de ses mains</h2>
+          <p>Trois doigts à deux phalanges, un pouce opposable et un poignet par main. Sous ses pieds se cachent des roulettes, des patins et des rétroréacteurs. Dans <a href="../espace/3d/">la salle en 3D</a>, il porte les objets, lance un ballon et change lui-même de tête.</p>
+          <div class="page-card__row"><button class="robot-chip" type="button" data-anime="mains" aria-pressed="true">Montrer ses mains</button><button class="robot-chip" type="button" data-anime="salut" aria-pressed="false">Saluer</button><button class="robot-chip" type="button" data-anime="marche" aria-pressed="false">Marcher</button></div>
+          <p class="page-card__meta">38 000 triangles · 47 os · 0,8 Mo</p>
+        </figcaption>
+      </figure>
+      <figure class="page-card">
+        <div class="page-card__stage">
           <model-viewer id="mv-rig" src="./lemegeton-rig.glb" alt="LMG-A01, Lemegéton articulé : modèle 3D animé à faire tourner" camera-controls autoplay animation-name="salut" camera-orbit="-28deg 78deg auto" shadow-intensity="1" exposure="1.05" environment-image="neutral" interaction-prompt="none" loading="lazy"></model-viewer>
         </div>
         <figcaption>
           <span class="page-card__tag">Modèle articulé · A pour animé</span>
-          <h2>LMG-A01, celui qui bouge</h2>
-          <p>Lemegéton redessiné pièce par pièce, avec un os par articulation : cou, épaules, coudes, bras extensibles, doigts, hanches, genoux, chevilles et antenne. C’est lui qui vit dans <a href="../espace/3d/">la salle en 3D</a>.</p>
+          <h2>LMG-A01, le premier qui bouge</h2>
+          <p>Lemegéton redessiné pièce par pièce, avec un os par articulation : cou, épaules, coudes, bras extensibles, doigts, hanches, genoux, chevilles et antenne. On peut encore le choisir dans <a href="../espace/3d/?robot=personnage">la salle en 3D</a>.</p>
           <div class="page-card__row"><button class="robot-chip" type="button" data-anime="salut" aria-pressed="true">Saluer</button><button class="robot-chip" type="button" data-anime="marche" aria-pressed="false">Marcher</button></div>
           <p class="page-card__meta">22 000 triangles · 29 os · 0,6 Mo</p>
         </figcaption>

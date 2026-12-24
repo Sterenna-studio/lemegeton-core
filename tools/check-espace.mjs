@@ -303,6 +303,45 @@ cas("LMG-C03 : antenne en verre, sa couleur, éteinte", () => {
   assert.ok(!eteinte.halo && !eteinte.over.includes("#12ab34"), "éteinte : ni couleur, ni halo, ni ondes");
 });
 
+const lireModele = (f) => { const b = readFileSync(join(gallery, "modeles", f)); return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12))); };
+const { MAINS, MAINS_DES_GESTES, GESTES_MAINS } = await charger("catalogues/mains.js"), { PRISES, BALLON } = await charger("catalogues/prises.js");
+cas("LMG-A02 : ses os, ses mains et ses équipements", () => {
+  const a02 = lireModele("lemegeton-a02.glb"), a01 = lireModele("lemegeton-rig.glb"), os = Object.fromEntries(a02.nodes.filter((x) => x.extras).map((x) => [x.name, x.extras]));
+  const doigts = ["doigt1", "doigt2", "doigt3", "doigt1b", "doigt2b", "doigt3b"];
+  for (const s of ["g", "d"]) {
+    for (const o of ["main", "poignet", "pouce", "pouceb", "hanche", ...doigts]) assert.ok(os[`${o}_${s}`]?.axe, `os ${o}_${s} manquant`);
+    for (const o of ["roues", "patin", "tuyere"]) assert.ok(a02.nodes.some((x) => x.name === `${o}_${s}` && x.extras.accessoire && x.scale[0] < .01), `${o}_${s} : absent, ou pas replié`);
+    // Chaque pose de main tient dans les butées des deux côtés.
+    for (const [nom, m] of Object.entries(MAINS)) {
+      const v = { main: m.tourne, poignet: m.plie, pouce: m.pouce, pouceb: m.pouceb };
+      doigts.forEach((d, i) => { v[d] = [...m.a, ...m.b][i]; });
+      for (const [o, x] of Object.entries(v)) { const { min, max } = os[`${o}_${s}`]; assert.ok(x >= min && x <= max, `main ${nom} : ${o} à ${x}`); }
+    }
+  }
+  // Tout le reste vient de LMG-A01 : mêmes os, sauf les anciens doigts d'une pièce.
+  for (const n of a01.nodes.filter((x) => x.extras?.axe && !x.name.startsWith("doigts"))) assert.ok(os[n.name], `${n.name} perdu`);
+  assert.deepEqual(a02.animations.map((a) => a.name), ["marche", "salut", "mains"]);
+  for (const m of [...Object.values(MAINS_DES_GESTES).flat(), ...GESTES_MAINS.flatMap((g) => g.mains.flatMap((x) => [x.droite, x.gauche])), ...Object.values(PRISES).map((p) => p.main)]) assert.ok(m === undefined || MAINS[m], `main inconnue : ${m}`);
+  for (const id of Object.keys(PRISES)) assert.deepEqual(OBJETS.find((o) => o.id === id)?.taille, [1, 1], `${id} ne se porte pas`);
+  for (const r of [...PLAN.MEUBLES, ...PLAN.VIDES]) assert.ok(BALLON.x + BALLON.rayon < r[0] || BALLON.x - BALLON.rayon > r[1] || BALLON.z + BALLON.rayon < r[2] || BALLON.z - BALLON.rayon > r[3], "le ballon part d'un meuble");
+});
+cas("LMG-A02 : ses mains arrivent où il faut, et ses patins le portent", () => {
+  const D = Math.PI / 180, { BRAS } = POSE;
+  for (const k of [-1, 1]) for (let x = 65; x <= 150; x += 17) for (let y = 10; y <= 260; y += 25) for (let z = 45; z <= 180; z += 15) {
+    const a = POSE.atteindre([k * x, y, z], k), b = BRAS.bas + BRAS.tuyau * a.stretch, r = k * a.roll * D, p = a.pitch * D;
+    assert.ok(a.pitch >= -60 && a.pitch <= 180 && a.roll >= -BRAS.dedans && a.roll <= 126 && a.coude >= 0 && a.coude <= 100 && a.stretch >= 0 && a.stretch <= 1);
+    // On refait le chemin de l'épaule à la paume, sans la formule d'atteindre().
+    const v = [0, -BRAS.haut - b * Math.cos(a.coude * D), b * Math.sin(a.coude * D)], w = [-v[1] * Math.sin(r), v[1] * Math.cos(r), v[2]];
+    const e = Math.hypot(w[0] + k * (BRAS.x - x), w[1] * Math.cos(p) + w[2] * Math.sin(p) + BRAS.y - y, w[2] * Math.cos(p) - w[1] * Math.sin(p) - z);
+    assert.ok(Math.abs(e - a.reste) < 1e-6, "reste mal annoncé");
+    const d = Math.hypot(x - BRAS.x, y - BRAS.y, z);
+    if (d > 68 && d < 205 && x < 130 && a.roll > -BRAS.dedans) assert.ok(e < 8, `la main manque sa cible de ${e.toFixed(1)} mm en ${[x, y, z]}`);
+  }
+  for (let f = 0; f < 6.3; f += .1) for (const force of [0, .5, 1]) for (const pli of [0, 1]) for (const j of POSE.patinage(f, force, pli).jambes) assert.ok(j.ecart >= -12 && j.ecart <= 28 && j.hanche >= -30 && j.hanche <= 45 && j.genou >= 0 && j.genou <= 50);
+  const appui = POSE.BOUTON_A02.cles.find((c) => c.t === 1.05).gauche, tenu = POSE.permise({ lacet: 30, bras: [{}, appui] }, BRAS.dedans).bras[1];
+  for (const c of ["pitch", "roll", "coude"]) assert.equal(tenu[c], appui[c], "bouton rouge : pose rabotée");
+  for (const g of GESTES_MAINS) for (let t = 0; t <= g.duree; t += .05) for (const b of POSE.permise({ bras: GESTE.pose(g, t).armPoses }, BRAS.dedans).bras) assert.ok(b.roll >= -BRAS.dedans && b.coude <= 100);
+});
 cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
   const glb = readFileSync(join(gallery, "modeles", "lemegeton-rig.glb"));
   assert.equal(glb.toString("ascii", 0, 4), "glTF");

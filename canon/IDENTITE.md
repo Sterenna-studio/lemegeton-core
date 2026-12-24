@@ -22,6 +22,7 @@ Références choisies le 2026-12-24 : **LMG-**, une lettre pour la famille, deux
 | Nom | Ce que c'est | Ce qu'il fait | Où |
 | --- | --- | --- | --- |
 | **LMG-A01** (A pour animé) | Le personnage articulé, 29 os, fait pour l'écran | Il marche, court, saute et fait tous ses gestes | `gallery/modeles/lemegeton-rig.glb`, sources dans `tools/lemegeton-3d/cao/` |
+| **LMG-A02** (la version suivante) | Le même corps, 47 os, avec de vraies mains (trois doigts, un pouce) | En plus : roulettes, patins, rétroréacteurs ; il porte des objets, lance un ballon et change lui-même de tête | `gallery/modeles/lemegeton-a02.glb`, construit par `tools/lemegeton-3d/build-a02.mjs` |
 | **LMG-C03** (C pour carton, ou *cardboard*) | Le dessin SVG en volume le plus avancé, jambes, roulettes, patins et rétroréacteurs | Il vit dans la pièce v2, le studio et l’atelier des animations | `gallery/robots/v3bis.js` |
 | **LMG-R01** (R pour réel) | Le robot à moteurs, conçu mais pas construit | Il roule et bouge dans les limites de ses servomoteurs | `gallery/modeles/lemegeton-reel.glb`, sources dans `robot-reel/` |
 

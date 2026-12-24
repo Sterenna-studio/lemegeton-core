@@ -8,7 +8,9 @@
 // - glisser pour tourner autour, molette ou pincement pour s'approcher ;
 // - clic sur le sol : Lemegéton y va, en contournant les meubles (espace/trajet.js) ;
 // - flèches ou ZQSD, Maj, C, Espace, L, E, chiffres : comme dans la pièce v2 ;
-// - la porte du fond mène au pont d'observation (pont.js).
+// - la porte du fond mène au pont d'observation (pont.js) ;
+// - LMG-A02 a de vraies mains : il porte les objets, lance un ballon, change de tête (manip.js),
+//   et sort roulettes, patins ou réacteurs (pieds3d.js, P pour le suivant).
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ECRANS } from "../catalogues/ecrans.js?v=1415bc02b3";
@@ -25,12 +27,19 @@ import { couleur } from "./clavier3d.js?v=3c0bd3b624";
 import { TOUCHES, directionClavier } from "../espace/controles.js?v=30b4e13895";
 import { LIVRE_18, etatLecture } from "../espace/livre-volume.js?v=a4f9f5fe4e";
 import { elargir, longueur, trajet } from "../espace/trajet.js?v=6b85610f58";
-import { chargerRobot } from "./robot3d.js?v=43e19b8593";
-import { BOUTON } from "./pose.js?v=dd9e1ee4b6";
-import { MODELES, chargerModele } from "./modeles3d.js?v=f8e3f13a1c";
-import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
-import { construireSalle } from "./salle.js?v=a91405e345";
-import { construireCiel, construirePont } from "./pont.js?v=6a8d3638cb";
+import { PIEDS, piedsDe } from "../catalogues/pieds.js?v=70b074007e";
+import { GESTES_MAINS } from "../catalogues/mains.js?v=c81c65a0ac";
+import { PRISES } from "../catalogues/prises.js?v=95849f7a87";
+import { ENERGIE, jauge, niveauApres, vitesse as vitesseEnergie } from "../espace/energie.js?v=536a6c861c";
+import { mainsDuGeste } from "./mains3d.js?v=3a9d2fea3c";
+import { RAYON } from "./pieds3d.js?v=fcf436f736";
+import { manipulations } from "./manip.js?v=7e4829030f";
+import { chargerRobot } from "./robot3d.js?v=2aef5ed2c8";
+import { BOUTON, BOUTON_A02 } from "./pose.js?v=a4669d48cf";
+import { MODELES, chargerModele } from "./modeles3d.js?v=eef059c996";
+import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, MINITEL, PLATEAU, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
+import { construireSalle } from "./salle.js?v=3f00d863d5";
+import { construireCiel, construirePont } from "./pont.js?v=e118c81831";
 import { fixerDefs, matiereSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const ECHELLE = .75; // comme dans la pièce v2 : le robot à 75 %
@@ -96,8 +105,8 @@ export async function demarrer(figure, { svg, modele }) {
   fixerDefs(source);
   // robot : le personnage, dont le visage et les têtes servent toujours ; actif : le corps qu'on voit.
   const robot = await chargerRobot(modele, source);
-  const corpsPrets = new Map([["personnage", Promise.resolve(robot)]]);
-  let actif = robot, choisi = "personnage", demande = "personnage";
+  const corpsPrets = new Map([["a02", Promise.resolve(robot)]]);
+  let actif = robot, choisi = "a02", demande = "a02";
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#05060d");
@@ -163,7 +172,9 @@ export async function demarrer(figure, { svg, modele }) {
   const livre = livre3d();
   livre.groupe.position.set(0, 168, 118); livre.groupe.rotation.set(-.9, Math.PI, 0, "YXZ");
   robot.groupe.add(livre.groupe);
-  const L = { x: borne(etat.robot.x ?? 0, -R + CORPS, R - CORPS), z: borne(etat.robot.z ?? 40, -R + CORPS, R - CORPS), y: 0, vy: 0, cap: etat.robot.cap ?? 40, vitesse: 0, phase: 0, route: [], lieu: null, arrive: null, emote: null, te: 0, humeur: "joy", visage: null, visageFin: 0, accroupi: false, immobile: 0, cligne: 2, pesanteur: 1, flotte: 0, regard: [0, 0], change: null };
+  const L = { x: borne(etat.robot.x ?? 0, -R + CORPS, R - CORPS), z: borne(etat.robot.z ?? 40, -R + CORPS, R - CORPS), y: 0, vy: 0, cap: etat.robot.cap ?? 40, vitesse: 0, phase: 0, route: [], lieu: null, arrive: null, emote: null, te: 0, humeur: "joy", visage: null, visageFin: 0, accroupi: false, immobile: 0, cligne: 2, pesanteur: 1, flotte: 0, regard: [0, 0], change: null,
+    // LMG-A02 : pieds choisis, sorties (0 à 1), direction de la glisse, foulée du patineur, vol.
+    pieds: PIEDS[0].id, roues: 0, patins: 0, jets: 0, dir: null, roule: 0, foulee: 0, penche: 0, poussee: 0, gaz: 0, repos: 0, vole: false, batterie: 100, panne: false };
   const touches = new Set();
   const pointeur = { actif: 0, x: 0, y: 0 };
 
@@ -177,7 +188,14 @@ export async function demarrer(figure, { svg, modele }) {
     }
   }
 
+  /** Rien d'autre pendant qu'il a une tête dans les mains. */
+  const pris = () => { if (!manip.occupe()) return false; annoncer("Une seconde : il finit ce qu’il fait."); return true; };
+  const AVEC_MAINS = ["minitel", "garde-robe", "holo", "telescope"];
   function aller(x, z, lieu = null) {
+    if (pris()) return 0;
+    if (manip.tenu() && lieu && AVEC_MAINS.includes(lieu.id)) { annoncer("Il a les mains prises : qu’il pose d’abord ce qu’il porte."); return 0; }
+    if (lieu?.id === "garde-robe" && actif.complet) { manip.changerTete(ECRANS[(ECRANS.indexOf(ecran) + 1) % ECRANS.length]); return 0; }
+    manip.relacher();
     degager();
     L.route = trajet({ x: L.x, z: L.z }, { x, z }, rects, BORNES);
     L.lieu = lieu; L.arrive = null; L.emote = null; L.immobile = 0;
@@ -185,15 +203,19 @@ export async function demarrer(figure, { svg, modele }) {
     return longueur(L, L.route);
   }
   function jouer(emote) {
-    if (!emote || L.flotte) return;
-    L.route = []; L.lieu = null; L.arrive = null;
+    if (!emote || L.flotte || pris()) return;
+    if (manip.tenu() || (manip.balle.tenue && emote === LECTURE)) { annoncer("Il a les mains prises : qu’il pose d’abord ce qu’il porte."); return; }
+    if (emote.mains && !actif.complet) { annoncer("Il faut les mains de LMG-A02 pour ce geste."); return; }
+    if (actif.complet && emote.id === "bouton") emote = { ...emote, ...BOUTON_A02 };
+    manip.relacher(); L.route = []; L.lieu = null; L.arrive = null;
     L.emote = emote; L.te = 0;
     annoncer(emote.texte);
   }
   /** Change le corps ; sa place, son humeur et son écran restent. */
   async function changerModele(m) {
+    if (pris()) return;
     demande = m.cle; boutons();
-    if (!corpsPrets.has(m.cle)) { annoncer(`${m.label} arrive…`); corpsPrets.set(m.cle, chargerModele(m, modele, robot)); }
+    if (!corpsPrets.has(m.cle)) { annoncer(`${m.label} arrive…`); corpsPrets.set(m.cle, chargerModele(m, modele, robot, source)); }
     let neuf;
     try { neuf = await corpsPrets.get(m.cle); } catch (e) {
       console.error(e); corpsPrets.delete(m.cle);
@@ -201,18 +223,34 @@ export async function demarrer(figure, { svg, modele }) {
       return;
     }
     if (demande !== m.cle) return; // un autre a été choisi pendant le chargement
+    if (manip.occupe()) { demande = choisi; boutons(); return; }
+    if (manip.tenu()) refaireSalle(); // ce qu'il portait retourne à sa place
+    manip.oublier();
+    Object.assign(L, { pieds: PIEDS[0].id, roues: 0, patins: 0, jets: 0, dir: null, foulee: 0, penche: 0, poussee: 0, gaz: 0, vole: false, y: 0, vy: 0 });
+    corps.rotation.x = 0;
     corps.remove(actif.groupe);
     actif = neuf; choisi = m.cle;
     actif.groupe.scale.setScalar(ECHELLE); actif.lampe.color.set(ecran.lumiere.couleur);
     actif.groupe.add(livre.groupe); corps.add(actif.groupe);
     L.emote = null; L.accroupi = false; L.sautEmote = 0;
     const lien = new URL(location.href);
-    if (m.cle === "personnage") lien.searchParams.delete("robot"); else lien.searchParams.set("robot", m.cle);
+    if (m.cle === "a02") lien.searchParams.delete("robot"); else lien.searchParams.set("robot", m.cle);
     history.replaceState(null, "", lien);
-    boutons(); annoncer(m.texte);
+    boutons(); majObjets(); annoncer(m.texte);
   }
   function humeur(id) { L.humeur = id; annoncer(`Humeur : ${robot.visages[id].label.toLowerCase()}.`); }
-  function sauter() { if (actif.roule) { annoncer("Ce modèle ne saute pas : ses pieds restent au sol."); return; } if (L.y <= .1 && !L.flotte) { L.vy = SAUT; L.immobile = 0; } }
+  /** Roulettes, patins, réacteurs ; un second choix du même rend ses jambes. */
+  function chausser(id) {
+    if (!actif.complet) { annoncer("Seul LMG-A02 a de quoi rouler et voler."); return; }
+    const p = piedsDe(id === L.pieds ? PIEDS[0].id : id);
+    L.pieds = p.id; L.repos = 0; L.panne = false; annoncer(p.texte);
+  }
+  function sauter() {
+    if (pris()) return;
+    if (L.vole) { if (L.gaz < .3 && L.batterie > 0) { L.gaz = 1; L.repos = 0; L.batterie = Math.max(0, L.batterie - ENERGIE.saut); } return; }
+    if (actif.complet && L.batterie <= 0) { annoncer("Plus assez d’énergie pour sauter… direction le socle."); return; }
+    if (actif.roule) { annoncer("Ce modèle ne saute pas : ses pieds restent au sol."); return; } if (L.y <= .1 && !L.flotte) { L.vy = SAUT; L.immobile = 0; if (actif.complet) L.batterie = Math.max(0, L.batterie - ENERGIE.saut); }
+  }
   function choisirEcran(e, bavard = true) {
     ecran = e;
     robot.lampe.color.set(e.lumiere.couleur); actif.lampe.color.set(e.lumiere.couleur);
@@ -265,19 +303,54 @@ export async function demarrer(figure, { svg, modele }) {
   }
   function accroupir() { if (actif.roule) annoncer("Ce modèle ne plie pas les jambes."); else L.accroupi = !L.accroupi; }
   function gravite() {
-    if (L.flotte) return;
+    if (L.flotte || pris()) return;
+    if (manip.tenu()) { annoncer("Qu’il pose d’abord ce qu’il porte."); return; }
     L.flotte = .001; L.route = []; L.lieu = null; L.arrive = null; L.emote = null;
     annoncer("Le vaisseau tremble… et la gravité s’en va !");
   }
   function changerDecor(d) {
+    if (pris()) return;
+    manip.oublier();
     decor = d;
+    refaireSalle();
+  }
+  function refaireSalle() {
+    // Les objets déplacés à la main gardent leur nouvelle place.
+    const places = salle.objets.filter((o) => o !== manip.tenu()).map((o) => [salle.objets.indexOf(o), o.groupe.position.clone(), o.groupe.rotation.y, o.solide, o.lampes.map((l) => l.coupe)]);
     scene.remove(salle.racine);
     salle.racine.traverse((n) => { if (n.isMesh) { n.geometry.dispose(); n.material.map?.dispose?.(); } });
     salle = construireSalle({ decor, places: etat.objets, ecrans: ECRANS, tete: teteDe });
+    for (const [i, p, r, s, coupes] of places) {
+      const o = salle.objets[i];
+      salle.solides[salle.solides.indexOf(o.solide)] = s;
+      o.solide = s; o.groupe.position.copy(p); o.groupe.rotation.y = r; o.lampes.forEach((l, n) => { l.coupe = coupes[n]; });
+    }
     scene.add(salle.racine);
     rects = obstacles();
-    degager();
+    degager(); majObjets();
     choisirEcran(ecran, false);
+  }
+
+  // --- ses mains : objets, ballon, têtes (LMG-A02) ---
+  const manip = manipulations({
+    L, scene, corps, echelle: ECHELLE, actif: () => actif, salle: () => salle, rects: () => rects, refaire: () => { rects = obstacles(); },
+    annoncer, aller, ecrans: ECRANS, ecran: () => ecran, mettreEcran: (e) => choisirEcran(e, false), change: () => { majObjets(); boutons(); },
+  });
+  /** Un autre écran : LMG-A02 va changer de tête, les autres corps en changent d'un coup. */
+  const demanderEcran = (e) => (actif.complet ? manip.changerTete(e) : choisirEcran(e));
+  function majObjets() {
+    const z = zone("objets");
+    if (!z) return;
+    z.replaceChildren();
+    if (!actif.complet) { z.append(Object.assign(document.createElement("p"), { className: "salle3d-aide", textContent: "Choisissez LMG-A02 : ses mains savent prendre, poser et lancer." })); return; }
+    const o = manip.tenu();
+    if (o) { bouton(z, `Poser devant lui : ${o.label.toLowerCase()}`, manip.poserIci); return; }
+    if (manip.balle.tenue) { bouton(z, "Lancer le ballon", () => { const a = L.cap * RAD; manip.lancer(borne(L.x + 260 * Math.sin(a), -R + 40, PONT.x1 - 40), L.z + 260 * Math.cos(a)); }); return; }
+    bouton(z, "Prendre le ballon", manip.ramasser);
+    for (const x of salle.objets) {
+      if (PRISES[x.id]) bouton(z, `Porter : ${x.label.toLowerCase()}`, () => manip.prendre(x));
+      if (x.lampes.length) bouton(z, "Allumer ou éteindre le lampadaire", () => manip.lampe(x));
+    }
   }
 
   // --- boutons de la page ---
@@ -295,9 +368,11 @@ export async function demarrer(figure, { svg, modele }) {
   for (const m of MODELES) bouton(zone("modeles"), m.label, () => changerModele(m), () => demande === m.cle);
   for (const l of LIEUX) bouton(zone("lieux"), l.label, () => aller(l.x, l.z, l));
   for (const e of GESTES) bouton(zone("gestes"), e.label, () => jouer(e));
+  for (const e of GESTES_MAINS) bouton(zone("gestes"), e.label, () => jouer(e));
   bouton(zone("gestes"), "Lire son livre", () => jouer(LECTURE));
+  for (const f of PIEDS) bouton(zone("pieds"), f.label, () => chausser(f.id), () => L.pieds === f.id);
   for (const id of robot.emotions) bouton(zone("humeurs"), robot.visages[id].label, () => humeur(id), () => L.humeur === id);
-  for (const e of ECRANS) bouton(zone("ecrans"), e.label, () => choisirEcran(e), () => ecran.id === e.id);
+  for (const e of ECRANS) bouton(zone("ecrans"), e.label, () => demanderEcran(e), () => ecran.id === e.id);
   for (const m of MODES) bouton(zone("claviers"), m.label, () => choisirClavier(m), () => clavier.mode === m.id);
   bouton(zone("claviers"), "Auto", basculerAuto, () => clavier.auto);
   for (const m of ANTENNES) bouton(zone("antenne"), m.label, () => { antenne.mode = m.id; annoncer(m.texte); }, () => antenne.mode === m.id);
@@ -339,7 +414,7 @@ export async function demarrer(figure, { svg, modele }) {
   bouton(zone("ambiance"), "Caméra qui le suit", () => { suivi = !suivi; }, () => suivi);
   bouton(zone("ambiance"), "Vue de départ", () => { orbite.minDistance = 260; camera.position.set(orbite.target.x + 760, 690, orbite.target.z + 1060); });
   choisirEcran(ecran, false);
-  degager();
+  degager(); majObjets();
 
   // --- souris, doigt, clavier ---
   const rayon = new THREE.Raycaster(), souris = new THREE.Vector2(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), touche = new THREE.Vector3();
@@ -356,7 +431,13 @@ export async function demarrer(figure, { svg, modele }) {
     appui = null;
     viser(e);
     const vise = rayon.intersectObject(actif.groupe, true);
+    // Un objet, le ballon : LMG-A02 va le chercher (sauf s'il a déjà les mains prises).
+    if (actif.complet && !manip.tenu() && !manip.balle.tenue) {
+      const touches3 = [manip.balle.g, ...salle.objets.map((o) => o.groupe)].map((g, i) => [rayon.intersectObject(g, true)[0]?.distance ?? Infinity, i]).sort((a, b) => a[0] - b[0])[0];
+      if (touches3[0] < (vise[0]?.distance ?? Infinity)) { if (touches3[1]) manip.prendre(salle.objets[touches3[1] - 1]); else manip.ramasser(); return; }
+    }
     if (vise.length) {
+      if (manip.occupe()) return;
       if (actif.clavier.appuyer(vise[0].object)) { annoncer("Clic ! Une touche de son clavier."); return; }
       if (L.emote === LECTURE) { L.emote = null; jouer(GESTES.find((x) => x.id === "haussement")); annoncer("Pris sur le fait ! Ce n’était qu’un vieux catalogue d’ordinateurs."); return; }
       const i = robot.emotions.indexOf(L.humeur);
@@ -366,7 +447,9 @@ export async function demarrer(figure, { svg, modele }) {
     if (rayon.ray.intersectPlane(planSol, touche)) {
       const { x, z } = touche;
       const dedans = (Math.abs(x) < R && Math.abs(z) < R) || (x >= R && x < PONT.x1 && z > PONT.z0 && z < PONT.z1);
-      if (dedans) { aller(x, z); annoncer("Il arrive !"); }
+      if (dedans && manip.tenu()) manip.poserEn(x, z);
+      else if (dedans && manip.balle.tenue) manip.lancer(x, z);
+      else if (dedans && !pris()) { aller(x, z); annoncer("Il arrive !"); }
     }
   });
   toile3.addEventListener("keydown", (e) => {
@@ -376,7 +459,8 @@ export async function demarrer(figure, { svg, modele }) {
     if (e.key === " ") sauter();
     else if (c === "c") { if (!e.repeat) accroupir(); }
     else if (c === "l") { if (!e.repeat) lumiere(!allume); }
-    else if (c === "e") { if (!e.repeat) choisirEcran(ECRANS[(ECRANS.indexOf(ecran) + 1) % ECRANS.length]); }
+    else if (c === "e") { if (!e.repeat) demanderEcran(ECRANS[(ECRANS.indexOf(ecran) + 1) % ECRANS.length]); }
+    else if (c === "p") { if (!e.repeat) chausser(PIEDS[(PIEDS.indexOf(piedsDe(L.pieds)) + 1) % PIEDS.length].id); }
     else if (/^[1-9]$/.test(c)) jouer(GESTES.find((x) => x.touche === c));
     else if (TOUCHES[c]) { touches.add(TOUCHES[c]); L.route = []; L.lieu = L.arrive = null; L.emote = null; }
     else return;
@@ -394,25 +478,36 @@ export async function demarrer(figure, { svg, modele }) {
     const camCap = Math.atan2(camera.position.x - orbite.target.x, camera.position.z - orbite.target.z) / RAD;
     const court = touches.has("run") && !L.accroupi;
     let d = directionClavier(touches, camCap), max = L.accroupi ? DISCRET : court ? COURSE : MARCHE;
-    if (L.flotte) d = null;
+    // Équipé (LMG-A02) : plus vite, avec de l'élan et du freinage ; batterie basse, il ralentit.
+    const glisse = L.roues > .5 || L.patins > .5 || L.jets > .5 ? piedsDe(L.pieds).glisse : null;
+    if (glisse) max *= glisse.vitesse;
+    if (actif.complet) max *= vitesseEnergie(L.batterie);
+    if (L.flotte || manip.occupe()) d = null;
     else if (!d && L.route.length) {
       const p = L.route[0], ex = p.x - L.x, ez = p.z - L.z, e = Math.hypot(ex, ez);
       if (e < 5) {
         L.route.shift();
         if (!L.route.length) { L.arrive = L.lieu; L.te = 0; if (L.lieu) annoncer(L.lieu.texte); L.lieu = null; }
-      } else { d = { dx: ex / e, dz: ez / e }; if (longueur(L, L.route) > 520) max = COURSE; if (L.route.length === 1) max = Math.min(max, 40 + e * 3); }
+      } else { d = { dx: ex / e, dz: ez / e }; if (longueur(L, L.route) > 520 && !glisse) max = COURSE; if (L.route.length === 1) max = Math.min(max, glisse ? 30 + Math.sqrt(1.2 * glisse.frein * e) : 40 + e * 3); }
     }
     const avant = L.vitesse;
     if (d) {
       const but = Math.atan2(d.dx, d.dz) / RAD, a = angle(but - L.cap);
-      L.cap += borne(a, -460 * dt, 460 * dt);
+      const virage = glisse ? glisse.virage * 1.3 : 460;
+      L.cap += borne(a, -virage * dt, virage * dt);
       const allant = borne(1.3 - Math.abs(a) / 80, 0, 1);
-      L.vitesse = vers(L.vitesse, max * allant, 1 - Math.exp(-dt * 9));
+      if (glisse) L.vitesse += borne(max * allant - L.vitesse, -glisse.frein * 1.6 * dt, glisse.accel * dt); else L.vitesse = vers(L.vitesse, max * allant, 1 - Math.exp(-dt * 9));
+      L.dir = d;
       const pas = L.vitesse * dt, n = { x: L.x + d.dx * pas, z: L.z + d.dz * pas };
       const libre = (x, z) => x >= BORNES[0] && x <= BORNES[1] && !rects.some((r) => x > r[0] + .5 && x < r[1] - .5 && z > r[2] + .5 && z < r[3] - .5);
       // Contre un meuble, il glisse le long de son bord.
       if (libre(n.x, n.z)) { L.x = n.x; L.z = n.z; } else if (libre(n.x, L.z)) L.x = n.x; else if (libre(L.x, n.z)) L.z = n.z; else L.vitesse = 0;
       L.immobile = 0;
+    } else if (glisse && L.vitesse > 3 && L.dir && !L.arrive) {
+      // Il se laisse glisser avant de s'arrêter.
+      L.vitesse = Math.max(0, L.vitesse - glisse.frein * dt);
+      const n = { x: L.x + L.dir.dx * L.vitesse * dt, z: L.z + L.dir.dz * L.vitesse * dt };
+      if (n.x >= BORNES[0] && n.x <= BORNES[1] && !rects.some((r) => n.x > r[0] + .5 && n.x < r[1] - .5 && n.z > r[2] + .5 && n.z < r[3] - .5)) { L.x = n.x; L.z = n.z; } else L.vitesse = 0;
     } else {
       L.vitesse = vers(L.vitesse, 0, 1 - Math.exp(-dt * 12));
       if (L.vitesse < 1) L.vitesse = 0;
@@ -420,6 +515,46 @@ export async function demarrer(figure, { svg, modele }) {
       if (!L.emote && !L.arrive) L.immobile += dt;
     }
     return (L.vitesse - avant) / Math.max(dt, .001) / 1000;
+  }
+
+  /** Roulettes, patins et réacteurs : ils sortent, rentrent s'il lui faut ses pieds, et la batterie baisse. */
+  function equiper(dt, accel, p) {
+    if (!actif.complet) return;
+    const f = piedsDe(L.pieds), debout = L.arrive && (AVEC_MAINS.includes(L.arrive.id) || L.arrive.id === "manip") || manip.occupe() || L.flotte > 0;
+    const pas = dt / (reduit.matches ? .01 : .6), va = (cle, but) => { L[cle] += borne(but - L[cle], -pas, pas); };
+    if (f.vol && !L.panne && L.batterie <= ENERGIE.vide) { L.panne = true; annoncer("Panne sèche ! Il se pose, et marche jusqu’au socle."); }
+    if (L.panne && L.batterie >= 12) L.panne = false;
+    va("roues", f.roues && !debout && !L.patins && !L.jets ? 1 : 0); va("patins", f.patins && !debout && !L.roues && !L.jets ? 1 : 0);
+    const vole = Boolean(f.vol) && !debout && !L.panne;
+    if (vole || L.y <= .1) va("jets", vole && !L.roues && !L.patins ? 1 : 0);
+    L.repos = L.vitesse > 5 || L.gaz > 0 || L.route.length ? 0 : L.repos + dt;
+    const surSocle = Math.hypot(L.x - SOCLE.x, L.z - SOCLE.z) < 62 && L.vitesse < 5;
+    L.vole = vole && L.jets >= 1 && !surSocle && L.repos < PIEDS.find((x) => x.vol).vol.pose;
+    L.gaz = Math.max(0, L.gaz - dt / .6);
+    const allant = L.vitesse / MARCHE;
+    L.poussee = vers(L.poussee, L.vole ? borne(.5 + .22 * Math.min(1, allant / 2) + .35 * L.gaz, 0, 1) : L.jets >= 1 && L.y > 1 ? .4 : 0, 1 - Math.exp(-dt * 10));
+    L.roule += L.vitesse * dt / ECHELLE;
+    L.foulee = vers(L.foulee, L.patins > .5 && L.y < 1 && L.vitesse > 20 && accel > -.05 && L.dir && (touches.size || L.route.length) && !reduit.matches ? 1 : 0, 1 - Math.exp(-dt * 5));
+    if (L.patins > .5) L.phase += dt * 5.2 * L.foulee * (touches.has("run") ? 1.35 : 1);
+    const elan = L.jets > .5 ? (L.vole ? borne(8 * allant / 1.9 + accel * 9, -9, 16) : 0) : L.roues > .5 || L.patins > .5 ? borne(3.5 * allant / 1.7 + accel * 9, -7, 10) : 0;
+    L.penche = vers(L.penche, elan, 1 - Math.exp(-dt * 7));
+    // La batterie, comme dans la pièce v2, mais pour cette visite seulement.
+    const avant = L.batterie, sorti = L.roues > .5 || L.patins > .5 || L.jets > .5;
+    L.batterie = niveauApres(L.batterie, dt, { marche: Math.min(1, allant) * (sorti ? f.glisse?.energie ?? 1 : 1), course: allant > 1.5 && !sorti ? 1 : 0, emote: L.emote ? 1 : 0, vol: L.vole ? 1 : 0, socle: surSocle });
+    if (avant > ENERGIE.bas && L.batterie <= ENERGIE.bas) annoncer("Batterie faible : il ralentit. Le socle l’attend.");
+    if (avant < 100 && L.batterie >= 100) annoncer("Batterie pleine !");
+    Object.assign(p, { roues: L.roues, patins: L.patins, jets: L.jets, poussee: L.poussee, roule: L.roule, foulee: L.foulee, penche: L.jets > .5 ? 0 : L.penche, sol: L.y / ECHELLE, t: temps, calme: reduit.matches });
+    if (L.roues > .3 || L.jets > .3 || L.patins > .3) { p.ampleur = 0; if (L.patins <= .3) p.bras = [{ pitch: -6 * Math.min(1, allant), roll: 12 }, { pitch: -6 * Math.min(1, allant), roll: 12 }]; }
+    if (L.foulee > .05) { const s = Math.sin(L.phase) * L.foulee; p.bras = [{ pitch: 28 * s, roll: 16, coude: 24 }, { pitch: -28 * s, roll: 16, coude: 24 }]; }
+    if (L.jets > .5 && L.y > 3) { p.vol = .45; p.bras = [{ pitch: -14, roll: 26 }, { pitch: -14, roll: 26 }]; }
+  }
+  const cadran = Object.assign(document.createElement("div"), { className: "salle3d-jauge" });
+  let cadranVu = "";
+  function montrerJauge() {
+    const charge = Math.hypot(L.x - SOCLE.x, L.z - SOCLE.z) < 62 && L.vitesse < 5 && L.batterie < 100, cle = actif.complet ? `${Math.round(L.batterie)}|${charge}` : "";
+    if (cle === cadranVu) return;
+    cadranVu = cle;
+    cadran.innerHTML = cle && `<svg viewBox="0 0 196 44" role="img" aria-label="Batterie : ${Math.round(L.batterie)} %">${jauge(L.batterie, 0, 0, charge)}</svg>`;
   }
 
   function image(dt) {
@@ -433,6 +568,7 @@ export async function demarrer(figure, { svg, modele }) {
       const cycle = 4 * (35 + 21 + 20) * Math.sin(p.ampleur * RAD) * ECHELLE;
       L.phase += Math.min(L.vitesse / cycle, 2.9) * 2 * Math.PI * dt;
     }
+    equiper(dt, accel, p);
     p.phase = L.phase;
     let visage = L.humeur, vif = 0, parole = 0;
 
@@ -444,6 +580,7 @@ export async function demarrer(figure, { svg, modele }) {
       if (q.jump > 0 && L.y === 0) L.sautEmote = q.jump; else if (!q.jump) L.sautEmote = 0;
       if (e.appui && L.te > e.appui[0] && L.te < e.appui[1]) p.appui = 1;
       p.doigts = e.doigts ? e.doigts : e.id === "attraper" || e === LECTURE ? 48 : e.id === "salut" ? 4 : 12;
+      p.mains = mainsDuGeste(e, L.te); if (actif.complet) manip.geste(e, L.te, p);
       if (L.te >= e.duree) { L.emote = null; L.sautEmote = 0; annoncer(`Lemegéton est là. ${allume ? "" : "Il fait sombre, mais son écran brille."}`.trim()); }
     } else L.sautEmote = 0;
     livre.montrer(L.emote === LECTURE ? L.te : 0, LECTURE.duree);
@@ -457,6 +594,14 @@ export async function demarrer(figure, { svg, modele }) {
         const main = (tape) => ({ pitch: tape > 0 ? 79 + f * tape : 79 - 5 * tape, roll: -5, stretch: .18, coude: 26 });
         L.cap = L.arrive.cap + 15 * cote; p.lacet = -12 * cote;
         p.bras = [main(cote), main(-cote)]; p.tangage = 6; p.doigts = 34;
+        if (actif.complet) {
+          // LMG-A02 : les paumes au-dessus des touches, et les doigts qui tapent un à un.
+          L.cap = L.arrive.cap; p.lacet = 5 * Math.sin(t * .9); p.tangage = 0;
+          p.prises = [1, -1].map((s) => actif.groupe.worldToLocal(new THREE.Vector3(MINITEL.x + s * 27 + 7 * Math.sin(t * 1.1 + s), PLATEAU + 34, MINITEL.z + 66)));
+          p.mains = [0, 1].map((m) => ({ a: [0, 1, 2].map((d) => 30 + 26 * Math.max(0, Math.sin(t * 9 + d * 2.1 + m * 1.4)) ** 3), b: [34, 36, 34], pouce: 20, pouceb: 20, tourne: 82, plie: 12 }));
+        }
+      } else if (id === "manip") {
+        L.te = 0;
       } else if (id === "garde-robe") {
         const k = Math.sin(Math.min(1, t / 2.4) * Math.PI);
         p.bras = [{ pitch: 120 * k, roll: 9 + 30 * k, stretch: .35 * k }, { pitch: 120 * k, roll: 9 + 30 * k, stretch: .35 * k }];
@@ -464,11 +609,19 @@ export async function demarrer(figure, { svg, modele }) {
         if (t > 1 && t < 1.35) visage = "blink";
         if (t > 2.6) { L.arrive = null; L.change = null; aller(-150, 130); }
       } else if (id === "telescope") {
-        p.bras = [{ pitch: 96, roll: 12, coude: 30 }, { pitch: 20 }]; p.tangage = 10; visage = "surprise";
+        p.bras = [{ pitch: 96, roll: 12, coude: 30 }, { pitch: 20 }]; p.mains = ["pince", null]; p.tangage = 10; visage = "surprise";
       } else if (id === "holo") {
-        const b = 74 + Math.sin(t * 1.7) * 14; p.bras = [{ pitch: b, roll: 10 + Math.sin(t) * 12, stretch: .2 }, { pitch: 58 }]; p.tangage = 8; visage = "confusion";
+        const b = 74 + Math.sin(t * 1.7) * 14; p.bras = [{ pitch: b, roll: 10 + Math.sin(t) * 12, stretch: .2 }, { pitch: 58 }]; p.mains = ["un", "ouverte"]; p.tangage = 8; visage = "confusion";
       } else if (id === "socle") { visage = "sleepy"; p.tangage = -7; } else if (id === "hublot") { p.tangage = 17; visage = "love"; } else if (id === "pont") { p.tangage = 13; p.lacet = Math.sin(t * .4) * 16; visage = "love"; }
     } else L.change = null;
+
+    // LMG-A02 : la tâche en cours, ou ce qu'il tient.
+    if (actif.complet && !L.flotte) {
+      const debout = !L.roues && !L.patins && !L.jets && L.y < .1 && L.vitesse < 2, tourne = !L.arrive || Math.abs(angle(L.arrive.cap - L.cap)) < 3;
+      if (!L.emote) manip.image(dt, p, debout && tourne);
+      if (p.visage) visage = p.visage;
+      if (p.vif) vif = 1;
+    }
 
     // Pesanteur, saut, et la gravité qui s'en va.
     if (L.flotte) {
@@ -476,6 +629,7 @@ export async function demarrer(figure, { svg, modele }) {
       const f = L.flotte, monte = borne((f - 1.6) / 2.4, 0, 1), fin = borne((f - 12) / .55, 0, 1), k = monte * monte * (3 - 2 * monte) * (1 - fin * fin);
       L.y = k * (95 + Math.sin(f * 1.1) * 12);
       p.vol = k; visage = f < 2 ? "surprise" : "excitement";
+      p.mains = ["ouverte", "ouverte"];
       p.bras = [{ roll: 9 + 74 * k + Math.sin(f * 1.6) * 9 * k, coude: 18 * k }, { roll: 9 + 74 * k + Math.cos(f * 1.4) * 9 * k, coude: 18 * k }]; p.lacet = Math.sin(f * .8) * 22 * k;
       corps.rotation.set(Math.sin(f * .7) * .16 * k, corps.rotation.y, Math.sin(f * .53) * .2 * k, "YXZ");
       salle.flottants.forEach((o, i) => {
@@ -484,15 +638,20 @@ export async function demarrer(figure, { svg, modele }) {
         o.rotation.set(Math.sin(f * .6 + i) * .13 * k, o.userData.r0 + Math.sin(f * .3 + i * 2) * .3 * k, Math.cos(f * .5 + i) * .13 * k);
       });
       if (f > 12.7) { L.flotte = 0; L.y = 0; corps.rotation.x = corps.rotation.z = 0; annoncer("La gravité revient. Rien de cassé."); boutons(); }
+    } else if (L.vole || (L.jets >= 1 && L.y > .1)) {
+      // En vol : il tient son altitude ; quand il se pose, il descend doucement.
+      const { hauteur, coup } = PIEDS.find((x) => x.vol).vol, but = L.vole ? ECHELLE * (hauteur * (L.accroupi ? .4 : 1) + coup * Math.sin(Math.PI / 2 * L.gaz)) + (reduit.matches ? 0 : Math.sin(temps * 2.3) * 3) : 0;
+      const v0 = L.vy; L.vy = L.vole ? v0 + ((but - L.y) * 26 - v0 * 8) * dt : -90;
+      L.y = Math.max(0, L.y + L.vy * dt); if (!L.y) L.vy = 0;
     } else {
       L.vy -= PESANTEUR * dt; L.y += L.vy * dt;
       if (L.y <= 0) { if (L.vy < -300) p.accel = 2; L.y = 0; L.vy = 0; }
-      if (L.y > 4) { p.vol = .6; if (!L.emote) p.bras = [{ roll: 58 }, { roll: 58 }]; }
+      if (L.y > 4) { p.vol = .6; if (!L.emote && !p.prises) p.bras = [{ roll: 58 }, { roll: 58 }]; }
     }
 
     // Regard : le pointeur, sinon vous de temps en temps ; il s'ennuie au bout de 30 s.
     pointeur.actif = Math.max(0, pointeur.actif - dt);
-    const calme = !L.emote && !L.arrive && !L.flotte && L.vitesse < 5;
+    const calme = !L.emote && !L.arrive && !L.flotte && L.vitesse < 5 && !manip.occupe();
     corps.updateMatrixWorld();
     actif.os.tete.getWorldPosition(tete); tete.y += 65;
     let rx = 0, ry = 0;
@@ -503,8 +662,8 @@ export async function demarrer(figure, { svg, modele }) {
       const pres = Math.abs(l) < 125 ? 1 : 0;
       p.lacet = l * .8 * pres; p.tangage = t * .7 * pres;
       rx = borne(l / 40, -1, 1) * pres; ry = borne(-t / 40, -1, 1) * pres;
-      if (L.immobile > 6) p.bras = [{ pitch: 3 * Math.sin(temps * 1.2) }, { pitch: 3 * Math.sin(temps * 1.2 + 1) }];
-      if (L.immobile > 32 && !document.hidden) { L.immobile = -40; jouer(LECTURE); }
+      if (L.immobile > 6 && !manip.balle.tenue) p.bras = [{ pitch: 3 * Math.sin(temps * 1.2) }, { pitch: 3 * Math.sin(temps * 1.2 + 1) }];
+      if (L.immobile > 32 && !document.hidden && !manip.tenu() && !manip.balle.tenue) { L.immobile = -40; jouer(LECTURE); }
     }
     L.regard = [vers(L.regard[0], rx, .15), vers(L.regard[1], ry, .15)];
     L.cligne -= dt;
@@ -515,6 +674,8 @@ export async function demarrer(figure, { svg, modele }) {
     const sautE = L.sautEmote ? L.sautEmote * ECHELLE : 0;
     corps.position.set(L.x, L.y + sautE + (Math.hypot(L.x - SOCLE.x, L.z - SOCLE.z) < 62 ? 9 : 0) + (L.x > -230 && L.x < 150 && L.z > -150 && L.z < 210 && decor.tapis !== "aucun" ? 3 : 0), L.z);
     corps.rotation.y = L.cap * RAD;
+    if (!L.flotte && actif.complet) { corps.rotation.order = "YXZ"; corps.rotation.x = L.jets > .5 && L.y > 1 ? L.penche * RAD : 0; }
+    corps.updateMatrixWorld(); manip.apres(dt); montrerJauge();
     animerClavier(dt); animerAntenne(visage === "blink" ? L.humeur : visage);
     robot.visage.peindre(visage, ecran, { cligne: L.cligne < 0, regard: L.regard, parole });
 
@@ -529,11 +690,11 @@ export async function demarrer(figure, { svg, modele }) {
     ambiance.intensity = .1 + 1.7 * energie; plafonnier.intensity = .12 + 2.4 * energie;
     plafonnier.color.set("#fff0d8").lerp(new THREE.Color("#7f9cff"), 1 - energie);
     scene.environmentIntensity = .14 + .5 * energie;
-    for (const { lumiere: l, force, matiere, veille } of [...salle.lampes, ...pont.lampes]) {
-      l.intensity = force * (veille ? .55 + .7 * (1 - energie) : 14 * (.35 + 1.1 * (1 - energie)));
-      if (matiere) matiere.emissiveIntensity = 1 + (1 - energie);
+    for (const { lumiere: l, force, matiere, veille, coupe } of [...salle.lampes, ...pont.lampes]) {
+      l.intensity = force * (veille ? .55 + .7 * (1 - energie) : 14 * (.35 + 1.1 * (1 - energie))) * (coupe ? 0 : 1);
+      if (matiere) matiere.emissiveIntensity = coupe ? .06 : 1 + (1 - energie);
     }
-    actif.lampe.intensity = ecran.lumiere.force * (700 + 3300 * (1 - energie)) * (ecran.id === "lampe" ? 3.4 : 1);
+    actif.lampe.intensity = (1 - manip.sansTete()) * ecran.lumiere.force * (700 + 3300 * (1 - energie)) * (ecran.id === "lampe" ? 3.4 : 1);
     salle.anneau.material.emissiveIntensity = 1.7 + .6 * Math.sin(temps * 2.4);
     const cx = vers(0, 820, surPont), cz = -10;
     plafonnier.target.position.set(cx, 0, cz); plafonnier.position.set(cx - 420, 1150, cz + 620);
@@ -581,7 +742,7 @@ export async function demarrer(figure, { svg, modele }) {
     camera.aspect = l / h;
     camera.updateProjectionMatrix();
   };
-  scene3.append(toile3);
+  scene3.append(toile3, cadran);
   scene3.querySelector("[data-salle-attente]")?.remove();
   new ResizeObserver(cadrer).observe(scene3);
   cadrer();
@@ -600,11 +761,11 @@ export async function demarrer(figure, { svg, modele }) {
     avant = t;
     image(dt);
   });
-  boutons();
+  boutons(); majObjets();
   annoncer("Cliquez sur le sol : Lemegéton y va. Glissez pour tourner autour de lui.");
   const voulu = MODELES.find((m) => m.cle === new URLSearchParams(location.search).get("robot"));
   if (voulu && voulu.cle !== choisi) changerModele(voulu);
-  return { L, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, lieux: LIEUX, gestes: GESTES };
+  return { L, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.

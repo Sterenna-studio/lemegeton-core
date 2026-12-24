@@ -241,7 +241,7 @@ export function objet(place) {
  * de rechange pour la garde-robe. Rend ce que monde.js anime : murs, lampes, solides, porte…
  */
 export function construireSalle({ decor, places, ecrans, tete }) {
-  const racine = new THREE.Group(), solides = [], lampes = [], murs = [], flottants = [];
+  const racine = new THREE.Group(), objets = [], solides = [], lampes = [], murs = [], flottants = [];
   const choix = (l, id) => l.find((c) => c.id === id) ?? l[0];
   const dSol = choix(SOLS, decor.sol), dMur = choix(MURS, decor.murs), dTapis = choix(TAPIS, decor.tapis);
 
@@ -382,11 +382,12 @@ export function construireSalle({ decor, places, ecrans, tete }) {
     if (!o) continue;
     racine.add(o.groupe);
     solides.push(o.solide); lampes.push(...o.lampes); flottants.push(o.groupe);
+    objets.push({ id: place.id, label: o.groupe.userData.label, ...o });
   }
 
   let page = "";
   return {
-    racine, solides, murs, lampes, flottants, battants, cases, anneau, sol,
+    racine, solides, objets, murs, lampes, flottants, battants, cases, anneau, sol,
     /** Écran du Minitel : des lignes de texte, un curseur qui clignote. */
     ecrire(lignes, curseur) {
       const cle = `${lignes.join("\n")}|${curseur}`;

@@ -5,15 +5,16 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { antenne3d } from "./antenne3d.js?v=b2efd0dce9";
 import { clavier3d } from "./clavier3d.js?v=3c0bd3b624";
-import { lueurTorse } from "./robot3d.js?v=43e19b8593";
+import { chargerRobot, lueurTorse } from "./robot3d.js?v=2aef5ed2c8";
 import { membres } from "./butees.js?v=72fed09e33";
 
 const RAD = Math.PI / 180;
 const vers = (a, b, k) => a + (b - a) * k;
 
-/** cle : dans l'adresse de la page (?robot=…) ; fichier : à côté du GLB du personnage. */
+/** cle : dans l'adresse de la page (?robot=…) ; fichier : à côté du GLB de LMG-A02, chargé avec la salle. */
 export const MODELES = [
-  { cle: "personnage", label: "LMG-A01, l’animé", texte: "LMG-A01, le personnage animé : il marche, s’accroupit et fait tous ses gestes." },
+  { cle: "a02", label: "LMG-A02, l’animé", texte: "LMG-A02 : de vraies mains, des roulettes, des patins, des réacteurs, et des têtes qu’il change lui-même." },
+  { cle: "personnage", label: "LMG-A01, le premier animé", anime: true, fichier: "lemegeton-rig.glb", texte: "LMG-A01, le personnage animé : il marche, s’accroupit et fait tous ses gestes." },
   { cle: "vrai", label: "LMG-R01, le vrai robot", fichier: "lemegeton-reel.glb", texte: "LMG-R01, le vrai robot : il roule, sans marcher ni sauter, et ses bras gardent leurs limites." },
 ];
 
@@ -55,7 +56,10 @@ function vraiRobot(modele, perso) {
   };
 }
 
-export async function chargerModele({ fichier }, base, perso) {
-  const { scene } = await new GLTFLoader().loadAsync(new URL(fichier, new URL(base, document.baseURI)).href);
+/** perso : LMG-A02, dont le visage sert à tous ; svg : la source des visages. */
+export async function chargerModele({ fichier, anime }, base, perso, svg) {
+  const url = new URL(fichier, new URL(base, document.baseURI)).href;
+  if (anime) return chargerRobot(url, svg, perso.visage);
+  const { scene } = await new GLTFLoader().loadAsync(url);
   return vraiRobot(scene, perso);
 }
