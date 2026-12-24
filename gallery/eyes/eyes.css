@@ -27,7 +27,7 @@ h1, h2, p, figure { margin-top: 0; }
 .wordmark-mark { flex: none; width: 40px; aspect-ratio: 1; background: url("../assets/logo-sterenna.webp") center / contain no-repeat; }
 .topbar nav { display: flex; align-items: center; gap: clamp(14px, 3vw, 40px); font-size: 12px; color: #c7c7bf; }
 .topbar nav a { text-decoration: none; }
-.topbar nav a:hover { color: var(--acid); }
+.topbar nav a:hover, .topbar nav a[aria-current="page"] { color: var(--acid); }
 .nav-back { color: var(--acid); }
 
 main { max-width: 1400px; margin: auto; padding: 0 clamp(16px, 5vw, 82px); }
@@ -101,11 +101,13 @@ h1 em { color: var(--acid); font-weight: 400; }
 .footer-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); letter-spacing: .2em; font-weight: 750; }
 .footer-brand::before { content: ""; width: 30px; aspect-ratio: 1; background: url("../assets/logo-sterenna.webp") center / contain no-repeat; }
 
+/* Petit écran : le menu défile dans sa bande, comme sur les autres pages. */
+@media (max-width: 850px) { .topbar .wordmark { flex: none; max-width: 150px; margin-right: 18px; } .topbar nav { min-width: 0; overflow-x: auto; scrollbar-width: none; } .topbar nav a { flex: none; white-space: nowrap; } }
 @media (max-width: 600px) {
   .topbar { height: 62px; }
   .wordmark { gap: 8px; font-size: 8px; letter-spacing: .12em; }
   .wordmark-mark { width: 34px; }
-  .topbar nav a:not(.nav-back) { display: none; }
+  .topbar nav { gap: 15px; font-size: 10px; }
   .intro { padding: 36px 0 20px; }
   .controls { position: static; }
   .status { flex-basis: 100%; margin-left: 0; }
