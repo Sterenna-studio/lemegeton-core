@@ -413,6 +413,8 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .salle3d-groupe .page-card__row { margin: 0; justify-content: flex-start; flex-wrap: wrap; }
 .salle3d .robot-chip { font-size: 12px; min-height: 32px; }
 .salle3d-label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.salle3d-color { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #1c1f1c; cursor: pointer; }
+.salle3d-range { width: 130px; min-height: 32px; accent-color: #ff3dff; }
 .salle3d-choix { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #1c1f1c; color: var(--ink); font: inherit; }
 .salle3d-aide { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
 @media (max-width: 600px) { .salle3d-vue { aspect-ratio: 4 / 5; } .salle3d-groupe { grid-template-columns: 1fr; gap: 6px; } .salle3d-groupe h2 { padding-top: 0; } .salle3d .robot-chip { min-height: 40px; } }

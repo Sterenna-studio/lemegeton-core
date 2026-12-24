@@ -1,34 +1,22 @@
 // Construit gallery/modeles/lemegeton-reel.glb : le vrai robot (servos et électronique), à partir du
 // maillage d'aperçu de son modèle CAO (robot-reel/conception/projet/preview.mesh.txt).
-// Usage : node tools/lemegeton-3d/build-reel.mjs [preview.mesh.txt]
+// Usage : node tools/lemegeton-3d/build-reel.mjs
 //
-// Une pièce = un numéro dans l'aperçu ; les tables ci-dessous disent à quelle articulation elle tient et
-// de quel côté elle part dans la vue éclatée. Si la CAO change, l'aperçu peut se renuméroter : les
-// contrôles de la fin (dimensions, pièces des bras) le signalent.
+// Les tables ci-dessous disent, par nom de pièce, à quelle articulation elle tient et de quel côté elle
+// part dans la vue éclatée. Les noms viennent de apercu-robot.mjs.
 // CAO : x à droite, y vers l'arrière, z en haut (mm). GLB : x à droite, y en haut, z vers l'avant.
-import { readFileSync, writeFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { lire, lireApercu } from "./apercu-robot.mjs";
 
-const texte = readFileSync(process.argv[2] ?? new URL("../../robot-reel/conception/projet/preview.mesh.txt", import.meta.url), "utf8");
-const pieces = JSON.parse(gunzipSync(Buffer.from(texte.slice(texte.indexOf(",") + 1), "base64")));
-
-// --- décodage : points en écarts successifs, en unités de l'aperçu ---
-const copies = [];
-pieces.forEach((p, i) => {
-  const x = [0, 0, 0], P = [];
-  for (let k = 0; k < p.points.length; k += 3) { for (let j = 0; j < 3; j++) x[j] += p.points[k + j]; P.push([...x]); }
-  let sommet = 0; const T = p.corners.map((d) => sommet += d); // les sommets aussi sont en écarts
-  assert.ok(T.every((n) => n >= 0 && n < P.length), "aperçu mal décodé");
-  for (const { color, matrix: m } of p.copies) copies.push({ i, color, T, W: P.map((q) => [0, 1, 2].map((j) => m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j])) });
-});
+const { copies } = lireApercu();
 const bornes = (W) => [0, 1, 2].map((j) => W.reduce(([a, b], q) => [Math.min(a, q[j]), Math.max(b, q[j])], [Infinity, -Infinity]));
-const tout = bornes(copies.flatMap((c) => c.W));
-const ech = 435 / tout[2][1], x0 = (tout[0][0] + tout[0][1]) / 2; // 435 mm du sol à l'antenne
+const versGlb = ([x, y, z]) => [x, z, -y];
 for (const c of copies) {
-  c.W = c.W.map(([x, y, z]) => [(x - x0) * ech, z * ech, 75.4 - y * ech]); // déjà en GLB ; l'axe du cou est à z = −5
+  c.W = c.W.map(versGlb); c.nom = c.nom.replace(/\[\d+\]$/, "");
   c.b = bornes(c.W); c.c = c.b.map(([a, b]) => (a + b) / 2); c.t = Math.max(...c.b.map(([a, b]) => b - a));
 }
+const tout = bornes(copies.flatMap((c) => c.W));
 
 // --- squelette ---
 const os = [{ nom: "torse", pivot: [0, 0, 0] }, { nom: "cou", parent: "torse", pivot: [0, 206, -5] }, { nom: "tete", parent: "cou", pivot: [0, 240, -5] }];
@@ -39,33 +27,32 @@ for (const [s, k] of [["g", 1], ["d", -1]]) os.push(
 const pivot = Object.fromEntries(os.map((o) => [o.nom, o.pivot]));
 
 // --- rangement : [os, groupe d'éclatement] ---
-const dans = (n, ...l) => l.includes(n);
-function ranger({ i, c: [x, y, z] }) {
+function ranger({ nom: n, c: [x, y, z] }) {
   const s = x > 0 ? "g" : "d", a = Math.abs(x);
-  if (y > 205 || (y > 200 && dans(i, 76, 111))) {
-    if (dans(i, 25, 40, 76, 111)) return ["cou", "cou"];
-    if (dans(i, 0, 33, 34)) return ["tete", "crane"];
-    if (dans(i, 74, 79)) return ["tete", "volume"];
-    if (dans(i, 1, 4, 7, 95)) return ["tete", "facade"];
-    if (dans(i, 2, 5, 8, 9, 24)) return ["tete", "ecran"];
-    if (z > 30) return ["tete", a > 70 && i !== 100 ? "boutons" : "facade"];
+  if (y > 205 || (y > 200 && /^neck_(bolt_high|nut(_high)?)$/.test(n))) {
+    if (/^(neck|(yaw|nod)_servo|neck_(bolt_high|nut(_high)?))$/.test(n)) return ["cou", "cou"];
+    if (/^(head_shell|antenna(_globe|_led|_(nut|washer)_(top|low))?)$/.test(n)) return ["tete", "crane"];
+    if (/^(knob|volume_pot)$/.test(n)) return ["tete", "volume"];
+    if (/^(head_front|bezel|rim|side_button_\d)$/.test(n)) return ["tete", "facade"];
+    if (/^(screen_clamp|window|display|eyes)$/.test(n)) return ["tete", "ecran"];
+    if (z > 30) return ["tete", a > 70 && !n.startsWith("head_screw") ? "boutons" : "facade"];
     return ["tete", "nuque"];
   }
   if (a > 88 && y > 60) {
-    if (dans(i, 28, 29, 30, 31, 60, 63)) return [`bras_${s}`, `bras_${s}`];
-    if (dans(i, 41, 42) || y > 160) return [`epaule_${s}`, `bras_${s}`];
-    if (dans(i, 45, 46, 49, 50, 80, 81, 101, 106) || y < 130) return [`avantbras_${s}`, `bras_${s}`];
+    if (/^(upper_arm|cover|(elbow|spread)_servo)_[lr]$/.test(n)) return [`bras_${s}`, `bras_${s}`];
+    if (/^hub_[lr]$/.test(n) || y > 160) return [`epaule_${s}`, `bras_${s}`];
+    if (/^(forearm|hand|cuff|(elbow|spread)_(horn|pivot))_[lr]$/.test(n) || y < 130) return [`avantbras_${s}`, `bras_${s}`];
     return [`bras_${s}`, `bras_${s}`];
   }
-  if (dans(i, 51, 52)) return [`epaule_${s}`, `bras_${s}`];
+  if (/^band_[lr]$/.test(n)) return [`epaule_${s}`, `bras_${s}`];
   if (y < 34) return ["torse", "pieds"];
-  if (dans(i, 47, 48, 54, 55, 56, 57) || y < 44) return ["torse", "jambes"];
-  if (dans(i, 6, 27, 36, 87, 98) || (z < -34 && a > 60)) return ["torse", "dos"];
-  if (dans(i, 58, 59, 61, 62) || (z < -24 && y > 145 && x < -25)) return ["torse", "fusibles"];
-  if (dans(i, 15, 22)) return ["torse", "batterie"];
-  if (dans(i, 10, 16, 71, 93, 97)) return ["torse", "clavier"];
-  if (dans(i, 12, 23, 26, 37, 38, 39, 43, 44, 72, 73, 82, 88, 91, 103)) return ["torse", "cartes"];
-  if (dans(i, 3, 13, 35)) return ["torse", "coque"];
+  if (/^(leg|ring_(low|high))_[lr]$/.test(n) || y < 44) return ["torse", "jambes"];
+  if (/^(torso_back|name_plate|name_text|usb_socket|main_switch)$/.test(n) || (z < -34 && a > 60)) return ["torse", "dos"];
+  if (n === "fuse_board" || (z < -24 && y > 145 && x < -25)) return ["torse", "fusibles"];
+  if (/^(battery_tray|power_bank)$/.test(n)) return ["torse", "batterie"];
+  if (/^(key_(plate|sheet)|badge_(strip|text)|green_key|fn_key_\d)$/.test(n)) return ["torse", "clavier"];
+  if (/^(light_board|strip_\d|switch_board|servo_driver|body_computer|buck_servo|wheel_driver|buck_5v|sound_amp|green_board)$/.test(n)) return ["torse", "cartes"];
+  if (/^(torso_front|chin_lamps|speaker)$/.test(n)) return ["torse", "coque"];
   if (z > 14 && y > 105) return ["torse", "cartes"];
   return ["torse", "coeur"];
 }
@@ -87,9 +74,19 @@ function vue(buf, cible, pas) {
 }
 const BOIS = 0xb0743b, SOLIDE = new Set([BOIS]);
 const metal = new Set([0xb9bdc4, 0x8f949c, 0xa9adb3, 0x9aa0a8, 0x8a8f98]);
+// Boule de verre de l'antenne et la lumière qu'elle contient : la salle 3D les retrouve par ces noms.
+const NOMS = { antenna_globe: "antenne_verre", antenna_led: "antenne_coeur" };
 const lin = (v) => { v /= 255; return +(v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).toFixed(4); };
 const matieres = new Map();
-function matiere(c) {
+function matiere(c, nom) {
+  if (nom) {
+    if (!matieres.has(nom)) {
+      const f = [c >> 16 & 255, c >> 8 & 255, c & 255].map(lin), verre = nom === "antenne_verre";
+      gltf.materials.push({ name: nom, pbrMetallicRoughness: { baseColorFactor: [...f, verre ? .3 : 1], metallicFactor: 0, roughnessFactor: verre ? .08 : .4 }, ...(verre ? { alphaMode: "BLEND" } : { emissiveFactor: f }) });
+      matieres.set(nom, gltf.materials.length - 1);
+    }
+    return matieres.get(nom);
+  }
   if (!matieres.has(c)) {
     const f = [c >> 16 & 255, c >> 8 & 255, c & 255].map(lin), m = metal.has(c);
     gltf.materials.push({ name: SOLIDE.has(c) ? "coque" : `c${c.toString(16).padStart(6, "0")}`, pbrMetallicRoughness: { baseColorFactor: [...f, 1], metallicFactor: m ? .7 : 0, roughnessFactor: m ? .38 : .62 }, ...(c === 0x00e5ff && { emissiveFactor: f }), doubleSided: true });
@@ -99,7 +96,7 @@ function matiere(c) {
 }
 
 const PLI = Math.cos(35 * Math.PI / 180), DEMI = 220; // étendue d'un maillage autour de son pivot, mm
-function primitive(liste, couleur, o) {
+function primitive(liste, couleur, o, nom) {
   const pos = [], nor = [], idx = []; const vus = new Map();
   for (const { W, T } of liste) {
     const F = [], autour = new Map();
@@ -135,7 +132,7 @@ function primitive(liste, couleur, o) {
   gltf.accessors.push({ bufferView: bv, byteOffset: 8, componentType: 5120, normalized: true, count: N, type: "VEC3" });
   gltf.accessors.push({ bufferView: vue(I, 34963), componentType: grand ? 5125 : 5123, count: idx.length, type: "SCALAR" });
   const n = gltf.accessors.length;
-  return { attributes: { POSITION: n - 3, NORMAL: n - 2 }, indices: n - 1, material: matiere(couleur) };
+  return { attributes: { POSITION: n - 3, NORMAL: n - 2 }, indices: n - 1, material: matiere(couleur, nom) };
 }
 
 const noeud = {}, UN = .001; // mètres
@@ -145,16 +142,48 @@ for (const o of os) {
   noeud[o.nom] = gltf.nodes.length - 1;
   (o.parent ? gltf.nodes[noeud[o.parent]].children : gltf.scenes[0].nodes).push(noeud[o.nom]);
 }
+// --- touches adressables, comme celles de LMG-A01 (salle3d/clavier3d.js) ---
+// Les 27 lettres sont d'une seule feuille, éclairée touche par touche : on la découpe pour l'image, mais
+// elles ne s'enfoncent pas (course 0). Les 6 autres sont de vraies touches. Mesures de key_plate.part.
+const PENTE = [.9312, .3644], DALLE = [0, 150, 36]; // dalle du clavier : normale (y, z inversés) et origine, GLB
+const versDalle = ([x, y, z]) => [x, (y - DALLE[1]) * PENTE[0] - (z - DALLE[2]) * PENTE[1], (y - DALLE[1]) * PENTE[1] + (z - DALLE[2]) * PENTE[0]];
+const surDalle = (x, y, z) => [x, DALLE[1] + y * PENTE[0] + z * PENTE[1], DALLE[2] - y * PENTE[1] + z * PENTE[0]];
+const touches = [];
+for (let r = 0, l = 0; r < 4; r += 1) for (let c = 0; c < (r ? 7 : 6); c += 1) touches.push({ genre: "lettres", rang: l++, piece: "key_sheet", x: -58.35 + c * 16.67, y: 26 - r * 14.5 });
+["green_key", "fn_key_1", "fn_key_2", "fn_key_3", "fn_key_4", "fn_key_5"].forEach((piece, rang) => touches.push({ genre: "fonction", rang, piece, x: -58.35 + (rang ? 7 : 6) * 16.67, y: 26 - Math.max(0, rang - 1) * 14.5 }));
+const surTouche = (t, W, T, k) => {
+  const [x, y, z] = versDalle([0, 1, 2].map((j) => (W[T[k]][j] + W[T[k + 1]][j] + W[T[k + 2]][j]) / 3));
+  return z > 0 && Math.abs(x - t.x) < 7 && Math.abs(y - t.y) < 6;
+};
+const facettes = (c, garder) => { const T = []; for (let k = 0; k < c.T.length; k += 3) if (garder(c.W, c.T, k)) T.push(c.T[k], c.T[k + 1], c.T[k + 2]); return { ...c, T }; };
+const feuille = copies.find((c) => c.nom === "key_sheet");
+for (const t of touches) {
+  const c = copies.find((q) => q.nom === t.piece); assert.ok(c, `${t.piece} absente`);
+  t.copie = t.genre === "lettres" ? facettes(c, (...a) => surTouche(t, ...a)) : c;
+  assert.ok(t.copie.T.length >= 30, `touche ${t.genre} ${t.rang} vide`);
+}
+const lettres = touches.filter((t) => t.genre === "lettres");
+const corpsFixe = copies.filter((c) => !touches.some((t) => t.copie === c)).map((c) => (c === feuille ? facettes(c, (...a) => !lettres.some((t) => surTouche(t, ...a))) : c));
+assert.equal(corpsFixe.find((c) => c.nom === "key_sheet").T.length + lettres.reduce((n, t) => n + t.copie.T.length, 0), feuille.T.length);
+
 const eclats = [];
 for (const o of os) for (const g of Object.keys(ECARTS)) {
-  const l = copies.filter((c) => c.os === o.nom && c.groupe === g); if (!l.length) continue;
+  const l = corpsFixe.filter((c) => c.os === o.nom && c.groupe === g); if (!l.length) continue;
   const couleurs = [...new Set(l.map((c) => c.color))];
-  gltf.meshes.push({ name: `${o.nom}.${g}`, primitives: couleurs.map((c) => primitive(l.filter((p) => p.color === c), c, o.pivot)) });
+  gltf.meshes.push({ name: `${o.nom}.${g}`, primitives: [...couleurs.map((c) => [l.filter((p) => p.color === c && !NOMS[p.nom]), c]), ...Object.keys(NOMS).flatMap((n) => couleurs.map((c) => [l.filter((p) => p.color === c && p.nom === n), c, NOMS[n]]))].filter(([q]) => q.length).map(([q, c, nom]) => primitive(q, c, o.pivot, nom)) });
   gltf.nodes.push({ name: `m.${o.nom}.${g}`, mesh: gltf.meshes.length - 1, scale: [DEMI * UN, DEMI * UN, DEMI * UN] });
   gltf.nodes.push({ name: `e.${o.nom}.${g}`, translation: [0, 0, 0], children: [gltf.nodes.length - 1] });
   gltf.nodes[noeud[o.nom]].children.push(gltf.nodes.length - 1);
+  if (o.nom === "torse" && g === "clavier") for (const t of touches) {
+    const groupe = gltf.nodes.find((n) => n.name === "e.torse.clavier");
+    gltf.meshes.push({ name: `touche_${t.genre}_${t.rang}`, primitives: [primitive([t.copie], t.copie.color, o.pivot)] });
+    gltf.nodes.push(
+      { name: `m.touche_${t.genre}_${t.rang}`, mesh: gltf.meshes.length - 1, scale: [DEMI * UN, DEMI * UN, DEMI * UN] },
+      { name: `touche_${t.genre}_${t.rang}`, children: [gltf.nodes.length], extras: { touche: t.genre, rang: t.rang, unite: UN, course: t.genre === "lettres" ? 0 : 1, centre: surDalle(t.x, t.y, 5.8).map((v) => +v.toFixed(3)), glisse_touche: [0, -PENTE[1], -PENTE[0]] } });
+    groupe.children.push(gltf.nodes.length - 1);
+  }
   // Les os d'un même bras partent ensemble : seul le premier compte, les autres le suivent par leur parent.
-  eclats.push([gltf.nodes.length - 1, ECARTS[g]]);
+  eclats.push([gltf.nodes.findIndex((n) => n.name === `e.${o.nom}.${g}`), ECARTS[g]]);
 }
 
 // --- animations ---
@@ -204,9 +233,9 @@ const bin = Buffer.concat([...blocs, Buffer.alloc((4 - taille % 4) % 4)]); gltf.
 const js = Buffer.from(JSON.stringify(gltf)), json = Buffer.concat([js, Buffer.alloc((4 - js.length % 4) % 4, 32)]);
 const tete = Buffer.alloc(20); tete.write("glTF", 0); tete.writeUInt32LE(2, 4); tete.writeUInt32LE(28 + json.length + bin.length, 8); tete.writeUInt32LE(json.length, 12); tete.write("JSON", 16);
 const tb = Buffer.alloc(8); tb.writeUInt32LE(bin.length, 0); tb.write("BIN\0", 4);
-const large = (tout[0][1] - tout[0][0]) * ech;
+const large = tout[0][1] - tout[0][0];
 assert.ok(large > 255 && large < 272, `largeur inattendue : ${large.toFixed(0)} mm`);
 for (const s of ["g", "d"]) for (const o of ["epaule", "bras", "avantbras"]) assert.ok(copies.some((c) => c.os === `${o}_${s}` && c.t > 25), `${o}_${s} : aucune grande pièce`);
-const roue = copies.find((c) => c.i === 66); assert.ok(Math.abs(roue.c[1] - 16) < 1 && Math.abs(roue.c[2] + 31) < 1, "les roues ne sont pas où on les attend");
+const roue = copies.find((c) => c.nom === "wheel_l"); assert.ok(Math.abs(roue.c[1] - 16) < 1 && Math.abs(roue.c[2] + 31) < 1, "les roues ne sont pas où on les attend");
 writeFileSync(new URL("../../gallery/modeles/lemegeton-reel.glb", import.meta.url), Buffer.concat([tete, json, tb, bin]));
 console.log(`lemegeton-reel.glb : ${copies.length} pièces, ${copies.reduce((n, c) => n + c.T.length / 3, 0)} triangles, ${((28 + json.length + bin.length) / 1e6).toFixed(2)} Mo`);

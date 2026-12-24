@@ -1,0 +1,11 @@
+partdown 2
+// Spreads the nut's load over the head's thin top. Origin: middle of the face on the head, z away from it.
+part "M6 wide washer" {
+  material "304 stainless"
+  color "#9aa0a8"
+  bought
+  designation "ISO 7093 M6 washer, 18 mm outside, 1.6 mm thick"
+  sketch plan on xy { washer = circle(d: 18) - circle(d: 6.4) }
+  washer = extrude(plan, 1.6)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

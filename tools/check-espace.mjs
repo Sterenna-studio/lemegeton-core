@@ -21,6 +21,8 @@ const INV = await charger("espace/inventaire.js");
 const { EMOTES, GENE, LECTURE } = await charger("catalogues/emotes.js");
 const MOTEUR = await charger("moteur/geometrie.js");
 const { K } = await charger("robots/v3bis.js");
+const { ANTENNES, HUMEURS } = await charger("catalogues/antennes.js");
+const { etatAntenne } = await charger("salle3d/antenne.js");
 
 /** Un stockage en mémoire, comme localStorage. */
 function memoire(depart = {}) {
@@ -300,6 +302,16 @@ cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
   const tient = (nom, v) => assert.ok(v >= os[nom].min - 1e-9 && v <= os[nom].max + 1e-9, `${nom} : ${v} hors de ${os[nom].min} à ${os[nom].max}`);
   // Clavier adressable : une touche par maillage, dans l'ordre de catalogues/claviers.js.
   for (const [genre, n] of [["lettres", 27], ["fonction", 5]]) for (let i = 0; i < n; i += 1) assert.ok(nodes.some((x) => x.extras?.touche === genre && x.extras.rang === i && x.mesh != null && x.extras.centre?.length === 3), `touche ${genre} ${i} manquante`);
+  // LMG-R01 : les mêmes touches, et les deux corps ont une antenne en verre et une lumière dedans.
+  const lireGlb = (f) => { const b = readFileSync(join(gallery, "modeles", f)); return JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12))); };
+  const reel = lireGlb("lemegeton-reel.glb"), rig = lireGlb("lemegeton-rig.glb");
+  for (const [genre, n] of [["lettres", 27], ["fonction", 6]]) for (let i = 0; i < n; i += 1) assert.ok(reel.nodes.some((x) => x.extras?.touche === genre && x.extras.rang === i && x.extras.unite === .001 && x.children?.length === 1 && reel.nodes[x.children[0]].mesh != null), `LMG-R01 : touche ${genre} ${i} manquante`);
+  for (const g of [rig, reel]) for (const m of ["antenne_verre", "antenne_coeur"]) { const k = g.materials.findIndex((x) => x.name === m); assert.ok(k >= 0 && g.meshes.some((x) => x.primitives.some((p) => p.material === k)), `${m} absente`); }
+  for (const m of ANTENNES) for (const force of [0, 40, 100]) for (let t = 0; t < 12; t += .1) {
+    const e = etatAntenne(m, t, { couleur: "#ff3dff", force, humeur: "anger", humeurs: HUMEURS });
+    assert.ok(e.k >= 0 && e.k <= force / 100 + 1e-9 && /^(#[0-9a-f]{6}|hsl\([\d.]+ 100% 55%\))$/.test(e.c), `antenne ${m.id}`);
+    if (m.type === "eteinte") assert.equal(e.k, 0);
+  }
   // Bouton rouge : pendant l'appui, la pose passe les butées telle quelle, tête tournée vers la main.
   const appui = POSE.BOUTON.cles.find((c) => c.t === 1.05), tenu = POSE.permise({ ...appui.tete, bras: [{}, appui.gauche] });
   assert.ok(tenu.lacet >= 25 && tenu.bras[1].pitch === appui.gauche.pitch && tenu.bras[1].roll === appui.gauche.roll && tenu.bras[1].coude === appui.gauche.coude, "bouton rouge : pose rabotée par les butées");

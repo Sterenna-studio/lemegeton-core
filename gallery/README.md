@@ -80,7 +80,7 @@ retouche de `styles.css` ou `app.js`, relancer le script avant de commiter.
 - `reel/` : le projet de vrai robot à servomoteurs (gestes, coque transparente, vue éclatée). Son
   modèle `modeles/lemegeton-reel.glb` vient de `tools/lemegeton-3d/build-reel.mjs`, sa planche de
   visages de `robot-reel/outils/visages.mjs` ; ses programmes sont dans `robot-reel/`.
-- `reel/fabrication/` : son montage en 54 étapes animées, ses pièces par procédé et l’essai des
+- `reel/fabrication/` : son montage en 56 étapes animées, ses pièces par procédé et l’essai des
   articulations, et un bureau où il salue, hoche la tête et roule. `sons.js` joue de vrais moteurs CC0 (`sons/`, tirés de `tools/sons/`). `montage.glb` et `donnees.js` viennent de `tools/lemegeton-3d/build-fabrication.mjs`.
 - `eyes/` : l’aperçu des moteurs d’yeux.
 
@@ -224,8 +224,11 @@ l’atelier des animations ne changent pas.
   navigateur, vérifiés par `tools/check-espace.mjs` ; `robot3d.js` (visage sur la vitre, pose),
   `salle.js`, `pont.js` (et le ciel), `textures.js`, `monde.js` (lumières, commandes, boucle).
 - **Clavier du torse** (`salle3d/clavier3d.js`) : les modes de la pièce v2 (lettres, RVB, pixel art, votre
-  clavier, auto) sur les 27 touches de lettres et les 5 de fonction de LMG-A01, un maillage par touche
-  (`touche_lettres_0`…). Un clic sur une touche l’enfonce. Celui de LMG-R01 est d’un seul bloc.
+  clavier, auto) sur les 27 touches de lettres et les 5 de fonction des deux corps, un maillage par touche
+  (`touche_lettres_0`…). Un clic sur une touche l’enfonce ; les lettres de LMG-R01 s’allument sans bouger.
+- **Antenne** (`catalogues/antennes.js`, `salle3d/antenne.js`, `salle3d/antenne3d.js`) : une tige et une boule
+  de verre éclairée de l’intérieur. Mode, couleur et luminosité ; rien n’est enregistré. Matières des GLB :
+  `antenne_verre` et `antenne_coeur`.
 - **Butées** : `permise()` ramène chaque geste à ce que le modèle peut faire sans que ses bras
   traversent sa tête ; appuyer sur son bouton a donc son propre chemin, tête tournée de 30° (`BOUTON`, `pose.js`).
 - La finesse de l’image baisse seule si l’appareil ne suit pas ; hors de l’écran, tout s’arrête.

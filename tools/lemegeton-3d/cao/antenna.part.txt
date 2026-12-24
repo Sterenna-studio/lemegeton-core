@@ -1,11 +1,11 @@
 partdown 2
-// Whip that sways after the head. Origin: its foot.
+// Slim stem that sways after the head and carries the clear ball. Origin: its foot.
 part "Antenna" {
   material "6061-T6"
-  color "#3b3936"
+  color "#b9bdc4"
   made by machine
   or made by print, material "PLA"
-  sketch stem_view on xz { stem = polygon([[0, 0.2], [6, 2.4], [6, 4.4], [3, 7], [2.4, 40], [0, 40]]) }
+  sketch stem_view on xz { stem = polygon([[0, 0.2], [6, 2.4], [6, 4], [3.2, 6.4], [2, 8], [2, 37], [0, 37]]) }
   stem = revolve(stem_view, axis: y)
   frame sway = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
   frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])

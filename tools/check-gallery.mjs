@@ -155,7 +155,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const ecartes = execFileSync("git", ["ls-files", "-o", "-i", "--exclude-standard", "--", "gallery"], { cwd: root, encoding: "utf8" }).trim();
   assert.equal(ecartes, "", `fichiers de gallery/ ignorés par Git, à ajouter à .gitignore :\n${ecartes}`);
 }
-// Fabrication : 54 étapes, chaque pièce du guide présente dans le modèle et nommée en français.
+// Fabrication : 56 étapes, chaque pièce du guide présente dans le modèle et nommée en français.
 {
   const dossier = join(gallery, "reel", "fabrication"), page = await readFile(join(dossier, "index.html"), "utf8");
   assert.ok(page.includes("Rien n’a été construit") && page.includes("quelqu’un de qualifié"), "fabrication : l’état du projet et la mise en garde doivent rester");
@@ -166,7 +166,7 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   const glb = await readFile(join(dossier, "montage.glb")); assert.ok(glb.length < 1_300_000, "montage.glb : trop lourd pour la page");
   const g = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
   assert.deepEqual(g.scenes[0].nodes.map((n) => g.nodes[n].name), Object.keys(PIECES), "montage.glb et donnees.js : pièces différentes, relancer build-fabrication.mjs");
-  assert.ok(ETAPES.length === 54 && TEXTES.length === 54, "fabrication : 54 étapes et 54 textes");
+  assert.ok(ETAPES.length === 56 && TEXTES.length === 56, "fabrication : 56 étapes et 56 textes");
   for (const [n, p] of Object.entries(PIECES)) assert.ok(NOMS[p.m] && PROCEDES[MODELES[p.m].fait], `fabrication : ${n} sans nom ou sans procédé`);
   for (const [i, e] of ETAPES.entries()) for (const n of [...(e.mv ?? []).flatMap((m) => [...(m.p ?? []), m.sur]), ...(e.voir ?? []), ...(e.fils ?? []).flatMap((f) => [...f.de, ...f.a])]) assert.ok(PIECES[n], `étape ${i + 1} : pièce ${n} inconnue`);
 }

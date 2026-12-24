@@ -60,7 +60,13 @@
 "screen_clamp": about x -95.5..71.5, y -65.5..-57.5, z 228.7..367.3 mm, 44030 mm3, 54.6 g
 "bezel": about x -95..71, y -74..-70, z 233..363 mm, 16423 mm3, 20.9 g
 "rim": about x -90..66, y -75.4..-74, z 238..358 mm, 2210 mm3, 2.8 g
-"antenna": about x -16.97..17, y -14.99..18.99, z 372..435 mm, 10312 mm3, 12.4 g
+"antenna": about x -3..3, y -1..5, z 369..417.5 mm
+"antenna_globe": about x -12.5..12.5, y -10.5..14.5, z 410..435 mm
+"antenna_led": about x -2.45..2.45, y -0.45..4.45, z 418.1..430.1 mm
+"antenna_washer_top": about x -9..9, y -7..11, z 380.03..381.63 mm
+"antenna_washer_low": about x -9..9, y -7..11, z 375.98..377.6 mm
+"antenna_nut_top": about x -5.77..5.77, y -3..7, z 381.6..386.76 mm
+"antenna_nut_low": about x -5.77..5.77, y -3..7, z 370.8..375.98 mm
 "display": about x -94..70, y -65.4..-50.7, z 249.5..346.5 mm, 156401 mm3, 190 g
 "eyes": about x -68.7..44.7, y -67.8..-67.6, z 291..313 mm, 204 mm3, 0.0002 g
 "volume_pot": about x 89.1..110.6, y -34.25..-17.75, z 274..296.25 mm, 3285 mm3, 7 g

@@ -1,0 +1,19 @@
+partdown 2
+// Clear ball that glows from the light inside. Looks like glass. In the robot's axes, head level.
+part "Antenna globe" {
+  // why: acrylic, not glass, so that a knock should not leave cutting splinters
+  material "Acrylic" (density: 0.00119 g/mm3)
+  color "#e6f4f8"
+  bought
+  designation "Clear acrylic ball 25 mm, drilled 5.3 mm and tapped M6"
+  let r = 12.5
+  let low = 410
+  sketch ball_view on xz { half = path([0, low], arc([0, low + 2 * r], through: [r, low + r]), line([0, low])) }
+  ball = revolve(ball_view, axis: y)
+  // why: screwed on as well as glued, because the ball is small enough to choke a small child
+  sketch thread_plan on xy(low + 7.6) { thread = circle(d: 6.1) }
+  thread = cut(thread_plan, depth: 8.6)
+  sketch well_plan on xy(low + 20.5) { well = circle(d: 5.3) }
+  light_well = cut(well_plan, depth: 21.5)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

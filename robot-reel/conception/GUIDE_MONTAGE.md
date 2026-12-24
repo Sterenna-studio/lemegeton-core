@@ -11,6 +11,7 @@ Copie lisible, en anglais comme l’original, du guide animé du modèle 3D. Fic
 | Quantité | Article | Note |
 | --- | --- | --- |
 | — | Aluminium round tube, 20 mm outside, 2 mm wall | 300 mm × 20 mm × 20 mm. For the neck. It must slide into the 20 mm bearings. |
+| — | Aluminium round tube, 6 mm outside, 1.5 mm wall | 250 mm × 6 mm × 6 mm. For the antenna. Its 3 mm bore takes three thin wires. |
 | — | Mild steel flat bar, 30 × 10 mm | 500 mm × 30 mm × 10 mm. |
 | 95 | M3 heat-set inserts, 4 mm long, for 4 mm holes |  |
 | 1 | M4 heat-set insert, 4 mm long, for a 5.6 mm hole |  |
@@ -30,15 +31,17 @@ Copie lisible, en anglais comme l’original, du guide animé du modèle 3D. Fic
 | 1 | USB-C plug with two bare wires | About 60 cm. Feeds 5 V to the face display. |
 | 1 | Servo extension lead, 60 cm | For the nod servo. |
 | 4 | Servo extension leads, 30 cm | For the arm servos. |
-| 1 | 74AHCT125 chip | Lifts the light signal from 3.3 V to 5 V. |
+| 1 | 74AHCT125 chip | Lifts the two light signals, keys and antenna, from 3.3 V to 5 V. |
 | 2 | 1000 µF 10 V capacitors |  |
 | 1 | Resistors: 330 Ω, 2.2 kΩ, 4.7 kΩ, 10 kΩ, 22 kΩ, 47 kΩ | One small assortment, 1/4 W. |
 | 60 | Jumper wires with sockets, 20 cm |  |
-| 1 | Silicone wire: 20 gauge red and black, 28 gauge in several colours |  |
+| 1 | Silicone wire: 20 gauge red and black, 28 gauge in several colours | The 28 gauge must be thin-skinned, 1.2 mm outside or less: three go down the antenna. |
+| 1 | 0.1 µF ceramic capacitor | For the antenna's light. |
+| 1 | 3-way plug and socket on wires, JST-SM | So that the head shell can still come off. |
 | — | Heat-shrink tube, small cable ties, foam tape |  |
 | — | Hook-and-loop strap, 20 mm wide | Two pieces, 25 cm each, for the power bank. |
-| — | Superglue gel and hot glue |  |
-| — | PLA, PETG and flexible TPU filament | Brown, dark grey, light grey, orange, yellow, green, red, blue, magenta and pale translucent. Any one PETG will do for the hidden parts. |
+| — | Superglue gel, hot glue and clear two-part epoxy | Epoxy for the antenna’s ball. Superglue fogs clear acrylic, and threadlocker cracks it. |
+| — | PLA, PETG and flexible TPU filament | Brown, dark grey, light grey, orange, yellow, green, red, blue and pale translucent. Any one PETG will do for the hidden parts. |
 
 ## Outils
 
@@ -46,12 +49,13 @@ Copie lisible, en anglais comme l’original, du guide animé du modèle 3D. Fic
 - Soldering iron, with a tip for heat-set inserts
 - 2 mm and 2.5 mm hex keys, one of them long
 - Small Phillips screwdrivers
-- 5.5 mm wrench
+- 5.5 mm wrench and two 10 mm wrenches
 - Multimeter
 - Servo tester
 - Wire strippers and side cutters
 - Hacksaw, vise and file
-- Drill with 3.3 mm and 8 mm bits
+- Drill with 3.3 mm, 5.3 mm and 8 mm bits
+- M6 tap and M6 die, with their handles
 - Computer with a USB cable
 - Safety glasses
 
@@ -63,11 +67,11 @@ Copie lisible, en anglais comme l’original, du guide animé du modèle 3D. Fic
 - Measure the display: 164 × 97 mm.
 - If yours differ, change the design before you print.
 
-### Plan the antenna print
+### Know the antenna's ball
 
-- The antenna and its ball are one flexible piece, so the ball should not pull off.
-- Print it standing up, with supports. For a magenta ball, set a filament change at 44.5 mm.
-- The ball is small enough to choke a small child. Throw the antenna away if it tears.
+- Use clear acrylic, not real glass: glass breaks into sharp pieces.
+- The ball is small enough to choke a small child. Screw it on and glue it, and throw it away if it cracks or loosens.
+- A clear ball can focus the sun. Do not leave him in strong sun near curtains or paper.
 
 ### Know what this kit leaves out
 
@@ -82,6 +86,11 @@ Le reste des pièces s’imprime en 3D.
 
 - Clamp it gently in a vise with cloth round it.
 - Cut 76 mm with a hacksaw and file both ends smooth, inside too: wires rub there.
+
+### Saw the antenna stem
+
+- Clamp the tube gently between two grooved wooden blocks.
+- Cut 48.5 mm with a hacksaw. Round both mouths inside with a small file, until a wire slides through without a scratch.
 
 ### Saw four steel weights
 
@@ -103,6 +112,27 @@ Pièces : `neck_tube`
 - Wear safety glasses.
 - Drill the two 3.3 mm holes right through, in line with each other.
 - Drill 8 mm holes for the wire window, on the back only, and file it to shape. File off every sharp edge.
+
+### Thread both ends of the stem
+
+Pièces : `antenna`
+
+- Hold it upright between grooved wooden blocks in a vise.
+- Cut an M6 thread with a die and a drop of oil: 8 mm long on the top end, 13 mm on the other. Turn back often to break the chips, then clean the bore.
+
+### Drill the clear ball
+
+Pièces : `antenna_globe`
+
+- Bore an 18 mm hole in two wooden blocks and clamp the ball between them, never in your hand. Wear safety glasses.
+- Drill 5.3 mm wide and 20.5 mm deep toward the middle, slowly, with a little water, and clear the chips often.
+
+### Tap the ball
+
+Pièces : `antenna_globe`
+
+- Keep the ball in its blocks. Cut the M6 thread by hand in the first 7.5 mm only, turning back often.
+- Wash with soapy water, not alcohol: it can crack acrylic.
 
 ## Assembler, câbler, essayer
 
@@ -285,6 +315,7 @@ Pièces : `neck_tube`
 - Computer 39 to BCLK, 40 to LRC and 41 to DIN on the sound amplifier.
 - Computer 42 goes to an input of the 74AHCT125. Its output goes through 330 Ω to DIN on the first strip.
 - Feed the chip 5 V and ground, and tie that gate's enable pin to ground.
+- The antenna has its own signal: computer 48 to a second input of the chip, its output through another 330 Ω to the green wire that goes up the neck. Tie that enable pin to ground too.
 
 ### 31. Wire the working keys
 
@@ -362,38 +393,54 @@ Pièces : `neck_tube`
 - Glue the green rim on the bezel, then the bezel round the window.
 - Hold it with tape while it sets.
 
-### 44. Prepare the head shell
+### 44. Wire the antenna's light
+
+- Sand the light's rim down to its 5 mm body. Find its four legs in its own data sheet: makers order them differently.
+- Trim them to 3.5 mm. Solder a red wire to 5 V, black to ground, green to data in, each 25 cm. Leave data out free.
+- Cover each joint with thin heat-shrink. Lead the wires down the stem until the joints are just above it.
+- Below the stem, solder the 0.1 µF capacitor across red and black, then the 3-way plug.
+- Check that no wire touches the metal stem.
+
+### 45. Screw on the clear ball
+
+- First light it from a 5 V test program and try red, green and blue.
+- Put clear epoxy on the short thread only, screw the ball on until the light sits in its hole, and leave it a day.
+- Then pull and twist hard. If it moves, do not use it.
+- Run one nut and one wide washer up the long thread.
+
+### 46. Prepare the head shell
 
 - Fix the volume control through the right-hand cheek with its nut, and push the knob on. That cheek is his left.
-- Push the antenna in from the top until its foot snaps through.
+- Put the antenna through the top of the head. Inside, add the other wide washer and nut. Hold the outer nut and tighten the inner one gently: the top is plastic.
 - Press the small bearing in the nod frame, then fix the frame to the head's floor from below with four M3 × 8.
 
-### 45. Set the head on the neck
+### 47. Set the head on the neck
 
-- Lead the wires for the head down the tube first: display 5 V pair, buttons, volume and 3V3.
+- Lead the wires for the head down the tube first: display 5 V pair, buttons, volume, 3V3, and the antenna’s red, black and green.
 - Lower the head over the neck, nod servo centred and head level.
 - Fix the horn with four M3 × 10.
 - Other side: put the three shims between the neck and the bearing, then the M4 × 10 screw. A longer one would hit the servo.
 
-### 46. Wire the head to the body
+### 48. Wire the head to the body
 
 - Buttons: shared wire to computer 7, with 10 kΩ from there to 3V3. Ground wire to G.
 - Volume: middle leg to 6, outer legs to 3V3 and G.
 - Display: its 5 V pair to the small 5 V supply's OUT and GND.
+- Antenna: join its 3-way plug. Red to the small 5 V supply's OUT, black to GND, green to the 330 Ω from the chip.
 - Leave a loose loop at both ends of the tube, then turn the head 45° each way by hand, servo unplugged. Nothing may pull.
 
-### 47. Load the two programs
+### 49. Load the two programs
 
 - Main switch off, computer's 5V plug off. Then connect USB, first to the body computer, then to the display.
 - The display draws the face. The two talk by radio (ESP-NOW), so no signal wire runs between them.
 - Read robot-reel/README.md first: it gives the set-up of each servo, wheel and edge sensor. He refuses to wake up until all eight servos are set.
 - To let him drive, lift him for a moment: each edge sensor must first show that it sees a drop.
 - The program must move one large servo at a time, or two small ones, with the wheels stopped. Between moves it should stop the servos’ signals, so a stuck one does not keep pushing: these servos cannot report a jam.
-- It must keep the lights under 20 % brightness, and stop everything if it hears nothing for a second.
+- It must keep all lights, the antenna too, under 20 % brightness, and stop everything if it hears nothing for a second.
 - Forward: 80 mm/s at most. Speed up at 0.5 m/s² and brake at 0.8 m/s². Read the edge sensors at least 100 times a second and brake at once when one sees no table.
 - Backward: 50 mm/s, straight, 60 mm at most, and only over ground he has just driven.
 
-### 48. Try each joint, wheels lifted
+### 50. Try each joint, wheels lifted
 
 - Prop him so both wheels turn free. Keep fingers and hair away from the joints and wheels.
 - Switch on and move one servo at a time, a few degrees first.
@@ -403,12 +450,12 @@ Pièces : `neck_tube`
 - If he restarts, too much moves at once: the power bank gives 27 W at 9 V, by its maker's figures.
 - Switch off at any smell, heat or buzzing.
 
-### 49. Close the head
+### 51. Close the head
 
 - Plug the display's USB-C lead and the button wires in.
 - Put the front on and fix it with four M3 × 20 through the corners.
 
-### 50. Strap in the power bank
+### 52. Strap in the power bank
 
 - Stand it in the tray, port end toward his left. Bring both straps up and close them over the top, just snug, the overlap toward the back, clear of the fuse board.
 - Leave the space behind it empty: it is there in case the bank swells.
@@ -416,23 +463,23 @@ Pièces : `neck_tube`
 - Plug the charging socket's lead into the bank's USB-C port.
 - Never open, drill or squeeze the bank. Take it out if it swells or gets hot.
 
-### 51. Close the back
+### 53. Close the back
 
 - Glue the name on its plate and the plate in its recess.
 - With the switch off, tuck the wires in.
 - Slide the back straight on: its two lips go inside the front's cheeks, and its roof meets the front's. Fix it with four M3 × 12.
 
-### 52. Glue on the orange marks
+### 54. Glue on the orange marks
 
 - Two on the chin and two on each toe, with tiny dots of glue.
 
-### 53. First drive, on the floor
+### 55. First drive, on the floor
 
 - Start on the floor, not on a table, and stay beside him.
 - Try the edge sensors on a low board before you trust them. They should stop him at an edge, but a dark or shiny table can fool them.
 - Do not leave him running alone.
 
-### 54. Charge him
+### 56. Charge him
 
 - Switch him off first, every time. The bank's maker does not say it can charge and power him at once.
 - Plug a USB-C charger into the socket on his back. The back stays on.

@@ -7,8 +7,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { ETAPES, MODELES, PIECES } from "./donnees.js?v=357c63be3c";
-import { NOMS, PROCEDES, TEXTES } from "./etapes.js?v=bdba7ca6ec";
+import { ETAPES, MODELES, PIECES } from "./donnees.js?v=0a79a98964";
+import { NOMS, PROCEDES, TEXTES } from "./etapes.js?v=52418c5a2c";
 import * as sons from "./sons.js?v=7738c63bec";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];

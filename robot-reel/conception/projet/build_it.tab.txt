@@ -2,7 +2,7 @@
  "title": "Build it",
  "about": "Print, wire and put him together",
  "show": "build",
- "format": "3.0",
+ "format": "3.148",
  "buy": [
   {
    "name": "Aluminium round tube, 20 mm outside, 2 mm wall",
@@ -19,6 +19,24 @@
    "step": {
     "title": "Saw the neck tube",
     "note": "Clamp it gently in a vise with cloth round it.\nCut {neck_tube.top - neck_tube.bottom as length} with a hacksaw and file both ends smooth, inside too: wires rub there.",
+    "with": "hand"
+   }
+  },
+  {
+   "name": "Aluminium round tube, 6 mm outside, 1.5 mm wall",
+   "note": "For the antenna. Its 3 mm bore takes three thin wires.",
+   "size": [
+    "250 mm",
+    "6 mm",
+    "6 mm"
+   ],
+   "color": "#b9bdc4",
+   "pieces": [
+    "antenna.part"
+   ],
+   "step": {
+    "title": "Saw the antenna stem",
+    "note": "Clamp the tube gently between two grooved wooden blocks.\nCut {antenna.top - antenna.bottom as length} with a hacksaw. Round both mouths inside with a small file, until a wire slides through without a scratch.",
     "with": "hand"
    }
   },
@@ -123,7 +141,7 @@
   },
   {
    "name": "74AHCT125 chip",
-   "note": "Lifts the light signal from 3.3 V to 5 V.",
+   "note": "Lifts the two light signals, keys and antenna, from 3.3 V to 5 V.",
    "count": 1
   },
   {
@@ -141,6 +159,17 @@
   },
   {
    "name": "Silicone wire: 20 gauge red and black, 28 gauge in several colours",
+   "count": 1,
+   "note": "The 28 gauge must be thin-skinned, 1.2 mm outside or less: three go down the antenna."
+  },
+  {
+   "name": "0.1 µF ceramic capacitor",
+   "note": "For the antenna's light.",
+   "count": 1
+  },
+  {
+   "name": "3-way plug and socket on wires, JST-SM",
+   "note": "So that the head shell can still come off.",
    "count": 1
   },
   {
@@ -151,11 +180,12 @@
    "note": "Two pieces, 25 cm each, for the power bank."
   },
   {
-   "name": "Superglue gel and hot glue"
+   "name": "Superglue gel, hot glue and clear two-part epoxy",
+   "note": "Epoxy for the antenna’s ball. Superglue fogs clear acrylic, and threadlocker cracks it."
   },
   {
    "name": "PLA, PETG and flexible TPU filament",
-   "note": "Brown, dark grey, light grey, orange, yellow, green, red, blue, magenta and pale translucent. Any one PETG will do for the hidden parts."
+   "note": "Brown, dark grey, light grey, orange, yellow, green, red, blue and pale translucent. Any one PETG will do for the hidden parts."
   }
  ],
  "tools": [
@@ -163,12 +193,13 @@
   "Soldering iron, with a tip for heat-set inserts",
   "2 mm and 2.5 mm hex keys, one of them long",
   "Small Phillips screwdrivers",
-  "5.5 mm wrench",
+  "5.5 mm wrench and two 10 mm wrenches",
   "Multimeter",
   "Servo tester",
   "Wire strippers and side cutters",
   "Hacksaw, vise and file",
-  "Drill with 3.3 mm and 8 mm bits",
+  "Drill with 3.3 mm, 5.3 mm and 8 mm bits",
+  "M6 tap and M6 die, with their handles",
   "Computer with a USB cable",
   "Safety glasses"
  ],
@@ -178,8 +209,8 @@
    "note": "Before printing, measure one large servo: its ear holes should be 49.5 mm apart one way and 10 mm the other, and its case 40 × 20 mm.\nMeasure the display: 164 × 97 mm.\nIf yours differ, change the design before you print."
   },
   {
-   "title": "Plan the antenna print",
-   "note": "The antenna and its ball are one flexible piece, so the ball should not pull off.\nPrint it standing up, with supports. For a magenta ball, set a filament change at 44.5 mm.\nThe ball is small enough to choke a small child. Throw the antenna away if it tears."
+   "title": "Know the antenna's ball",
+   "note": "Use clear acrylic, not real glass: glass breaks into sharp pieces.\nThe ball is small enough to choke a small child. Screw it on and glue it, and throw it away if it cracks or loosens.\nA clear ball can focus the sun. Do not leave him in strong sun near curtains or paper."
   },
   {
    "title": "Know what this kit leaves out",
@@ -188,7 +219,8 @@
  ],
  "made": {
   "neck_tube.part": "saw",
-  "ballast.part": "saw"
+  "ballast.part": "saw",
+  "antenna.part": "saw"
  },
  "making": [
   {
@@ -222,13 +254,83 @@
      "with": "cordless"
     }
    ]
+  },
+  {
+   "parts": [
+    "antenna.part"
+   ],
+   "inputs": [
+    "method = Saw"
+   ],
+   "steps": [
+    {
+     "title": "Thread both ends of the stem",
+     "note": "Hold it upright between grooved wooden blocks in a vise.\nCut an M6 thread with a die and a drop of oil: 8 mm long on the top end, 13 mm on the other. Turn back often to break the chips, then clean the bore.",
+     "do": [
+      {
+       "tool": "die",
+       "at": [
+        0,
+        0,
+        "{antenna.top}"
+       ],
+       "d": 6,
+       "size": "M6",
+       "in": "vise",
+       "up": "+z"
+      },
+      {
+       "tool": "die",
+       "at": [
+        0,
+        0,
+        "{antenna.bottom}"
+       ],
+       "d": 6,
+       "size": "M6",
+       "in": "vise",
+       "up": "-z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "parts": [
+    "antenna_globe.part"
+   ],
+   "inputs": [
+    "method = buy"
+   ],
+   "steps": [
+    {
+     "title": "Drill the clear ball",
+     "note": "Bore an 18 mm hole in two wooden blocks and clamp the ball between them, never in your hand. Wear safety glasses.\nDrill 5.3 mm wide and 20.5 mm deep toward the middle, slowly, with a little water, and clear the chips often.",
+     "do": {
+      "tool": "drill_press",
+      "on": "light_well",
+      "in": "clamps",
+      "up": "-z"
+     }
+    },
+    {
+     "title": "Tap the ball",
+     "note": "Keep the ball in its blocks. Cut the M6 thread by hand in the first 7.5 mm only, turning back often.\nWash with soapy water, not alcohol: it can crack acrylic.",
+     "do": {
+      "tool": "tap",
+      "on": "thread",
+      "size": "M6",
+      "in": "clamps",
+      "up": "-z"
+     }
+    }
+   ]
   }
  ],
  "flexible": [
   "speaker",
   "band_l",
-  "band_r",
-  "antenna"
+  "band_r"
  ],
  "steps": [
   {
@@ -1175,7 +1277,7 @@
   },
   {
    "title": "Wire the sound and lights",
-   "note": "Computer 39 to BCLK, 40 to LRC and 41 to DIN on the sound amplifier.\nComputer 42 goes to an input of the 74AHCT125. Its output goes through 330 Ω to DIN on the first strip.\nFeed the chip 5 V and ground, and tie that gate's enable pin to ground.",
+   "note": "Computer 39 to BCLK, 40 to LRC and 41 to DIN on the sound amplifier.\nComputer 42 goes to an input of the 74AHCT125. Its output goes through 330 Ω to DIN on the first strip.\nFeed the chip 5 V and ground, and tie that gate's enable pin to ground.\nThe antenna has its own signal: computer 48 to a second input of the chip, its output through another 330 Ω to the green wire that goes up the neck. Tie that enable pin to ground too.",
    "wires": [
     {
      "color": [
@@ -1603,8 +1705,52 @@
    ]
   },
   {
+   "title": "Wire the antenna's light",
+   "note": "Sand the light's rim down to its 5 mm body. Find its four legs in its own data sheet: makers order them differently.\nTrim them to 3.5 mm. Solder a red wire to 5 V, black to ground, green to data in, each 25 cm. Leave data out free.\nCover each joint with thin heat-shrink. Lead the wires down the stem until the joints are just above it.\nBelow the stem, solder the 0.1 µF capacitor across red and black, then the 3-way plug.\nCheck that no wire touches the metal stem.",
+   "moves": [
+    {
+     "on": "antenna",
+     "up": "+z"
+    },
+    {
+     "add": "antenna_led",
+     "on": "antenna",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Screw on the clear ball",
+   "note": "First light it from a 5 V test program and try red, green and blue.\nPut clear epoxy on the short thread only, screw the ball on until the light sits in its hole, and leave it a day.\nThen pull and twist hard. If it moves, do not use it.\nRun one nut and one wide washer up the long thread.",
+   "moves": [
+    {
+     "on": "antenna",
+     "up": "+z"
+    },
+    {
+     "add": "antenna_globe",
+     "on": "antenna",
+     "from": "+z",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "antenna_nut_top",
+     "on": "antenna",
+     "from": "-z",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "antenna_washer_top",
+     "on": "antenna",
+     "from": "-z"
+    }
+   ]
+  },
+  {
    "title": "Prepare the head shell",
-   "note": "Fix the volume control through the right-hand cheek with its nut, and push the knob on. That cheek is his left.\nPush the antenna in from the top until its foot snaps through.\nPress the small bearing in the nod frame, then fix the frame to the head's floor from below with four M3 × 8.",
+   "note": "Fix the volume control through the right-hand cheek with its nut, and push the knob on. That cheek is his left.\nPut the antenna through the top of the head. Inside, add the other wide washer and nut. Hold the outer nut and tighten the inner one gently: the top is plastic.\nPress the small bearing in the nod frame, then fix the frame to the head's floor from below with four M3 × 8.",
    "moves": [
     {
      "on": "head_shell",
@@ -1630,9 +1776,19 @@
     {
      "add": "antenna",
      "on": "head_shell",
-     "from": "+z",
-     "by": "press",
-     "with": "hand"
+     "from": "+z"
+    },
+    {
+     "add": "antenna_washer_low",
+     "on": "antenna",
+     "from": "-z"
+    },
+    {
+     "add": "antenna_nut_low",
+     "on": "antenna",
+     "from": "-z",
+     "by": "screw",
+     "with": "wrench"
     },
     {
      "add": "nod_bearing",
@@ -1660,7 +1816,7 @@
   },
   {
    "title": "Set the head on the neck",
-   "note": "Lead the wires for the head down the tube first: display 5 V pair, buttons, volume and 3V3.\nLower the head over the neck, nod servo centred and head level.\nFix the horn with four M3 × 10.\nOther side: put the three shims between the neck and the bearing, then the M4 × 10 screw. A longer one would hit the servo.",
+   "note": "Lead the wires for the head down the tube first: display 5 V pair, buttons, volume, 3V3, and the antenna’s red, black and green.\nLower the head over the neck, nod servo centred and head level.\nFix the horn with four M3 × 10.\nOther side: put the three shims between the neck and the bearing, then the M4 × 10 screw. A longer one would hit the servo.",
    "moves": [
     {
      "add": "head_shell",
@@ -1683,19 +1839,21 @@
   },
   {
    "title": "Wire the head to the body",
-   "note": "Buttons: shared wire to computer 7, with 10 kΩ from there to 3V3. Ground wire to G.\nVolume: middle leg to 6, outer legs to 3V3 and G.\nDisplay: its 5 V pair to the small 5 V supply's OUT and GND.\nLeave a loose loop at both ends of the tube, then turn the head 45° each way by hand, servo unplugged. Nothing may pull.",
+   "note": "Buttons: shared wire to computer 7, with 10 kΩ from there to 3V3. Ground wire to G.\nVolume: middle leg to 6, outer legs to 3V3 and G.\nDisplay: its 5 V pair to the small 5 V supply's OUT and GND.\nAntenna: join its 3-way plug. Red to the small 5 V supply's OUT, black to GND, green to the 330 Ω from the chip.\nLeave a loose loop at both ends of the tube, then turn the head 45° each way by hand, servo unplugged. Nothing may pull.",
    "show": [
     "neck_tube",
     "body_computer",
     "buck_5v",
     "button_board",
     "volume_pot",
-    "display"
+    "display",
+    "antenna",
+    "antenna_globe"
    ]
   },
   {
    "title": "Load the two programs",
-   "note": "Main switch off, computer's 5V plug off. Then connect USB, first to the body computer, then to the display.\nThe display draws the face. The two talk by radio (ESP-NOW), so no signal wire runs between them.\nRead robot-reel/README.md first: it gives the set-up of each servo, wheel and edge sensor. He refuses to wake up until all eight servos are set.\nTo let him drive, lift him for a moment: each edge sensor must first show that it sees a drop.\nThe program must move one large servo at a time, or two small ones, with the wheels stopped. Between moves it should stop the servos’ signals, so a stuck one does not keep pushing: these servos cannot report a jam.\nIt must keep the lights under 20 % brightness, and stop everything if it hears nothing for a second.\nForward: 80 mm/s at most. Speed up at 0.5 m/s² and brake at 0.8 m/s². Read the edge sensors at least 100 times a second and brake at once when one sees no table.\nBackward: 50 mm/s, straight, 60 mm at most, and only over ground he has just driven.",
+   "note": "Main switch off, computer's 5V plug off. Then connect USB, first to the body computer, then to the display.\nThe display draws the face. The two talk by radio (ESP-NOW), so no signal wire runs between them.\nRead robot-reel/README.md first: it gives the set-up of each servo, wheel and edge sensor. He refuses to wake up until all eight servos are set.\nTo let him drive, lift him for a moment: each edge sensor must first show that it sees a drop.\nThe program must move one large servo at a time, or two small ones, with the wheels stopped. Between moves it should stop the servos’ signals, so a stuck one does not keep pushing: these servos cannot report a jam.\nIt must keep all lights, the antenna too, under 20 % brightness, and stop everything if it hears nothing for a second.\nForward: 80 mm/s at most. Speed up at 0.5 m/s² and brake at 0.8 m/s². Read the edge sensors at least 100 times a second and brake at once when one sees no table.\nBackward: 50 mm/s, straight, 60 mm at most, and only over ground he has just driven.",
    "show": [
     "body_computer",
     "display"

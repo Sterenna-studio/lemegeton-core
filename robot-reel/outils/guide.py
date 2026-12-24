@@ -5,9 +5,11 @@ from pathlib import Path
 
 ici = Path(__file__).resolve().parent.parent / "conception"
 d = json.loads((ici / "projet" / "build_it.tab.txt").read_text(encoding="utf8"))
-# Seule cote calculée du guide : la longueur du tube du cou.
-TUBE = "{neck_tube.top - neck_tube.bottom as length}"
-def texte(t): return t.replace(TUBE, "76 mm").strip()
+# Les deux cotes calculées du guide : le tube du cou et la tige de l'antenne.
+COTES = {"{neck_tube.top - neck_tube.bottom as length}": "76 mm", "{antenna.top - antenna.bottom as length}": "48.5 mm"}
+def texte(t):
+    for formule, valeur in COTES.items(): t = t.replace(formule, valeur)
+    return t.strip()
 def bloc(etape, n=None):
     s = f"### {f'{n}. ' if n else ''}{texte(etape['title'])}\n\n"
     if etape.get("note"): s += "\n".join(f"- {l}" for l in texte(etape["note"]).split("\n")) + "\n\n"

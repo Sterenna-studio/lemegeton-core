@@ -1,15 +1,20 @@
 partdown 2
-// Soft whip with its ball, printed in one piece. It bends instead of poking. In the robot's axes, head level.
-part "Antenna" {
-  material "TPU"
-  color "#55534f"
-  made by print(walls: 4, infill: 100)
-  sketch stem_view on xz { stem = polygon([[0, 372], [5.6, 372], [4, 376.6], [4, 380], [17, 380], [15, 387], [5, 387], [3.2, 392], [3.2, 426], [0, 426]]) }
-  stem = revolve(stem_view, axis: y)
-  // why: one piece with the stem, not pushed on, so a small child should not be able to pull a choking-size ball off
-  sketch ball_view on xz { half = path([0, 416.47], line([3.2, 416.47]), line([6.364, 419.636]), arc([0, 435], through: [9, 426]), line([0, 416.47])) }
-  ball = revolve(ball_view, axis: y)
-  color ball.sides "#ff3dff"
+// Slim straight stem of the antenna; the light's three wires run inside. In the robot's axes, head level.
+part "Antenna stem" {
+  material "6061-T6"
+  color "#b9bdc4"
+  bought
+  designation "Aluminium round tube 6 x 1.5 mm, cut to 48.5 mm, M6 thread at both ends"
+  param top: length = 417.5 in 412..424 "Upper end"
+  param bottom: length = 369 in 366..371 "Lower end"
+  sketch plan on xy(bottom) { tube = circle(d: 6) - circle(d: 3) }
+  tube = extrude(plan, top - bottom)
+  // why: wires pass both mouths, so no sharp rim there
+  mouths = chamfer(edges(tube.top + tube.bottom), 0.3)
   frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame print_bed = place(stem.bottom, at: [0, 0])
+  frame light = place(origin: [0, 0, top + 4], z: [0, 0, 1], x: [1, 0, 0])
+  frame washer_top = place(origin: [0, 0, 380], z: [0, 0, 1], x: [1, 0, 0])
+  frame nut_top = place(origin: [0, 0, 381.6], z: [0, 0, 1], x: [1, 0, 0])
+  frame washer_low = place(origin: [0, 0, 377.6], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_low = place(origin: [0, 0, 376], z: [0, 0, -1], x: [1, 0, 0])
 }
