@@ -19,6 +19,8 @@ mais pas encore jouable), le set BZH01, le wiki `bzh-universe`, `nitro-clicker`.
 | Aligax-13, son journal | salle des machines | BZH02_SC003 |
 | Sniky et Mini-Titan, le jardin | couloir | BZH02_SE004, BZH02_CP002 |
 | Mini-Titan en personne, un petit chien robot | jardin | BZH02_CP002, BZH02_SE004 |
+| La barre, et piloter en écoutant l’esprit du vaisseau | passerelle | BZH02_RO002 (Interface Chamanique) |
+| Le fauteuil du commandant | passerelle | BZH02_MC001 |
 | Champignons lumineux | jardin | BZH01_RT003 (Deep Forest) |
 | Lianes qui murmurent | jardin | BZH01_CT005 (Neon Forest) |
 | Germes technologiques | jardin | BZH01_CO002 (Techseed Core) |
@@ -30,6 +32,9 @@ mais pas encore jouable), le set BZH01, le wiki `bzh-universe`, `nitro-clicker`.
 Inventés pour le jardin, sans source : la serre vitrée, le menhir au triskel, le pommier, le bassin et ses deux poissons,
 la niche rouge, et l’idée que les récoltes remplissent les bonbonnes. La carte dit Mini-Titan « transformé en tank de
 combat » : ici il est resté un chien de compagnie, **sans aucune arme**.
+
+Inventés pour la passerelle, sans source : la barre de bateau en bois, la table des étoiles, les anneaux du courant, et
+Blip qui donne le code de la porte contre un biscuit (il refusait, tant que la pièce était fermée).
 
 ## Les escales
 

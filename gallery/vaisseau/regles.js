@@ -3,8 +3,8 @@
 //
 // Rien n'est jamais perdu : une panne qui attend coûte de l'énergie, pas davantage, et le temps
 // s'arrête quand la page est fermée ou cachée.
-import { ESCALES, TRACES } from "./chroniques.js?v=e739581cae";
-import { BACS, BORNES, COULOIR, ENCOMBRE, NOYAU, PIECES, SOCLES, VIDES, pieceDe } from "./plan.js?v=e05762d971";
+import { ESCALES, TRACES } from "./chroniques.js?v=e86b279a5d";
+import { BACS, BORNES, COULOIR, ENCOMBRE, NOYAU, PIECES, SOCLES, VIDES, pieceDe } from "./plan.js?v=f62675aade";
 
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -27,12 +27,14 @@ export const REGIMES = [
 ];
 /** Dans l'ordre où le bord les coupe quand l'énergie manque : le dernier d'abord. */
 export const RESEAUX = [
-  { id: "couloir", label: "Couloir", cout: 1, sans: "Le couloir est dans le noir, ses portes s’ouvrent à la main." },
+  { id: "couloir", label: "Couloir et passerelle", cout: 1, sans: "Le couloir et la passerelle sont dans le noir, les portes s’ouvrent à la main." },
   { id: "baie", label: "Baie des corps", cout: 2, sans: "Sans énergie, la baie n’envoie plus et ne recharge plus." },
   { id: "machines", label: "Salle des machines", cout: 1, sans: "La salle des machines n’a plus que la lueur du noyau." },
   { id: "jardin", label: "Jardin", cout: 1, sans: "Le jardin s’endort : rien n’y pousse dans le noir, mais rien n’y meurt." },
   { id: "propulsion", label: "Propulsion", cout: 3, sans: "Moteurs coupés : le vaisseau dérive." },
 ];
+/** Le réseau qui éclaire une pièce : la passerelle est branchée sur celui du couloir, le dernier que le bord coupe. */
+export const reseauDe = (piece) => (piece === "passerelle" ? "couloir" : piece);
 export const BONBONNES_MAX = 10, PERTE = 2; // une panne coûte deux unités
 const REMPLIR = 1 / 24, STABLE_MINI = 25; // bonbonne par unité et par seconde
 
@@ -112,6 +114,26 @@ export function soignerBac(jardin, energie, i) {
   return quoi;
 }
 
+// --- tenir la barre ---
+/** Un anneau toutes les « ecart » secondes ; le traverser, à « rayon » près, rend un peu d'énergie. Raté : rien de perdu. */
+export const ANNEAUX = { ecart: 1.5, rayon: .32, rend: .2, elan: .35 };
+/** Où est l'anneau i, de -1 à 1 : [droite, haut]. */
+export const anneau = (i) => [.72 * Math.sin(i * .85 + .4), .5 * Math.sin(i * .62 + 2)];
+const PILOTES = ["a02", "a01", "navire"]; // il faut des mains, ou être le vaisseau
+export const pilotePour = (actif) => (PILOTES.includes(actif) ? actif : PILOTES[0]);
+export const barreNeuve = () => ({ x: 0, y: 0, t: 0, angle: 0, elan: 0, passes: 0, vus: 0 });
+/** Fait passer dt secondes ; ordre : [droite, haut], de -1 à 1. Rend true (anneau traversé), false (raté) ou null. */
+export function barrer(b, dt, ordre, poussee = 1) {
+  const vit = 1.35;
+  b.x = borne(b.x + borne(ordre[0], -1, 1) * vit * dt, -1.1, 1.1); b.y = borne(b.y + borne(ordre[1], -1, 1) * vit * dt, -.9, .9);
+  b.angle += (borne(ordre[0], -1, 1) * 1.1 - b.angle) * (1 - Math.exp(-dt * 6));
+  const i = Math.floor(b.t / ANNEAUX.ecart); b.t += dt * poussee;
+  let fait = null;
+  if (Math.floor(b.t / ANNEAUX.ecart) > i) { const [x, y] = anneau(i); fait = Math.hypot(x - b.x, y - b.y) <= ANNEAUX.rayon; b.vus += 1; if (fait) b.passes += 1; }
+  b.elan = borne(b.elan + (fait ? .34 : fait === false ? -.34 : 0), 0, 1);
+  return fait;
+}
+
 // --- la charge des corps ---
 export const FAIBLE = 15;
 /** Charge après dt secondes ; allant : 0 à l'arrêt, 1 à pleine vitesse. Un corps vide avance encore, lentement. */
@@ -170,13 +192,13 @@ export function lire(stockage = parDefaut()) {
   const connus = (l, d) => new Set((Array.isArray(l) ? l : []).filter((id) => d.some((x) => x.id === id)));
   const escale = ESCALES.some((e) => e.id === b.escale) ? b.escale : "large";
   const neuf = jardinNeuf(), jardin = { bacs: BACS.map((_, i) => { const m = b.jardin?.bacs?.[i], n0 = neuf.bacs[i]; return { pousse: nombre(m?.pousse, 0, 1, n0.pousse), eau: nombre(m?.eau, 0, 1, n0.eau) }; }), recoltes: Math.floor(nombre(b.jardin?.recoltes, 0, 1e6, 0)) };
-  return { actif: corpsDe(b.actif) ? b.actif : "a02", corps, energie, jardin, escale, traces: connus(b.traces, TRACES), escales: connus(b.escales, ESCALES).add(escale), ecriture };
+  return { actif: corpsDe(b.actif) ? b.actif : "a02", corps, energie, jardin, anneaux: Math.floor(nombre(b.anneaux, 0, 1e6, 0)), escale, traces: connus(b.traces, TRACES), escales: connus(b.escales, ESCALES).add(escale), ecriture };
 }
-export function ecrire({ actif, corps, energie, jardin = jardinNeuf(), escale = "large", traces = [], escales = [] }, stockage = parDefaut()) {
+export function ecrire({ actif, corps, energie, jardin = jardinNeuf(), anneaux = 0, escale = "large", traces = [], escales = [] }, stockage = parDefaut()) {
   const a = (v) => Math.round(v * 10) / 10;
   try {
     stockage?.setItem(CLE_VAISSEAU, JSON.stringify({
-      v: VERSION, actif, escale, traces: [...traces], escales: [...escales], corps: Object.fromEntries(Object.entries(corps).map(([id, c]) => [id, { x: a(c.x), z: a(c.z), cap: a(c.cap), charge: a(c.charge) }])),
+      v: VERSION, actif, anneaux, escale, traces: [...traces], escales: [...escales], corps: Object.fromEntries(Object.entries(corps).map(([id, c]) => [id, { x: a(c.x), z: a(c.z), cap: a(c.cap), charge: a(c.charge) }])),
       jardin: { recoltes: jardin.recoltes, bacs: jardin.bacs.map((b) => ({ pousse: Math.round(b.pousse * 1000) / 1000, eau: Math.round(b.eau * 1000) / 1000 })) },
       energie: { ...energie, cellules: Math.round(energie.cellules * 100) / 100, stabilite: a(energie.stabilite), prochaine: a(energie.prochaine) },
     }));

@@ -614,6 +614,19 @@ cas("vaisseau : le jardin pousse à la lumière et à l'eau, attend sinon, et no
   assert.equal(BORD.lire(s).jardin.bacs[2].pousse, .42); assert.equal(BORD.lire(s).jardin.recoltes, 3);
   const p = BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: JSON.stringify({ v: 1, jardin: { bacs: [{ pousse: 9, eau: "x" }], recoltes: -2 } }) })); assert.equal(p.jardin.bacs[0].pousse, 1); assert.equal(p.jardin.bacs.length, 4); assert.equal(p.jardin.recoltes, 0);
 });
+cas("vaisseau : la barre se tient, un anneau raté ne coûte rien, et l'on peut tous les traverser", () => {
+  const joue = (ordre) => { const b = BORD.barreNeuve(); for (let t = 0; t < 60; t += 1 / 30) BORD.barrer(b, 1 / 30, ordre(b)); return b; };
+  const suit = (b) => { const [x, y] = BORD.anneau(Math.floor(b.t / BORD.ANNEAUX.ecart)); return [(x - b.x) * 5, (y - b.y) * 5]; };
+  const bon = joue(suit), rien = joue(() => [0, 0]);
+  assert.ok(bon.vus >= 39 && bon.passes === bon.vus && bon.elan === 1, `${bon.passes}/${bon.vus}`); assert.ok(rien.passes < rien.vus / 2 && rien.elan >= 0);
+  const fou = joue(() => [9, -9]); assert.ok(Math.abs(fou.x) <= 1.1 && Math.abs(fou.y) <= .9);
+  const arret = BORD.barreNeuve(); assert.equal(BORD.barrer(arret, 5, [0, 0], 0), null); assert.equal(arret.t, 0, "moteurs coupés, les anneaux attendent");
+  for (const c of BORD.CORPS) assert.ok(BORD.corpsDe(BORD.pilotePour(c.id))); assert.equal(BORD.pilotePour("d01"), "a02"); assert.equal(BORD.pilotePour("navire"), "navire");
+  for (const p of PLANV.PIECES.filter((q) => q.prete)) assert.ok(BORD.RESEAUX.some((r) => r.id === BORD.reseauDe(p.id)), p.id);
+  for (const l of PLANV.LIEUX) assert.equal(PLANV.pieceDe(l.x, l.z), l.piece, l.id);
+  const s = memoire(), n = BORD.lire(s); assert.equal(n.anneaux, 0); n.anneaux = 12; BORD.ecrire(n, s); assert.equal(BORD.lire(s).anneaux, 12);
+  const la = [null, ...PLANV.LIEUX]; for (const a of la) for (const b of la) { const l = BORD.cables(a, b); for (let i = 1; i < l.length; i += 1) assert.equal(l[i].filter((v, k) => Math.abs(v - l[i - 1][k]) > 1e-6).length, 1); }
+});
 cas("vaisseau : mémoire gardée, abîmée, hors du sol ou plus récente", () => {
   const s = memoire(), n = BORD.lire(s); n.actif = "d01"; n.corps.r01.x = 300; n.corps.r01.z = 0; n.energie.reparations = 4; BORD.ecrire(n, s);
   const l = BORD.lire(s); assert.equal(l.actif, "d01"); assert.equal(l.corps.r01.x, 300); assert.equal(l.energie.reparations, 4);

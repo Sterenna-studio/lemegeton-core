@@ -2,9 +2,9 @@
 // vient, dort quand la lumière est coupée et rapporte la balle. Un compagnon, sans aucune arme.
 import * as THREE from "three";
 import { boisDe } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, CUIVRE, SOMBRE, neon, pave, piece, uni } from "./commun3d.js?v=1349466fda";
+import { CLAIR, CUIVRE, SOMBRE, neon, pave, piece, uni } from "./commun3d.js?v=3484eebc1c";
 import { fondre } from "../salle3d/fusion.js?v=0cdbc6fee4";
-import { BORNES, JARDIN, MEUBLES, NICHE } from "./plan.js?v=e05762d971";
+import { BORNES, JARDIN, MEUBLES, NICHE } from "./plan.js?v=f62675aade";
 import { elargir, trajet } from "../espace/trajet.js?v=6b85610f58";
 
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));

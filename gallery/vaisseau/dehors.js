@@ -2,8 +2,8 @@
 // dessiné par le code. Une escale = une fonction qui remplit un groupe et rend sa façon de bouger.
 import * as THREE from "three";
 import { suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, SOMBRE, metal, neon, pave, piece, plaque } from "./commun3d.js?v=1349466fda";
-import { COULOIR, JARDIN } from "./plan.js?v=e05762d971";
+import { CLAIR, SOMBRE, metal, neon, pave, piece, plaque } from "./commun3d.js?v=3484eebc1c";
+import { COULOIR, HAUT, JARDIN, PASSERELLE } from "./plan.js?v=f62675aade";
 
 const T = Math.PI * 2;
 /** Un triskel : trois spirales qui partent du centre. */
@@ -129,6 +129,10 @@ export function construireDehors() {
   const verre = new THREE.MeshStandardMaterial({ color: "#bfeed0", transparent: true, opacity: .13, roughness: .04, metalness: .3, side: THREE.DoubleSide, depthWrite: false }), jx = (JARDIN.x0 + JARDIN.x1) / 2, lx = JARDIN.x1 - JARDIN.x0 + 30, pz = JARDIN.z1 - 200 + 16;
   const vitre = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, lx, 40, 1, true, 0, Math.PI / 2), verre); vitre.rotation.z = Math.PI / 2; vitre.scale.set(330, 1, pz); vitre.position.set(jx, 34, 200); toit.add(vitre);
   for (let i = 0; i < 6; i += 1) { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 364, 200), new THREE.Vector3(0, 364, 200 + pz), new THREE.Vector3(0, 34, 200 + pz)), a = new THREE.Mesh(new THREE.TubeGeometry(c, 24, i % 5 ? 4 : 8, 8), CLAIR); a.position.x = jx - lx / 2 + i * lx / 5; toit.add(a); }
+  // La passerelle : son toit et sa vitre de ce côté ; le reste est déjà en verre.
+  { const { x0: a, x1: b, z0: c, z1: d } = PASSERELLE, s = new THREE.Shape([[a - 10, c - 14], [b - 196, c - 14], [b + 16, c + 216], [b + 16, d + 16], [a - 10, d + 16]].map(([x, z]) => new THREE.Vector2(x, -z)));
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(b - a, HAUT - 18), new THREE.MeshStandardMaterial({ color: "#7cc8ff", transparent: true, opacity: .13, roughness: .05, metalness: .4, side: THREE.DoubleSide, depthWrite: false })); v.position.set((a + b) / 2, HAUT / 2 + 9, d + 8);
+    toit.add(bloc(s, HAUT - 2, HAUT + 40, metal("#22324d", { roughness: .3 }), 8), v); for (let i = 0; i < 5; i += 1) { const x = a + 6 + i * (b - a - 6) / 4; toit.add(pave(x - 5, x + 5, 16, HAUT, d + 2, d + 14, CLAIR, 2)); } toit.add(pave(a + 30, b - 30, HAUT + 16, HAUT + 22, d + 13, d + 17, bleu, 0)); }
   toit.visible = false;
 
   // Les escales ne sont construites que le jour où l'on y va.
