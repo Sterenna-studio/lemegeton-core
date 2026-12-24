@@ -256,7 +256,7 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
   .vignette { scroll-snap-align: start; }
 }
 @media (prefers-reduced-motion: reduce) { .vignette { transition: none; } .vignette:hover { transform: none; } }
-.topbar nav a[aria-current="page"] { color: var(--acid); }
+.topbar nav a[aria-current] { color: var(--acid); }
 /* Petit écran : le menu défile dans sa bande, pas la page entière. */
 @media (max-width: 850px) { .topbar .wordmark { flex: none; max-width: 150px; margin-right: 18px; } .topbar nav { min-width: 0; overflow-x: auto; scrollbar-width: none; } .topbar nav a { flex: none; white-space: nowrap; } }
 /* Accueil : la boucle des versions (accueil/boucle.js) et la présentation du projet. */
