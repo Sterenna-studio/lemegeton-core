@@ -9,7 +9,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { ETAPES, MODELES, PIECES } from "./donnees.js?v=357c63be3c";
 import { NOMS, PROCEDES, TEXTES } from "./etapes.js?v=bdba7ca6ec";
-import * as sons from "./sons.js?v=a822f64096";
+import * as sons from "./sons.js?v=7738c63bec";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const calme = matchMedia("(prefers-reduced-motion: reduce)");

@@ -1,48 +1,19 @@
-// Sons de la page Fabrication, calculés dans le navigateur (aucun fichier, aucun enregistrement). Coupés tant
-// qu'on ne les demande pas.
+// Sons de la page Fabrication. Coupés tant qu'on ne les demande pas ; rien n'est chargé avant.
 //
-// Un servo ne bourdonne pas, il engrène : à chaque dent qui passe, un petit choc fait sonner le boîtier.
-// On calcule donc une boucle de chocs, train d'engrenages par train d'engrenages, à la vitesse nominale ; la page
-// la joue plus ou moins vite selon la vitesse vraie de l'articulation, et la hauteur suit, au démarrage comme à
-// l'arrêt. Les résonances du boîtier, elles, ne bougent pas. Chaque articulation a son propre moteur.
+// Moteurs : de vrais enregistrements CC0 (sons/, sources et découpe dans tools/sons/). Chaque articulation a sa
+// boucle, jouée plus ou moins vite selon la vitesse vraie : la hauteur monte au démarrage et retombe à l'arrêt.
+// Montage (pièces posées, vis, prises) : sons calculés ici.
 
 /** Suite pseudo-aléatoire fixe : le même moteur sonne toujours pareil. */
 function hasard(graine) { let s = graine >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function niveler(d, crete) { let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m) for (let i = 0; i < d.length; i++) d[i] *= crete / m; return d; }
 
-/**
- * Trains : tours par seconde de l'arbre, dents du pignon, force. Le premier est l'arbre du moteur.
- * boitier : résonances [Hz, netteté, gain]. balais : souffle du moteur. sol : roulement sur la table.
- */
+/** boucle : durée en s, donnée par fabriquer_sons.py ; allure : vitesse de lecture à la vitesse nominale. */
 export const MOTEURS = {
-  petit: { trains: [[60, 11, 1], [13, 10, .7], [3, 9, .55], [.75, 8, .3]], balais: .16, sol: 0, boitier: [[1150, 3, 1], [2450, 4, .8], [4300, 3, .4]], grave: 260, volume: 1.35 },
-  gros: { trains: [[37, 10, 1], [8, 9, .9], [2, 9, .8], [.5, 8, .45]], balais: .12, sol: 0, boitier: [[520, 2.5, 1], [1350, 3.5, .8], [2900, 3, .35]], grave: 130, volume: 1.35 },
-  roue: { trains: [[42, 12, .8], [7, 11, .8], [1.5, 10, .5]], balais: .1, sol: .5, boitier: [[380, 2, 1], [980, 3, .7], [2100, 3, .3]], grave: 80, volume: 1.1 },
+  petit: { boucle: 4.39476, allure: .84, volume: .75 },
+  gros: { boucle: 1.33837, allure: .92, volume: .95 },
+  roue: { boucle: 1.14381, allure: .95, volume: .6 },
 };
-
-/** Quatre secondes de moteur à la vitesse nominale, bouclables. */
-export function boucleMoteur(type, sr = 44100, graine = 1) {
-  const { trains, balais, sol } = MOTEURS[type], n = sr * 4, d = new Float32Array(n), r = hasard(graine);
-  for (const [tours, dents, force] of trains) {
-    const total = Math.round(tours * 4) * dents, roue = Math.max(dents, Math.round(dents * 3.4)); // la grande roue que mène le pignon
-    const pignon = Array.from({ length: dents }, () => .75 + .5 * r()), menee = Array.from({ length: roue }, () => .7 + .6 * r());
-    const long = Math.round(sr * Math.min(.004, .7 * 4 / total)), amorti = 5 / long;
-    for (let k = 0; k < total; k++) {
-      // Dents jamais identiques, pignon un peu excentré : c'est ce motif qui revient à chaque tour qu'on reconnaît.
-      const f = force * pignon[k % dents] * menee[k % roue] * (1 + .35 * Math.sin(2 * Math.PI * k / dents)) * (.9 + .2 * r());
-      const i0 = Math.round((k + (r() - .5) * .07) * n / total);
-      for (let i = 0; i < long; i++) d[(i0 + i + n) % n] += f * Math.exp(-i * amorti) * (Math.sin(Math.PI * i / long * 3) * .7 + (r() - .5) * .9);
-    }
-  }
-  // Balais sur le collecteur : un souffle haché, trois fois par tour ; roulement : un souffle grave.
-  const arbre = Math.round(trains[0][0] * 4) * 3; let avant = 0, lent = 0;
-  for (let i = 0; i < n; i++) {
-    const b = r() * 2 - 1, haut = b - avant; avant = b; lent += (b - lent) * .02;
-    d[i] += balais * haut * (.35 + .65 * Math.abs(Math.sin(Math.PI * arbre * i / n))) + sol * lent * 6 * (.8 + .2 * Math.sin(2 * Math.PI * 6 * i / n));
-  }
-  const m = 256; for (let i = 0; i < m; i++) d[i] = d[i] * i / m + d[n - m + i] * (1 - i / m); // raccord
-  return niveler(d.subarray(0, n - m), .95);
-}
 
 /** Vibrations propres qu'un choc réveille, chacune s'éteint à son rythme : [Hz, force, durée en s]. */
 function frapper(d, sr, t, force, modes, grain, r) {
@@ -77,34 +48,40 @@ let ctx = null, sortie, actif = false;
 const voix = new Map(), boucles = new Map(), alea = hasard(7);
 const tampon = (d) => { const b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.copyToChannel(d, 0); return b; };
 
+/** Rend une promesse : les moteurs sont chargés (un moteur introuvable reste muet, la page continue). */
 export function basculer(oui) {
   actif = oui;
+  let pret = Promise.resolve();
   if (oui && !ctx) {
     ctx = new AudioContext(); sortie = ctx.createDynamicsCompressor(); sortie.threshold.value = -14; sortie.ratio.value = 4;
     const v = ctx.createGain(); v.gain.value = .8; sortie.connect(v).connect(ctx.destination);
+    pret = Promise.all(Object.keys(MOTEURS).map(async (type) => {
+      try {
+        const r = await fetch(new URL(`./sons/${type}.mp3`, import.meta.url)); if (!r.ok) throw new Error(`${type}.mp3 : ${r.status}`);
+        boucles.set(type, await ctx.decodeAudioData(await r.arrayBuffer()));
+      } catch (e) { console.warn("Son de moteur absent", e); }
+    }));
   }
   if (ctx) oui ? ctx.resume() : ctx.suspend();
+  return pret;
 }
 
 function moteur(axe, type) {
   if (voix.has(axe)) return voix.get(axe);
-  const { boitier, grave, volume } = MOTEURS[type];
-  if (!boucles.has(type)) boucles.set(type, tampon(boucleMoteur(type, ctx.sampleRate, 11 + type.length)));
-  const s = ctx.createBufferSource(), g = ctx.createGain(), bas = ctx.createBiquadFilter(), direct = ctx.createGain(); s.buffer = boucles.get(type); s.loop = true;
-  bas.type = "highpass"; bas.frequency.value = grave; direct.gain.value = .22; g.gain.value = 0; s.connect(bas); bas.connect(direct).connect(g);
-  for (const [f, q, a] of boitier) { const b = ctx.createBiquadFilter(), p = ctx.createGain(); b.type = "bandpass"; b.frequency.value = f; b.Q.value = q; p.gain.value = a; bas.connect(b).connect(p).connect(g); }
-  g.connect(sortie); s.start(0, alea() * 3);
-  const v = { s, g, volume, ecart: .96 + .08 * alea(), tourne: false }; voix.set(axe, v); return v; // deux servos ne tournent jamais tout à fait pareil
+  const { boucle, allure, volume } = MOTEURS[type], s = ctx.createBufferSource(), g = ctx.createGain(), debut = .1; // le fichier déborde de .15 s de chaque côté
+  s.buffer = boucles.get(type); s.loop = true; s.loopStart = debut; s.loopEnd = debut + boucle; g.gain.value = 0;
+  s.connect(g).connect(sortie); s.start(0, debut + alea() * boucle);
+  const v = { s, g, volume, allure: allure * (.97 + .06 * alea()), tourne: false }; s.playbackRate.value = v.allure * .25; voix.set(axe, v); return v; // deux moteurs ne tournent jamais tout à fait pareil
 }
 function jouer(d, volume = 1) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tampon(d); g.gain.value = volume; s.connect(g).connect(sortie); s.start(); }
 
 /** Une articulation tourne : vitesse de 0 (arrêt) à 1 (nominale) ; effort : 1 à vide, plus quand elle soulève. */
 export function tourner(axe, type, vitesse, effort = 1) {
-  if (!actif || !ctx || (!vitesse && !voix.get(axe)?.tourne)) return;
+  if (!actif || !ctx || (!vitesse && !voix.get(axe)?.tourne) || (!voix.has(axe) && !boucles.has(type))) return;
   const v = moteur(axe, type), t = ctx.currentTime, va = vitesse > .01;
-  v.s.playbackRate.setTargetAtTime(Math.max(.12, vitesse * v.ecart * (1.06 - .06 * effort) * (.985 + .03 * alea())), t, va ? .07 : .05);
-  v.g.gain.setTargetAtTime(va ? v.volume * effort * (.35 + .65 * Math.min(1, vitesse)) : 0, t, va ? .02 : .035);
-  if (va !== v.tourne) { v.tourne = va; const d = new Float32Array(Math.round(ctx.sampleRate * .08)), k = type === "petit" ? 1 : .55; frapper(d, ctx.sampleRate, .001, 1, [[1700 * k, .7, .006], [3100 * k, .4, .004], [420 * k, .6, .01]], .0015, alea); jouer(niveler(d, va ? .18 : .3)); } // le jeu des dents se rattrape
+  v.s.playbackRate.setTargetAtTime(v.allure * (.25 + .75 * Math.min(1, vitesse)) * (1.06 - .06 * effort), t, va ? .06 : .05);
+  v.g.gain.setTargetAtTime(va ? v.volume * effort * (.45 + .55 * Math.min(1, vitesse)) : 0, t, va ? .02 : .035);
+  v.tourne = va;
 }
 export function taire() { for (const [a] of voix) tourner(a, "", 0); }
 

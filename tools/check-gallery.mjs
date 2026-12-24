@@ -158,6 +158,8 @@ for (const [page, courant] of [["espace/index.html", "./"], ["espace/v2/index.ht
   assert.ok(page.includes("Rien n’a été construit") && page.includes("quelqu’un de qualifié"), "fabrication : l’état du projet et la mise en garde doivent rester");
   const lire = async (f) => import(`data:text/javascript;base64,${Buffer.from(await readFile(join(dossier, f))).toString("base64")}`);
   const { ETAPES, MODELES, PIECES } = await lire("donnees.js"), { NOMS, PROCEDES, TEXTES } = await lire("etapes.js");
+  const { MOTEURS } = await import(pathToFileURL(join(dossier, "sons.js")).href);
+  for (const type of Object.keys(MOTEURS)) { const { size } = await stat(join(dossier, "sons", `${type}.mp3`)); assert.ok(size > 5_000 && size < 120_000, `fabrication : sons/${type}.mp3 absent, vide ou trop lourd`); }
   const glb = await readFile(join(dossier, "montage.glb")); assert.ok(glb.length < 1_300_000, "montage.glb : trop lourd pour la page");
   const g = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
   assert.deepEqual(g.scenes[0].nodes.map((n) => g.nodes[n].name), Object.keys(PIECES), "montage.glb et donnees.js : pièces différentes, relancer build-fabrication.mjs");

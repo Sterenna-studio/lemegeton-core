@@ -18,5 +18,7 @@ robot-reel/**/*.sh text eol=lf
 /08_AUDIT/**/*.png filter=lfs diff=lfs merge=lfs -text
 /robot-reel/conception/*.step filter=lfs diff=lfs merge=lfs -text
 /tools/lemegeton-3d/*.step filter=lfs diff=lfs merge=lfs -text
+/tools/sons/sources/*.mp3 filter=lfs diff=lfs merge=lfs -text
 /tools/lemegeton-3d/cao/stl/*.stl filter=lfs diff=lfs merge=lfs -text
 /robot-reel/conception/projet/** -text
+/gallery/reel/fabrication/sons/*.mp3 -text
