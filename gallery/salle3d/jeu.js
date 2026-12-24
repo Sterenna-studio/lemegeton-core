@@ -1,7 +1,7 @@
 // L'amitié et les missions de la salle 3D : les règles, sans DOM ni three.js (essayées par
 // tools/check-espace.mjs). L'amitié ne baisse jamais : une absence ne coûte rien.
 // Gardé dans ce navigateur, à part du reste : remettre la salle à zéro n'efface pas l'amitié.
-import { JOUR, MISSIONS, NIVEAUX, PETITS_RIENS, PLACES_CADEAUX } from "../catalogues/missions.js?v=c1f757562c";
+import { JOUR, MISSIONS, NIVEAUX, PETITS_RIENS, PLACES_CADEAUX } from "../catalogues/missions.js?v=5a68e40d72";
 import { chevauche, emprise } from "../espace/objets.js?v=1997f7978b";
 
 export const CLE_JEU = "lemegeton.amitie";

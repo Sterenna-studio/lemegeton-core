@@ -543,4 +543,61 @@ cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
   }
 });
 
+// --- le Gwen Ha Star (gallery/vaisseau/) ---
+const PLANV = await charger("vaisseau/plan.js"), BORD = await charger("vaisseau/regles.js");
+const { trajet: cheminBord, elargir: elargirBord } = await charger("espace/trajet.js");
+cas("vaisseau : tous les endroits et tous les postes s'atteignent, dans les deux sens", () => {
+  const rects = [...PLANV.VIDES, ...PLANV.MEUBLES].map((r) => elargirBord(r, PLANV.ENCOMBRE)), points = { ...Object.fromEntries(PLANV.LIEUX.map((l) => [l.id, l])), ...PLANV.SOCLES, ...PLANV.POSTES };
+  for (const [a, p] of Object.entries(points)) for (const [b, q] of Object.entries(points)) {
+    if (a === b) continue;
+    const f = cheminBord({ x: p.x, z: p.z }, { x: q.x, z: q.z }, rects, PLANV.BORNES).at(-1);
+    assert.ok(f && Math.hypot(f.x - q.x, f.z - q.z) < 1, `${a} → ${b} : pas de chemin`);
+  }
+});
+cas("vaisseau : chaque panne a son corps, chaque corps a sa panne", () => {
+  for (const p of Object.keys(BORD.PANNES)) {
+    assert.ok(BORD.corpsPour(p, "a02"), p);
+    assert.ok(p === "programme" || PLANV.POSTES[p], `${p} : poste manquant`);
+    const e = { ...BORD.etatNeuf(), panne: p }, non = BORD.CORPS.find((c) => !c.sait.includes(p));
+    assert.equal(BORD.reparer(e, non.id), false); assert.equal(e.panne, p);
+    assert.equal(BORD.reparer(e, BORD.corpsPour(p, "a02")), true); assert.equal(e.panne, null); assert.equal(e.reparations, 1);
+  }
+  for (const c of BORD.CORPS) assert.ok(c.sait.every((p) => BORD.PANNES[p]) && c.sait.length, c.id);
+  assert.equal(BORD.corpsPour("disjoncteur", "a01"), "a01", "il garde son corps s'il sait faire");
+});
+cas("vaisseau : l'énergie reste dans ses bornes, et laissé seul le bord ne meurt jamais", () => {
+  let h = 7; const hasard = () => (h = (h * 16807) % 2147483647) / 2147483647;
+  for (const regime of ["veille", "normal", "pousse"]) {
+    const e = BORD.etatNeuf(); e.regime = regime; for (const r of BORD.RESEAUX) e.reseau[r.id] = true;
+    const vus = new Set();
+    for (let t = 0; t < 7200; t += .5) {
+      for (const f of BORD.passer(e, .5, hasard)) vus.add(f.id);
+      assert.ok(e.cellules >= 0 && e.cellules <= 10 && e.stabilite >= 24 && e.stabilite <= 100);
+      if (e.panne && t % 300 === 0) BORD.reparer(e, BORD.corpsPour(e.panne, "a02"));
+    }
+    assert.ok(vus.has("panne")); if (regime !== "pousse") assert.ok(vus.has("coupure"), regime);
+    assert.ok(e.reseau.couloir, "le couloir reste allumé");
+  }
+  const e = BORD.etatNeuf(), suite = []; let avant = null;
+  for (let t = 0; t < 4000; t += 1) { BORD.passer(e, 1, hasard); if (e.panne) { assert.notEqual(e.panne, avant); avant = e.panne; suite.push(avant); BORD.reparer(e, BORD.corpsPour(e.panne, "a02")); } }
+  assert.equal(new Set(suite).size, 5, "les cinq pannes arrivent");
+});
+cas("vaisseau : l'envoi suit les câbles, de n'importe quel corps à n'importe quel autre", () => {
+  const la = [null, ...Object.values(PLANV.SOCLES), ...Object.values(PLANV.POSTES)];
+  for (const a of la) for (const b of la) {
+    const l = BORD.cables(a, b); if (a === b) continue;
+    assert.ok(l.length >= 3 && l.flat().every(Number.isFinite));
+    for (let i = 1; i < l.length; i += 1) assert.equal(l[i].filter((v, k) => Math.abs(v - l[i - 1][k]) > 1e-6).length, 1, "un câble suit un seul axe à la fois");
+  }
+  const e = BORD.etatNeuf(); assert.equal(BORD.refus(e, "a02", "d01"), null); e.reseau.baie = false; assert.match(BORD.refus(e, "a02", "d01"), /rallumez/);
+});
+cas("vaisseau : mémoire gardée, abîmée, hors du sol ou plus récente", () => {
+  const s = memoire(), n = BORD.lire(s); n.actif = "d01"; n.corps.r01.x = 300; n.corps.r01.z = 0; n.energie.reparations = 4; BORD.ecrire(n, s);
+  const l = BORD.lire(s); assert.equal(l.actif, "d01"); assert.equal(l.corps.r01.x, 300); assert.equal(l.energie.reparations, 4);
+  assert.equal(BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: "{oups" })).actif, "a02");
+  const p = BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: JSON.stringify({ v: 1, actif: "x", corps: { a02: { x: 0, z: -500 } }, energie: { regime: "?", panne: "toString", cellules: 99 } }) }));
+  assert.deepEqual([p.actif, p.corps.a02.x, p.energie.regime, p.energie.panne, p.energie.cellules], ["a02", PLANV.SOCLES.a02.x, "normal", null, 10]);
+  assert.equal(BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: JSON.stringify({ v: 9 }) })).ecriture, false);
+});
+
 console.log(`État de l'atelier : ${n} cas OK`);

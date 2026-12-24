@@ -1,0 +1,518 @@
+// Le Gwen Ha Star (gallery/vaisseau/) : le vaisseau de Lemegéton, en vraie 3D. Une page à part ; la salle
+// 3D (espace/3d/) reste telle quelle, et c'est elle, sa chambre, derrière la porte de gauche.
+//
+// Lemegéton est l'IA du bord : il passe d'un corps à l'autre par les câbles. Son écran s'éteint, une
+// lumière file, un autre corps ouvre les yeux ; l'ancien dort là où il l'a laissé.
+//
+// - clic sur le sol : le corps éveillé y va ; clic sur un corps endormi : Lemegéton s'y envoie ;
+// - 1 à 5 : les corps ; R : s'occuper de la panne ; flèches ou ZQSD, Maj pour aller plus vite ; I : le panneau ;
+// - plan.js : les mesures ; regles.js : l'énergie, les pannes, la mémoire ; une pièce = un fichier.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { ANTENNES, HUMEURS } from "../catalogues/antennes.js?v=5e8015ea94";
+import { ECRANS } from "../catalogues/ecrans.js?v=1415bc02b3";
+import { EMOTES } from "../catalogues/emotes.js?v=09103b2be0";
+import { NIVEAUX } from "../catalogues/missions.js?v=5a68e40d72";
+import { TOUCHES, directionClavier } from "../espace/controles.js?v=30b4e13895";
+import { pose as poseEmote } from "../espace/emotes.js?v=7f59ede212";
+import { elargir, trajet } from "../espace/trajet.js?v=6b85610f58";
+import { PALIERS, depart as departAllure, suivreAllure } from "../salle3d/allure.js?v=0dff9ff5b0";
+import { etatAntenne } from "../salle3d/antenne.js?v=6f1f565ed3";
+import { fondre, mobilesDuCorps } from "../salle3d/fusion.js?v=0cdbc6fee4";
+import { creerJeu } from "../salle3d/jeu.js?v=c99db4383c";
+import { mainsDuGeste } from "../salle3d/mains3d.js?v=3a9d2fea3c";
+import { MODELES, chargerModele } from "../salle3d/modeles3d.js?v=eef059c996";
+import { construireCiel } from "../salle3d/pont.js?v=553ba6df17";
+import { chargerRobot } from "../salle3d/robot3d.js?v=2aef5ed2c8";
+import { fixerDefs, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
+import { construireBaie } from "./baie.js?v=f8a957385d";
+import { construireCoque } from "./coque.js?v=f15ebf805f";
+import { construireCouloir } from "./couloir.js?v=638bd6cc1d";
+import { construireDrone } from "./drone.js?v=47cc1afec4";
+import { construireMachines } from "./machines.js?v=0c8ba0bd82";
+import { construireTableau } from "./tableau.js?v=c404342a47";
+import { BAIE, BORNES, CONDUIT, COULOIR, ENCOMBRE, LIEUX, MACHINES, MEUBLES, POSTES, SOCLES, VANNE, VIDES, pieceDe } from "./plan.js?v=6afd950763";
+import { CORPS, PANNES, PHASES, REGIMES, RESEAUX, allure, cables, charger, corpsDe, corpsPour, demande, donne, ecrire, lire, passer, refus, reparer, surSocle } from "./regles.js?v=24bc757862";
+
+const ECHELLE = .75, RAD = Math.PI / 180;
+const borne = (x, a, b) => Math.max(a, Math.min(b, x));
+const vers = (a, b, k) => a + (b - a) * k;
+const angle = (d) => ((d + 180) % 360 + 360) % 360 - 180;
+const dans = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
+const GESTES = ["salut", "danse", "coeur", "tada"].map((id) => EMOTES.find((e) => e.id === id));
+
+export async function demarrer(figure, { svg, modele }) {
+  const scene3 = figure.querySelector("[data-vue]"), dire = figure.querySelector("[data-texte]");
+  const annoncer = (t) => { if (t && dire.textContent !== t) dire.textContent = t; };
+  const reduit = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  const etatAllure = departAllure({ doigt: window.matchMedia("(pointer: coarse)").matches, ratio: window.devicePixelRatio || 1 }), lent = suivreAllure(etatAllure);
+  const palier = () => PALIERS[etatAllure.palier];
+  rendu.setPixelRatio(etatAllure.finesse * palier().pixels);
+  Object.assign(rendu.shadowMap, { enabled: true, type: THREE.PCFSoftShadowMap, autoUpdate: false });
+  rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12;
+  const toile3 = rendu.domElement;
+  toile3.tabIndex = 0; toile3.className = "salle3d-toile";
+  toile3.setAttribute("role", "application");
+  toile3.setAttribute("aria-label", "Le Gwen Ha Star en 3D. Flèches ou ZQSD pour avancer, 1 à 5 pour changer de corps, R pour s’occuper d’une panne.");
+
+  const source = await (await fetch(svg)).text();
+  fixerDefs(source);
+
+  // --- scène ---
+  const scene = new THREE.Scene(); scene.background = new THREE.Color("#04050b");
+  const camera = new THREE.PerspectiveCamera(34, 1.2, 10, 24000);
+  const orbite = new OrbitControls(camera, toile3);
+  Object.assign(orbite, { enableDamping: true, dampingFactor: .08, minDistance: 300, maxDistance: 5200, maxPolarAngle: 1.35, minPolarAngle: .12, minAzimuthAngle: -1.25, maxAzimuthAngle: 1.25, enablePan: false });
+  const DEPART = new THREE.Vector3(300, 720, 1010);
+  const soleil = new THREE.Vector3(-.75, .55, .5), ciel = construireCiel(soleil);
+  const ambiance = new THREE.HemisphereLight("#b9d2ff", "#2c2a33", .55), astre = new THREE.DirectionalLight("#cfe0ff", .8);
+  astre.castShadow = true; astre.shadow.mapSize.setScalar(palier().carte);
+  Object.assign(astre.shadow.camera, { left: -720, right: 720, top: 720, bottom: -720, near: 100, far: 2800 });
+  astre.shadow.bias = -.0006; astre.shadow.normalBias = 1.6;
+  scene.add(ciel.groupe, ambiance, astre, astre.target);
+  {
+    const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(rendu);
+    s.background = new THREE.Color("#1d242e");
+    for (const [c, x, y, l, h] of [["#e6f2ff", 0, 9, 9, 9], ["#4fa8ff", -10, 2, 5, 9], ["#ffb870", 10, 1, 4, 6]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(l, .2, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(3) }));
+      m.position.set(x, y, 0); if (x) m.rotation.z = Math.PI / 2; s.add(m);
+    }
+    scene.environment = pm.fromScene(s, .04).texture; scene.environmentIntensity = .4; pm.dispose();
+  }
+  const couloir = construireCouloir(), baie = construireBaie(), machines = construireMachines(), coque = construireCoque();
+  const pieces = [couloir, baie, machines, coque];
+  for (const p of pieces) { fondre(p.racine, p.mobiles, p.neons.map((n) => n.matiere)); scene.add(p.racine); }
+  const portes = pieces.flatMap((p) => p.portes), lampes = pieces.flatMap((p) => p.lampes), neons = pieces.flatMap((p) => p.neons), murs = pieces.flatMap((p) => p.murs), ecrans = pieces.flatMap((p) => p.ecrans);
+
+  // --- ce que le vaisseau a retenu ---
+  const memo = lire(), energie = memo.energie, jeu = creerJeu();
+  let actif = memo.actif, retenu = "";
+  const force = Object.fromEntries(RESEAUX.map((r) => [r.id, energie.reseau[r.id] ? 1 : 0])); // allumage, en douceur
+
+  // --- les corps ---
+  /** Un second visage, avec sa propre image : chacun dort ou s'éveille à son tour. */
+  const visageNeuf = (v) => {
+    const n = Object.assign(Object.create(Object.getPrototypeOf(v)), { visages: v.visages, masques: v.masques, tampon: v.tampon, canvas: toile(v.canvas.width, v.canvas.height), cle: "" });
+    n.texture = texture(n.canvas); n.texture.flipY = false;
+    return n;
+  };
+  const C = new Map(); // les corps chargés
+  function installer(id, robot, visage) {
+    const m = memo.corps[id], groupe = new THREE.Group(), vitres = [], lumieres = [];
+    robot.groupe.scale.setScalar(ECHELLE); groupe.add(robot.groupe); scene.add(groupe);
+    robot.groupe.traverse((n) => { if (n.isLight) lumieres.push(n); if (n.isMesh && n.material.emissiveMap === visage.texture) vitres.push(n.material); });
+    const c = { id, def: corpsDe(id), robot, visage, groupe, vitres, lumieres, eclat: id === actif ? 1 : 0, x: m.x, z: m.z, cap: m.cap, charge: m.charge, vitesse: 0, phase: 0, route: [], lieu: null, arrive: null, emote: null, te: 0, regard: [0, 0], monte: 0, recul: 0 };
+    robot.lampe.color.set(ECRANS[0].lumiere.couleur);
+    C.set(id, c); veilleuses();
+    return c;
+  }
+  const veilleuses = () => { for (const c of C.values()) for (const l of c.lumieres) l.visible = c.id === actif; };
+  const premier = await chargerRobot(modele, source); // LMG-A02 : son visage sert de modèle aux autres
+  fondre(premier.groupe, mobilesDuCorps(premier));
+  installer("a02", premier, premier.visage);
+  { const v = visageNeuf(premier.visage); installer("d01", construireDrone(v), v); }
+  const cles = { a01: "personnage", r01: "vrai" }, attendus = new Map();
+  const attendre = (id) => {
+    if (!attendus.has(id)) {
+      const v = visageNeuf(premier.visage), m = MODELES.find((x) => x.cle === cles[id]);
+      attendus.set(id, chargerModele(m, modele, { visage: v }, source).then((r) => { if (m.anime) fondre(r.groupe, mobilesDuCorps(r)); return installer(id, r, v); }).catch((e) => { console.error(e); attendus.delete(id); throw e; }));
+    }
+    return attendus.get(id);
+  };
+  if (cles[actif]) await attendre(actif).catch(() => { actif = "a02"; C.get("a02").eclat = 1; veilleuses(); });
+  // Le visage du vaisseau, sur tous les écrans du bord ; quand il est ailleurs, ils disent où on en est.
+  const visageBord = visageNeuf(premier.visage), etatBord = toile(512, 384), etatTexture = texture(etatBord);
+  etatTexture.flipY = false;
+  let eclatBord = actif === "navire" ? 1 : 0, ecritBord = "";
+
+  const L = () => C.get(actif); // le corps éveillé, ou rien s'il est dans le vaisseau
+  const focus = { x: 0, z: -230 }; // ce que regarde le vaisseau
+  let envoi = null, travail = null, eclair = 0, humeur = null, humeurFin = 0, zoom = null, cote = null;
+  const touches = new Set(), pointeur = { actif: 0, x: 0, y: 0 };
+
+  // --- marcher ---
+  const FIXES = [...VIDES, ...MEUBLES].map((r) => elargir(r, ENCOMBRE));
+  const dormeurs = () => [...C.values()].filter((c) => c.id !== actif).map((c) => elargir([c.x - 28, c.x + 28, c.z - 28, c.z + 28], ENCOMBRE));
+  const occupe = () => !!(envoi || travail);
+  function aller(x, z, lieu = null) {
+    const c = L();
+    if (!c || occupe()) return false;
+    c.emote = null; c.arrive = null; c.lieu = lieu;
+    // Un corps endormi en travers du chemin ? Il passe à côté, ou l'enjambe s'il n'y a pas la place.
+    const but = { x, z }, arrive = (r) => { const f = r.at(-1) ?? c; return Math.hypot(f.x - x, f.z - z) < 6; };
+    let r = trajet(c, but, [...FIXES, ...dormeurs()], BORNES);
+    if (!arrive(r)) { const s = trajet(c, but, FIXES, BORNES); if (arrive(s) || lieu) r = s; }
+    c.route = r;
+    if (!r.length && lieu) arriver(c);
+    return r.length > 0;
+  }
+  function arriver(c) {
+    c.arrive = c.lieu; c.lieu = null; c.te = 0;
+    if (c.arrive?.texte) annoncer(c.arrive.texte);
+    if (c.arrive?.panne && energie.panne === c.arrive.panne) commencer();
+  }
+  const rentrer = () => { const c = L(); if (!c) return; const s = SOCLES[c.id]; annoncer(`${c.def.ref} retourne sur son socle.`); aller(s.x, s.z, { id: "socle", cap: s.cap, texte: `${c.def.ref} se recharge sur son socle.` }); };
+  function jouer(e) { const c = L(); if (!c || occupe()) return; if (!c.robot.os.antenne && !c.robot.roule) return; c.route = []; c.lieu = c.arrive = null; c.emote = e; c.te = 0; annoncer(e.texte); }
+  function sentir(v, s) { humeur = v; humeurFin = temps + s; }
+
+  // --- s'envoyer dans un autre corps ---
+  async function envoyer(id, puis = null) {
+    if (envoi || travail) { annoncer("Une seconde : il finit ce qu’il fait."); return; }
+    const non = refus(energie, actif, id);
+    if (non) { annoncer(non); return; }
+    if (id !== "navire" && !C.has(id)) {
+      annoncer(`${corpsDe(id).ref} arrive…`);
+      try { await attendre(id); } catch { annoncer(`${corpsDe(id).ref} n’a pas pu se charger.`); return; }
+      if (envoi || travail || id === actif) return;
+    }
+    const de = L(), la = C.get(id), pts = cables(de ?? null, la ?? null).map((p) => new THREE.Vector3(...p));
+    if (de) { de.route = []; de.lieu = de.arrive = null; de.emote = null; }
+    let long = 0; const bornes3 = pts.map((p, i) => (long += i ? p.distanceTo(pts[i - 1]) : 0));
+    envoi = { de: actif, vers: id, etape: "endort", t: 0, pts, bornes3, long, duree: reduit.matches ? .5 : borne(long / 1500, .9, 2.1), puis };
+    touches.clear(); tableau.maj(true);
+    annoncer(de ? `${de.def.ref} s’endort. Lemegéton file dans les câbles…` : "Lemegéton quitte le vaisseau…");
+  }
+  function voyager(dt) {
+    if (!envoi) return;
+    const v = envoi; v.t += dt;
+    if (v.etape === "endort") {
+      const k = borne(v.t / PHASES.endort, 0, 1), e = (1 - k) * (reduit.matches || k > .85 ? 1 : .75 + .25 * Math.sign(Math.sin(v.t * 40)));
+      if (v.de === "navire") eclatBord = e; else C.get(v.de).eclat = e;
+      if (k === 1) { v.etape = "voyage"; v.t = 0; if (v.de === "navire") eclatBord = 0; else C.get(v.de).eclat = 0; }
+    } else if (v.etape === "voyage") {
+      if (v.t >= v.duree) {
+        actif = v.vers; veilleuses(); v.etape = "reveille"; v.t = 0; eclair = 1;
+        zoom = actif === "navire" ? 2250 : 1130; if (actif === "navire") Object.assign(focus, { x: 0, z: -230 });
+      }
+    } else {
+      const k = borne(v.t / PHASES.reveille, 0, 1);
+      if (actif === "navire") eclatBord = k; else L().eclat = k;
+      if (k === 1) {
+        envoi = null;
+        const d = corpsDe(actif);
+        annoncer(actif === "navire" ? "Il est le vaisseau. Il voit tout d’en haut : cliquez sur une porte pour l’ouvrir, sur un corps pour le rejoindre." : `Lemegéton ouvre les yeux dans ${d.ref}. ${d.role}`);
+        sentir("excitement", 1.6); retenir(); tableau.maj(true);
+        if (v.puis) v.puis(); else if (L()?.robot.os.antenne) jouerMuet(GESTES[0]);
+      }
+    }
+  }
+  const jouerMuet = (e) => { const c = L(); c.emote = e; c.te = 0; };
+  /** Où est la lumière dans les câbles, à la part k du trajet. */
+  const surCable = (v, k, cible) => {
+    const d = v.long * k * k * (3 - 2 * k); let i = 1;
+    while (i < v.pts.length - 1 && v.bornes3[i] < d) i += 1;
+    return cible.lerpVectors(v.pts[i - 1], v.pts[i], borne((d - v.bornes3[i - 1]) / Math.max(1, v.bornes3[i] - v.bornes3[i - 1]), 0, 1));
+  };
+  const lueur = new THREE.SpriteMaterial({ map: texture(toile(64, 64, (c) => { const d = c.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, "#fff"); d.addColorStop(.25, "rgba(160,240,255,.85)"); d.addColorStop(1, "rgba(0,200,255,0)"); c.fillStyle = d; c.fillRect(0, 0, 64, 64); })), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const ame = Array.from({ length: 12 }, (_, i) => { const s = new THREE.Sprite(lueur.clone()); s.material.opacity = 1 - i / 12; s.scale.setScalar(120 - i * 7); s.visible = false; scene.add(s); return s; });
+  const eclat3 = new THREE.PointLight("#7fe9ff", 0, 620, 1); scene.add(eclat3);
+
+  // --- les pannes ---
+  function intervenir() {
+    const p = energie.panne;
+    if (!p) { annoncer("Tout va bien à bord."); return; }
+    if (occupe()) { annoncer("Une seconde : il finit ce qu’il fait."); return; }
+    const id = corpsPour(p, actif);
+    if (id !== actif) { envoyer(id, intervenir); return; }
+    if (id === "navire") { commencer(); return; }
+    annoncer(`${corpsDe(id).ref} s’en occupe.`);
+    aller(POSTES[p].x, POSTES[p].z, { id: "poste", panne: p, cap: POSTES[p].cap });
+  }
+  function commencer() { travail = { panne: energie.panne, t: 0, k: 0 }; const c = L(); if (c) { c.x = POSTES[travail.panne].x; c.z = POSTES[travail.panne].z; cote = POSTES[travail.panne].vue * RAD; } annoncer(PANNES[travail.panne].texte); }
+  function travailler(dt) {
+    if (!travail) return;
+    const c = L();
+    if (c && c.arrive && Math.abs(angle(c.arrive.cap - c.cap)) > 4) return; // il se tourne d'abord
+    travail.t += dt; travail.k = borne(travail.t / PANNES[travail.panne].duree, 0, 1);
+    if (travail.k < 1) return;
+    const p = travail.panne; travail = null;
+    if (reparer(energie, actif)) {
+      annoncer(`${PANNES[p].fini} Merci !`); sentir("love", 2.4);
+      for (const n of jeu.evenement("reparer")) if (n.niveau) annoncer(`${PANNES[p].fini} Votre amitié grandit : ${n.niveau.nom.toLowerCase()} ! Son cadeau vous attend dans sa chambre.`);
+    }
+    if (c) { c.arrive = null; if (c.robot.os.antenne) jouerMuet(GESTES[3]); }
+    retenir(); tableau.maj(true);
+  }
+
+  // --- commandes ---
+  function regler(quoi, id) {
+    if (quoi === "regime") { energie.regime = id; annoncer(REGIMES.find((r) => r.id === id).texte); }
+    else {
+      const r = RESEAUX.find((x) => x.id === id); energie.reseau[id] = !energie.reseau[id];
+      annoncer(energie.reseau[id] ? `${r.label} : énergie rétablie.` : r.sans);
+      if (demande(energie) > donne(energie)) annoncer(`${r.label} allumé. Le bord dépense plus que le noyau ne donne : les bonbonnes se vident.`);
+    }
+    retenir(); tableau.maj(true);
+  }
+  const visiter = (l) => { if (actif === "navire") { Object.assign(focus, { x: l.x, z: l.z }); zoom = 1300; annoncer(l.texte); } else if (occupe()) annoncer("Une seconde : il finit ce qu’il fait."); else { annoncer(`En route : ${l.label.toLowerCase()}.`); aller(l.x, l.z, l); } };
+  const versPiece = (id) => { const l = { baie: { x: -480, z: -360 }, machines: { x: 330, z: -300 }, couloir: { x: 0, z: 40 } }[id]; if (l) visiter({ ...l, id, cap: 0, label: { baie: "la baie des corps", machines: "la salle des machines", couloir: "le couloir" }[id], texte: { baie: "La baie des corps : chacun a son socle, où il dort et se recharge.", machines: "La salle des machines : le noyau Nitro et ses dix bonbonnes.", couloir: "Le couloir relie toutes les pièces du bord." }[id] }); };
+  const vueDepart = () => { zoom = null; camera.position.copy(orbite.target).add(DEPART); if (camera.aspect < 1) camera.position.sub(orbite.target).multiplyScalar(1.35).add(orbite.target); };
+  const tableau = construireTableau(figure, {
+    etat: () => ({ actif, energie, envoi, travail, corps: Object.fromEntries(CORPS.map((c) => [c.id, C.get(c.id) ?? memo.corps[c.id] ?? null])), amitie: NIVEAUX[jeu.niveau()].nom }),
+    envoyer, intervenir, regler, visiter, versPiece, rentrer, jouer, gestes: GESTES, vueDepart, cadrer: () => cadrer(),
+  });
+  const retenir = () => {
+    if (!memo.ecriture) return;
+    const e = { actif, energie, corps: Object.fromEntries(Object.keys(SOCLES).map((id) => [id, C.get(id) ?? memo.corps[id]])) }, t = JSON.stringify([actif, energie, Object.values(e.corps).map((c) => [Math.round(c.x), Math.round(c.z), Math.round(c.charge)])]);
+    if (t === retenu) return;
+    retenu = t; ecrire(e);
+  };
+
+  // --- souris, doigt, clavier ---
+  const rayon = new THREE.Raycaster(), souris = new THREE.Vector2(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), touche = new THREE.Vector3();
+  const viser = (e) => { const b = toile3.getBoundingClientRect(); souris.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); rayon.setFromCamera(souris, camera); };
+  const loin = (o) => rayon.intersectObject(o, true)[0]?.distance ?? Infinity;
+  let appui = null;
+  toile3.addEventListener("pointerdown", (e) => { appui = { x: e.clientX, y: e.clientY }; zoom = cote = null; });
+  toile3.addEventListener("wheel", () => { zoom = null; }, { passive: true });
+  toile3.addEventListener("pointermove", (e) => { viser(e); Object.assign(pointeur, { actif: 4, x: souris.x, y: souris.y }); });
+  toile3.addEventListener("pointerup", (e) => {
+    if (!appui || Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 6 || e.button) { appui = null; return; }
+    appui = null; viser(e);
+    const touche1 = [...C.values()].map((c) => [loin(c.groupe), c]).sort((a, b) => a[0] - b[0])[0];
+    if (energie.panne && machines.cibles[energie.panne] && loin(machines.cibles[energie.panne]) < touche1[0]) { intervenir(); return; }
+    if (touche1[0] < Infinity) {
+      if (touche1[1].id !== actif) { envoyer(touche1[1].id); return; }
+      sentir("love", 2); annoncer("Il aime bien."); jeu.evenement("caresse"); return;
+    }
+    if (actif === "navire" && !envoi) {
+      const p = portes.filter((q) => !q.scellee).map((q) => [loin(q.groupe), q]).sort((a, b) => a[0] - b[0])[0];
+      if (p[0] < Infinity) { p[1].tenue = !p[1].tenue; annoncer(p[1].tenue ? "Porte ouverte, à distance." : "Porte refermée."); return; }
+    }
+    if (rayon.ray.intersectPlane(planSol, touche)) {
+      const { x, z } = touche;
+      if (![COULOIR, BAIE, MACHINES].some((r) => dans(r, x, z))) return;
+      if (actif === "navire") { Object.assign(focus, { x, z }); return; }
+      if (occupe()) annoncer("Une seconde : il finit ce qu’il fait."); else { aller(x, z); annoncer("Il arrive !"); }
+    }
+  });
+  toile3.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.shiftKey) touches.add("run"); else touches.delete("run");
+    const c = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = /^Digit([1-5])$/.exec(e.code)?.[1];
+    if (n) { if (!e.repeat) envoyer(CORPS[n - 1].id); }
+    else if (c === "r") { if (!e.repeat) intervenir(); }
+    else if (c === "i") { if (!e.repeat) tableau.ouvrir(); }
+    else if (c === "Escape") { const l = L(); if (l && !occupe()) { l.route = []; l.lieu = null; } }
+    else if (TOUCHES[c]) { touches.add(TOUCHES[c]); const l = L(); if (l && !occupe()) { l.route = []; l.lieu = l.arrive = null; l.emote = null; } }
+    else return;
+    e.preventDefault();
+  });
+  toile3.addEventListener("keyup", (e) => { if (!e.shiftKey) touches.delete("run"); touches.delete(TOUCHES[e.key.length === 1 ? e.key.toLowerCase() : e.key]); });
+  toile3.addEventListener("blur", () => touches.clear());
+
+  // --- une image ---
+  let temps = 0, tic = 0, cligne = 2, ecritA = 0, scan = 0;
+  const cible = new THREE.Vector3(), ecart = new THREE.Vector3(), tete = new THREE.Vector3(), pt = new THREE.Vector3();
+
+  function deplacer(c, dt) {
+    const camCap = Math.atan2(camera.position.x - orbite.target.x, camera.position.z - orbite.target.z) / RAD;
+    let max = c.def.vitesse * allure(c.charge) * (touches.has("run") ? 1.6 : 1), d = occupe() ? null : directionClavier(touches, camCap);
+    if (!d && c.route.length && !occupe()) {
+      const p = c.route[0], ex = p.x - c.x, ez = p.z - c.z, e = Math.hypot(ex, ez);
+      if (e < 6) { c.route.shift(); if (!c.route.length) arriver(c); } else {
+        d = { dx: ex / e, dz: ez / e };
+        const reste = c.route.reduce((l, q, i) => l + Math.hypot(q.x - (i ? c.route[i - 1].x : c.x), q.z - (i ? c.route[i - 1].z : c.z)), 0);
+        if (reste > 420) max *= 1.5;
+        if (c.route.length === 1) max = Math.min(max, 40 + e * 3);
+      }
+    }
+    const v0 = c.vitesse;
+    if (d) {
+      const a = angle(Math.atan2(d.dx, d.dz) / RAD - c.cap);
+      c.cap += borne(a, -430 * dt, 430 * dt);
+      c.vitesse = vers(c.vitesse, max * borne(1.3 - Math.abs(a) / 80, 0, 1), 1 - Math.exp(-dt * (c.robot.roule ? 5 : 9)));
+      const n = { x: c.x + d.dx * c.vitesse * dt, z: c.z + d.dz * c.vitesse * dt }, ici = (r, x, z) => x > r[0] + .5 && x < r[1] - .5 && z > r[2] + .5 && z < r[3] - .5;
+      // Le chemin calculé évite déjà tout ; au clavier, il glisse le long des murs.
+      const rects = c.route.length ? [] : [...FIXES, ...dormeurs()].filter((r) => !ici(r, c.x, c.z)), libre = (x, z) => x >= BORNES[0] && x <= BORNES[1] && !rects.some((r) => ici(r, x, z));
+      if (libre(n.x, n.z)) { c.x = n.x; c.z = n.z; } else if (libre(n.x, c.z)) c.x = n.x; else if (libre(c.x, n.z)) c.z = n.z; else c.vitesse = 0;
+    } else {
+      c.vitesse = vers(c.vitesse, 0, 1 - Math.exp(-dt * 11)); if (c.vitesse < 1) c.vitesse = 0;
+      if (c.arrive) c.cap += borne(angle(c.arrive.cap - c.cap), -300 * dt, 300 * dt);
+    }
+    return (c.vitesse - v0) / Math.max(dt, .001) / 1000;
+  }
+
+  /** La pose d'un corps : endormi, il baisse la tête ; éveillé, il marche, travaille ou regarde. */
+  function animerCorps(c, dt) {
+    const eveille = c.id === actif, accel = eveille ? deplacer(c, dt) : (c.vitesse = 0);
+    const p = { lacet: 0, tangage: 0, bras: [{}, {}], ampleur: 0, phase: 0, accel, t: temps, calme: reduit.matches, eveil: eveille && c.eclat > .3 ? 1 : 0, allant: c.vitesse / 240 };
+    let visage = energie.panne && energie.stabilite < 40 ? "confusion" : "joy", vif = 0;
+    c.monte = 0; c.recul = 0;
+    if (!eveille || envoi) { p.tangage = -16 * (1 - c.eclat); visage = c.eclat > .75 ? "surprise" : "sleepy"; } else {
+      if (c.vitesse > 2) {
+        const v = c.vitesse / 150; p.ampleur = borne(10 + 17 * v, 0, 30);
+        c.phase += Math.min(c.vitesse / (304 * Math.sin(p.ampleur * RAD) * ECHELLE), 2.9) * 2 * Math.PI * dt;
+      }
+      p.phase = c.phase;
+      if (c.emote) {
+        c.te += dt; const e = c.emote, q = poseEmote(e, c.te);
+        Object.assign(p, { bras: q.armPoses, lacet: q.headYaw, tangage: q.headPitch, pli: q.crouch, mains: mainsDuGeste(e, c.te) }); vif = 1;
+        if (!c.robot.roule) c.monte = q.jump * ECHELLE;
+        if (e.visage) visage = e.visage;
+        if (c.te >= e.duree) c.emote = null;
+      } else if (travail) { visage = "confusion"; if (gestePanne(c, p)) vif = 1; } else if (c.arrive) {
+        c.te += dt; const id = c.arrive.id;
+        if (id === "socle") { visage = "sleepy"; p.tangage = -7; } else if (id === "pupitre") { p.bras = [{ pitch: 66 + 5 * Math.sin(temps * 3), roll: 6, coude: 30 }, { pitch: 66 + 5 * Math.cos(temps * 2.6), roll: 6, coude: 30 }]; p.tangage = 6; } else if (id === "noyau") { visage = "love"; p.tangage = 14; p.lacet = 12 * Math.sin(temps * .6); } else if (id === "colonne") { visage = "surprise"; p.tangage = 18; } else if (id === "passerelle") visage = "sadness";
+      } else if (c.vitesse < 5) {
+        // Il regarde le pointeur, sinon vous.
+        c.robot.os.tete.getWorldPosition(tete); tete.y += 50;
+        if (pointeur.actif) { rayon.setFromCamera(souris.set(pointeur.x, pointeur.y), camera); rayon.ray.at(Math.max(120, camera.position.distanceTo(tete) - 260), cible); } else cible.copy(camera.position);
+        ecart.copy(cible).sub(tete);
+        const l = angle(Math.atan2(ecart.x, ecart.z) / RAD - c.cap), h = Math.atan2(ecart.y, Math.hypot(ecart.x, ecart.z)) / RAD, k = Math.abs(l) < 125 ? 1 : 0;
+        p.lacet = l * .8 * k; p.tangage = h * .7 * k;
+        c.regard = [vers(c.regard[0], borne(l / 40, -1, 1) * k, .15), vers(c.regard[1], borne(-h / 40, -1, 1) * k, .15)];
+      }
+      if (humeur && temps < humeurFin) visage = humeur;
+    }
+    c.robot.poser(dt, { ...p, vif, monte: c.def.vole ? c.monte / ECHELLE : 0 });
+    const socle = surSocle(c.id, c);
+    c.charge = charger(c.charge, dt, { eveille, allant: c.vitesse / c.def.vitesse, socle: socle && energie.reseau.baie });
+    c.groupe.position.set(c.x, (c.def.vole ? 0 : c.monte) + (socle ? 9 : 0), c.z - c.recul); c.groupe.rotation.y = c.cap * RAD;
+    for (const m of c.vitres) m.emissiveIntensity = 1.25 * c.eclat;
+    if (c.eclat > .01) c.visage.peindre(visage, ECRANS[0], { cligne: eveille && cligne < 0, regard: c.regard });
+    const nuit = 1 - force[pieceDe(c.x, c.z)];
+    if (eveille) c.robot.lampe.intensity = c.eclat * (c.def.vole ? 900 : 700) * (1 + 3.5 * nuit);
+    if (c.robot.antenne) c.robot.antenne.peindre(eveille ? etatAntenne(ANTENNES.find((a) => a.type === "humeur") ?? ANTENNES[0], temps, { couleur: "#ffffff", force: 80 * c.eclat, humeur: visage, humeurs: HUMEURS }) : { c: "#ffffff", k: 0 }, nuit);
+  }
+  /** Son geste devant la panne ; vrai si la pose suit sans retard. */
+  function gestePanne(c, p) {
+    const { panne, k } = travail, t = travail.t;
+    if (panne === "vanne") {
+      const a = .8 * Math.sin(t * 2.4) * (1 - k * .3); travail.angle = -a - k * 3;
+      p.prises = [1, -1].map((s) => c.robot.groupe.worldToLocal(pt.set(VANNE.x - 38, VANNE.y - Math.sin(a) * 25 * s, VANNE.z + Math.cos(a) * 25 * s).clone()));
+      p.mains = ["poing", "poing"]; p.tangage = -2; return false;
+    }
+    if (panne === "disjoncteur") { const m = borne(k / .4, 0, 1), h = borne((k - .45) / .3, 0, 1); p.bras = [{ pitch: 64 * m + 38 * h, roll: 6, stretch: .25 * m }, {}]; p.mains = ["poing", null]; p.tangage = 6; return true; }
+    if (panne === "fuite") { p.lacet = 34 * Math.sin(t * 2.2) * (1 - k); p.tangage = -7; p.bras = [{ pitch: 40 * k }, { pitch: 40 * k }]; return false; }
+    // Le drone monte devant le conduit, y disparaît, travaille dans les étincelles et ressort.
+    const haut = borne(k / .22, 0, 1), dedans = borne((k - .22) / .18, 0, 1) - borne((k - .75) / .15, 0, 1), bas = borne((k - .9) / .1, 0, 1);
+    c.monte = (CONDUIT.y - (60 + 175) * ECHELLE) * haut * (1 - bas); c.recul = 255 * dedans;
+    return false;
+  }
+
+  function ecrireBord() {
+    const pc = Math.round(energie.stabilite), l = travail?.panne === "programme"
+      ? ["RELANCE DU BORD", "", "> NOYAU      OK", `> MEMOIRE    ${travail.k > .4 ? "OK" : "..."}`, `> NAVIGATION ${travail.k > .8 ? "OK" : "..."}`, "", `${Math.round(travail.k * 100)} %`]
+      : energie.panne === "programme" && Math.floor(temps * 1.5) % 2 ? ["ERREUR 3615", "", "PROGRAMME ARRETE", "", "OU EST LEME ?"]
+        : ["GWEN HA STAR", "", `NOYAU    ${energie.regime.toUpperCase()}`, `DONNE ${donne(energie)}  PREND ${demande(energie)}`, `STABLE   ${pc} %`, `RESERVE  ${energie.cellules.toFixed(1)}/10`, "", energie.panne ? "! PANNE A BORD" : "TOUT VA BIEN"];
+    const cle = l.join("|"); if (cle === ecritBord) return;
+    ecritBord = cle;
+    const c = etatBord.getContext("2d"); c.fillStyle = "#04100f"; c.fillRect(0, 0, 512, 384);
+    c.font = '700 40px "Courier New", monospace'; c.textBaseline = "top";
+    l.forEach((t, i) => { c.fillStyle = t.startsWith("!") || t.startsWith("ERREUR") ? "#ff5a4d" : i ? "#7dffb0" : "#ffd400"; c.fillText(t, 34, 26 + i * 43); });
+    c.fillStyle = "rgba(0,0,0,.25)"; for (let y = 0; y < 384; y += 5) c.fillRect(0, y, 512, 2);
+    etatTexture.needsUpdate = true;
+  }
+
+  const DIRE = { panne: (f) => PANNES[f.panne].texte, coupure: (f) => `Plus de réserve : le bord coupe un réseau. ${RESEAUX.find((r) => r.id === f.reseau).sans}`, "retour-normal": () => "Le noyau tremblait trop : Lemegéton l’a ramené en régime normal." };
+  function image(dt) {
+    temps += dt; pointeur.actif = Math.max(0, pointeur.actif - dt);
+    cligne -= dt; if (cligne < -.13) cligne = 2 + (temps * 7.3 % 3.5);
+    if (!envoi && !travail) for (const f of passer(energie, dt)) { annoncer(DIRE[f.id](f)); if (f.id === "panne") sentir("surprise", 2); retenir(); tableau.maj(true); }
+    voyager(dt); travailler(dt);
+    for (const c of C.values()) animerCorps(c, dt);
+
+    // L'énergie du bord : chaque réseau s'allume ou s'éteint pour de bon.
+    for (const r of RESEAUX) force[r.id] = vers(force[r.id], energie.reseau[r.id] ? 1 : 0, 1 - Math.exp(-dt * 4));
+    const hoquet = energie.panne === "disjoncteur" && !reduit.matches ? .75 + .25 * Math.sign(Math.sin(temps * 9) + Math.sin(temps * 5.3) + .8) : 1;
+    for (const l of lampes) l.lumiere.intensity = l.force * force[l.reseau] * (l.reseau === "machines" ? hoquet : 1);
+    for (const n of neons) n.matiere.emissiveIntensity = n.force * (.04 + .96 * force[n.reseau]);
+    for (const [id, a] of Object.entries(baie.anneaux)) { const la = C.get(id), s = la && surSocle(id, la); a.matiere.emissive.set(!s ? "#ffb14a" : id === actif ? "#ffffff" : la.charge < 99 ? "#69d400" : "#35d6ff"); }
+    eclair = Math.max(0, eclair - dt * 1.6);
+
+    // La lumière qui file : c'est lui.
+    const file = envoi?.etape === "voyage";
+    ame.forEach((s, i) => { const k = file ? envoi.t / envoi.duree - i * .013 : -1; s.visible = file && k >= 0 && !(reduit.matches && i); if (s.visible) surCable(envoi, borne(k, 0, 1), s.position); });
+    if (file) { eclat3.position.copy(ame[0].position); eclat3.intensity = 700; } else if (eclair > 0 && L()) { eclat3.position.set(L().x, 200, L().z + 60); eclat3.intensity = 900 * eclair; } else eclat3.intensity = 0;
+
+    // Portes : elles s'ouvrent quand un corps éveillé approche.
+    const c = L();
+    for (const p of portes) {
+      p.ouverture = vers(p.ouverture, !p.scellee && (p.tenue || (c && Math.hypot(c.x - p.x, c.z - p.z) < 235)) ? 1 : 0, 1 - Math.exp(-dt * (energie.reseau.couloir ? 6 : 2.4)));
+      for (const b of p.battants) b.position.x = vers(b.userData.ferme, b.userData.ouvert, p.ouverture);
+    }
+    scan = vers(scan, travail?.panne === "fuite" ? borne(travail.k * 4, 0, 1) * (travail.k > .8 ? (1 - travail.k) * 5 : 1) : 0, 1 - Math.exp(-dt * 6));
+    couloir.animer(temps, { vue: scan });
+    baie.animer(temps, { charges: Object.fromEntries([...C.values()].map((x) => [x.id, x.charge])), voyage: !!envoi });
+    machines.animer(temps, { e: energie, geste: travail, calme: reduit.matches });
+    coque.animer(temps, { poussee: force.propulsion, dt, calme: reduit.matches });
+    ciel.animer(reduit.matches ? 40 : temps + 40);
+
+    // Écrans du bord : son visage s'il est le vaisseau, sinon l'état.
+    if (temps - ecritA > .35) { ecritA = temps; ecrireBord(); }
+    const la = eclatBord > .02, image3 = la && travail?.panne !== "programme" ? visageBord.texture : etatTexture;
+    if (la) visageBord.peindre(humeur && temps < humeurFin ? humeur : envoi ? "sleepy" : energie.panne ? "confusion" : "joy", ECRANS[0], { cligne: cligne < 0, regard: [borne(focus.x / 700, -1, 1), 0] });
+    for (const v of ecrans) { if (v.material.emissiveMap !== image3) { v.material.emissiveMap = image3; v.material.needsUpdate = true; } v.material.emissiveIntensity = image3 === visageBord.texture ? 1.3 * eclatBord : .9; }
+
+    // Caméra : elle suit le corps éveillé, la lumière pendant le voyage, ou ce que regarde le vaisseau.
+    if (file) cible.set(ame[0].position.x, 170, ame[0].position.z * .7); else if (c) cible.set(c.x, 150 + (c.monte ?? 0) * .5, c.z * .75 - 20); else cible.set(focus.x, 120, focus.z);
+    ecart.copy(cible).sub(orbite.target).multiplyScalar(1 - Math.exp(-dt * (file ? 5 : 2.8)));
+    orbite.target.add(ecart); camera.position.add(ecart);
+    if (zoom) {
+      ecart.copy(camera.position).sub(orbite.target); const d = ecart.length(), n = vers(d, zoom * (camera.aspect < 1 ? 1.35 : 1), 1 - Math.exp(-dt * 2.4));
+      camera.position.copy(orbite.target).addScaledVector(ecart, n / d);
+      if (Math.abs(n - d) < .4) zoom = null;
+    }
+    if (cote !== null) {
+      ecart.copy(camera.position).sub(orbite.target); const a = Math.atan2(ecart.x, ecart.z), d = (cote - a) * (1 - Math.exp(-dt * 2.2));
+      camera.position.copy(orbite.target).add(ecart.applyAxisAngle(camera.up, d));
+      if (Math.abs(cote - a) < .01) cote = null;
+    }
+    orbite.update();
+    for (const m of murs) m.groupe.visible = (camera.position.x - m.x) * m.nx + (camera.position.z - m.z) * m.nz > 0;
+    astre.target.position.set(orbite.target.x, 0, orbite.target.z); astre.position.set(orbite.target.x - 380, 1250, orbite.target.z + 560);
+    const tremble = energie.stabilite < 32 && energie.regime === "pousse" && !reduit.matches ? 1.6 : 0;
+    scene.position.set(Math.sin(temps * 61) * tremble, Math.sin(temps * 53) * tremble, 0);
+    tic = (tic + 1) % palier().ombres; rendu.shadowMap.needsUpdate = tic === 0;
+    rendu.render(scene, camera);
+    tableau.maj();
+  }
+
+  // --- taille, visibilité, boucle ---
+  function cadrer() {
+    const { clientWidth: l, clientHeight: h } = scene3; if (!l || !h) return;
+    rendu.setSize(l, h, false); camera.aspect = l / h;
+    const p = figure.querySelector("[data-panneau]"), feuille = p.clientWidth > l * .8;
+    if (!p.hidden) camera.setViewOffset(l, h, feuille ? 0 : p.clientWidth / 2, feuille ? p.clientHeight / 2 : 0, l, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+  scene3.prepend(toile3); scene3.querySelector("[data-attente]")?.remove();
+  figure.querySelector("[data-panneau-i]").hidden = false;
+  new ResizeObserver(cadrer).observe(scene3); cadrer();
+  { const c = L(); orbite.target.set(c?.x ?? 0, 150, (c?.z ?? -230) * .75); vueDepart(); if (!c) { camera.position.sub(orbite.target).setLength(2250).add(orbite.target); } }
+  let vue = true, avant = 0, garde = 0;
+  window.addEventListener("pagehide", retenir);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) retenir(); });
+  new IntersectionObserver(([e]) => { vue = e.isIntersecting; }).observe(scene3);
+  rendu.setAnimationLoop((t) => {
+    if (!vue || document.hidden) { avant = 0; return; }
+    const dt = avant ? Math.min(.05, (t - avant) / 1000) : .016;
+    if (avant && lent(t - avant)) {
+      const m = palier().carte; rendu.setPixelRatio(etatAllure.finesse * palier().pixels); cadrer();
+      if (astre.shadow.mapSize.x !== m) { astre.shadow.mapSize.setScalar(m); astre.shadow.map?.dispose(); astre.shadow.map = null; tic = -1; }
+    }
+    avant = t; image(dt);
+    if (t - garde > 2000) { garde = t; retenir(); }
+  });
+  tableau.maj(true);
+  annoncer(energie.panne ? PANNES[energie.panne].texte : "Bienvenue à bord. Cliquez sur un corps endormi : Lemegéton s’y envoie. Le « i » ouvre le tableau de bord.");
+  // Les autres corps arrivent ensuite, l'un après l'autre.
+  (async () => { for (const id of Object.keys(cles)) await attendre(id).catch(() => {}); tableau.maj(true); })();
+  return { C, energie, memo, envoyer, intervenir, aller, regler, visiter, rentrer, jouer, tableau, scene, camera, orbite, rendu, image, retenir, portes, get actif() { return actif; }, get envoi() { return envoi; }, get travail() { return travail; } };
+}
+
+// Lancement sur la page : la figure porte les adresses de ses ressources.
+if (typeof document !== "undefined") {
+  const figure = document.querySelector("[data-vaisseau]");
+  if (figure) {
+    demarrer(figure, { svg: figure.dataset.svg, modele: figure.dataset.modele })
+      .then((n) => { figure.vaisseau = n; })
+      .catch((e) => {
+        console.error(e);
+        const t = figure.querySelector("[data-attente]");
+        if (t) t.innerHTML = 'La 3D n’a pas pu démarrer sur cet appareil. <a href="../espace/v2/">La pièce v2</a>, elle, marche partout.';
+      });
+  }
+}
