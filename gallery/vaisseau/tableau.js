@@ -1,8 +1,8 @@
 // Le tableau de bord du Gwen Ha Star : ses corps, l'énergie, le plan ; et l'alerte quand quelque chose
 // tombe en panne. Le contenu fixe est dans index.html ; navire.js fournit l'état et les commandes.
-import { ESCALES, LIENS, TRACES } from "./chroniques.js?v=e739581cae";
-import { BACS, LIEUX, PIECES } from "./plan.js?v=e05762d971";
-import { BONBONNES_MAX, CORPS, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, surSocle } from "./regles.js?v=5fb37e83e6";
+import { ESCALES, LIENS, TRACES } from "./chroniques.js?v=e86b279a5d";
+import { BACS, LIEUX, PIECES } from "./plan.js?v=f62675aade";
+import { BONBONNES_MAX, CORPS, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, reseauDe, surSocle } from "./regles.js?v=90d91c61fd";
 
 const el = (nom, plus = {}, ...dans) => { const { data, ...o } = plus, e = Object.assign(document.createElement(nom), o); Object.assign(e.dataset, data); e.append(...dans); return e; };
 const svg = (nom, plus = {}, ...dans) => { const e = document.createElementNS("http://www.w3.org/2000/svg", nom); for (const [k, v] of Object.entries(plus)) e.setAttribute(k, v); e.append(...dans); return e; };
@@ -68,6 +68,8 @@ export function construireTableau(figure, o) {
   carte.append(nef);
   const sortir = [...figure.querySelectorAll("[data-dehors]")]; for (const b of sortir) b.addEventListener("click", () => o.voirDehors());
 
+  const barres = [$("barre"), $("barre2")]; for (const b of barres) b.addEventListener("click", () => o.tenirBarre());
+
   // --- le journal de bord ---
   const pages = new Map();
   for (const t of TRACES) {
@@ -85,9 +87,10 @@ export function construireTableau(figure, o) {
     const s = o.etat(), e = s.energie, d = donne(e), p = demande(e), pris = !!(s.envoi || s.travail);
     const actuel = corpsDe(s.actif), la = s.corps[s.actif];
     texte(hud.children[0], s.envoi ? "En voyage…" : la ? `${actuel.ref} · ${Math.round(la.charge)} %` : actuel.ref);
-    texte(hud.children[2], s.route ? `Vers ${ESCALES.find((x) => x.id === s.route.vers).label} · ${Math.round(s.route.k * 100)} %` : ESCALES.find((x) => x.id === s.escale).label);
+    texte(hud.children[2], s.route ? `Vers ${ESCALES.find((x) => x.id === s.route.vers).label} · ${Math.round(s.route.k * 100)} %${s.barre && s.barre.vus ? ` · ${s.barre.passes}/${s.barre.vus}` : ""}` : ESCALES.find((x) => x.id === s.escale).label);
     for (const b of sortir) texte(b, s.dehors ? "Rentrer à bord" : "Voir dehors");
     texte(hud.children[1], `Énergie ${d} / ${p} · réserve ${Math.round(e.cellules)}`); hud.classList.toggle("navire-hud--manque", d < p);
+    for (const b of barres) { texte(b, s.tient ? "Lâcher la barre" : "Prendre la barre"); b.disabled = pris; } barres[0].hidden = s.dehors || !(s.tient || s.route);
     alerte.hidden = !e.panne;
     if (e.panne) {
       const qui = corpsPour(e.panne, s.actif), cle = `${e.panne}|${qui}|${s.actif}|${s.panneEnCours}`;
@@ -109,6 +112,7 @@ export function construireTableau(figure, o) {
     nef.setAttribute("transform", `translate(${(ax + (bx - ax) * k2).toFixed(1)} ${(ay + (by - ay) * k2 - (s.route ? 0 : 12)).toFixed(1)}) rotate(${s.route ? Math.round(Math.atan2(by - ay, bx - ax) * 57.3) : 0})`);
     for (const [id, b] of voyages) { presse(b, !s.route && id === s.escale); b.disabled = !!s.route; const g = etoiles.get(id); g.classList.toggle("navire-escale--vue", o.escales.has(id)); }
     texte($("escale"), s.route ? (s.energie.reseau.propulsion ? `En route vers ${la2.long ?? la2.label}…` : "Moteurs coupés : rallumez la propulsion pour repartir.") : `${ou.long ?? ou.label}. ${ou.texte}`);
+    texte($("anneaux"), s.anneaux ? `Anneaux traversés : ${s.anneaux}.` : "");
     texte($("decompte"), `${o.traces.size} trace${o.traces.size > 1 ? "s" : ""} sur ${TRACES.length}, ${o.escales.size} escale${o.escales.size > 1 ? "s" : ""} sur ${ESCALES.length}.`);
     for (const t of TRACES) {
       const p = pages.get(t.id), lu = o.traces.has(t.id); p.b.disabled = pris; if (p.lu === lu) continue; p.lu = lu;
@@ -122,7 +126,7 @@ export function construireTableau(figure, o) {
     stable.value = Math.round(e.stabilite); reserve.value = Math.round(e.cellules * 10) / 10;
     texte($("bilan"), `Le noyau donne ${d}, le bord prend ${p}${e.panne ? " (la panne coûte 2)" : ""}. ${d > p ? "Les bonbonnes se remplissent." : d < p ? "Les bonbonnes se vident." : "Juste ce qu’il faut."}`);
     texte($("compte"), `Réparations : ${e.reparations}. Votre amitié : ${s.amitie.toLowerCase()}.`);
-    for (const [id, g] of blocs) g.classList.toggle("navire-piece--eteinte", !e.reseau[id]);
+    for (const [id, g] of blocs) g.classList.toggle("navire-piece--eteinte", !e.reseau[reseauDe(id)]);
     for (const [id, q] of points) { const c = s.corps[id]; q.setAttribute("cx", Math.round(c.x)); q.setAttribute("cy", Math.round(c.z)); q.setAttribute("class", id === s.actif ? "navire-point navire-point--ici" : "navire-point"); }
   }
   return { maj, ouvrir };

@@ -1,9 +1,9 @@
 // La salle des machines : le noyau Nitro, ses dix bonbonnes (comme dans Nitro Clicker), et ce qui tombe
 // en panne : la vanne, le disjoncteur et le conduit.
 import * as THREE from "three";
-import { CLAIR, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, poserMur, sol, tuyau, uni } from "./commun3d.js?v=1349466fda";
-import { BONBONNES, CONDUIT, DISJONCTEUR, MACHINES, NOYAU, VANNE } from "./plan.js?v=e05762d971";
-import { CHEMIN_HAUT } from "./regles.js?v=5fb37e83e6";
+import { CLAIR, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, poserMur, sol, tuyau, uni } from "./commun3d.js?v=3484eebc1c";
+import { BONBONNES, CONDUIT, DISJONCTEUR, MACHINES, NOYAU, VANNE } from "./plan.js?v=f62675aade";
+import { CHEMIN_HAUT } from "./regles.js?v=90d91c61fd";
 
 const TEINTES = { veille: "#4d8dff", normal: "#35f0ff", pousse: "#ff5a3d" };
 const verre = (c = "#bfefff", o = .16) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, roughness: .06, metalness: .1, depthWrite: false });

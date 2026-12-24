@@ -1,17 +1,21 @@
 // Le couloir du Gwen Ha Star : il relie les pièces. Au milieu, la colonne et son grand écran, où le
-// vaisseau montre son visage ; à gauche la porte de sa chambre, à droite la passerelle, encore scellée.
+// vaisseau montre son visage ; à gauche la porte de sa chambre, à droite la passerelle.
 import * as THREE from "three";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=1349466fda";
-import { BAIE, COULOIR, FUITE, HAUT, JARDIN, MACHINES } from "./plan.js?v=e05762d971";
-import { CHEMIN_HAUT } from "./regles.js?v=5fb37e83e6";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=3484eebc1c";
+import { BAIE, COULOIR, FUITE, HAUT, JARDIN, MACHINES } from "./plan.js?v=f62675aade";
+import { CHEMIN_HAUT } from "./regles.js?v=90d91c61fd";
 
 export function construireCouloir() {
   const p = neuve(), g = p.racine, cyan = neonDe(p, "couloir", "#35d6ff"), { x0, x1, z0, z1 } = COULOIR;
   g.add(sol(COULOIR, "#56616b"));
   // Les bouts du couloir, et leurs portes.
-  const gauche = poserMur(p, COULOIR, "gauche", cyan), droite = poserMur(p, COULOIR, "droite", cyan);
+  const gauche = poserMur(p, COULOIR, "gauche", cyan);
+  // À droite, le mur s'ouvre sur la passerelle.
+  const droite = new THREE.Group();
+  droite.add(pave(-160, -114, 0, HAUT, -14, 0, COQUE, 0), pave(114, 160, 0, HAUT, -14, 0, COQUE, 0), pave(-114, 114, 316, HAUT, -14, 0, COQUE, 0), pave(-160, 160, HAUT - 12, HAUT, -14, 14, CLAIR, 2));
+  droite.position.set(x1, 0, 0); droite.rotation.y = -Math.PI / 2; g.add(droite); p.mobiles.push(droite); p.murs.push({ groupe: droite, x: x1, z: 0, nx: -1, nz: 0 });
   porte(p, { x: x0 + 14, z: 0, tourne: Math.PI / 2, lumiere: neonDe(p, "couloir", "#ffd400"), scellee: true, couleur: "#d9a821", piece: "chambre" });
-  porte(p, { x: x1 - 14, z: 0, tourne: -Math.PI / 2, lumiere: neonDe(p, "couloir", "#ff4a3d"), scellee: true, couleur: "#4a5560", piece: "passerelle" });
+  porte(p, { x: x1, z: 0, tourne: -Math.PI / 2, lumiere: cyan, piece: "passerelle" });
   for (const [m, mot] of [[gauche, "CHAMBRE"], [droite, "PASSERELLE"]]) { const e = plaque(mot, 130, 26); e.position.set(0, 338, 22); m.add(e); }
   cloison(p, BAIE, -480, cyan, "baie"); cloison(p, MACHINES, 480, neonDe(p, "couloir", "#ffb14a"), "machines");
   for (const [mot, x] of [["BAIE DES CORPS", -480], ["MACHINES", 480]]) { const e = plaque(mot, 170, 28, { lumineuse: true, encre: "#9fe8ff" }); e.position.set(x, 334, z0 + 16); g.add(e); }

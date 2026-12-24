@@ -544,6 +544,7 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
 .navire-dehors { position: absolute; z-index: 1; bottom: 14px; left: 14px; min-height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 99px; background: rgba(16, 17, 16, .82); color: var(--ink); font: 500 13px/1 var(--sans); cursor: pointer; }
 .navire-dehors:hover { border-color: var(--acid); }
 .navire-dehors:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.navire-barre { left: 142px; border-color: var(--cyan); }
 .navire .salle3d-vues button { padding-inline: 9px; font-size: 12px; }
 .navire-ciel { display: block; width: 100%; border-radius: 12px; background: #070a16; }
 .navire-etoile { fill: #8fa6c9; opacity: .6; }
@@ -567,4 +568,5 @@ h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(36px, 4vw, 54
   .navire-plan { max-width: 330px; margin-inline: auto; }
 }
 @media (max-width: 600px) { .navire-dehors { bottom: 8px; left: 8px; min-height: 36px; padding: 0 14px; font-size: 12px; } .navire.panneau-ouvert .navire-dehors { display: none; } }
+@media (max-width: 600px) { .navire-barre { left: 116px; } }
 @media (max-width: 350px) { .page-salle3d .espaces { flex-wrap: wrap; } .navire .salle3d-vues button { padding-inline: 6px; } }

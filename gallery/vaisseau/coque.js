@@ -3,7 +3,7 @@
 // un cargo d'exploration.
 import * as THREE from "three";
 import { boisDe, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=1349466fda";
+import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=3484eebc1c";
 
 
 const NUIT = metal("#141d2c", { roughness: .3 }), BLEU = metal("#22324d", { roughness: .28 });
@@ -32,15 +32,13 @@ export function construireCoque() {
   // Le ventre du jardin, qui dépasse sur le flanc.
   g.add(volume([[-872, 250], [-8, 250], [-8, 632], [-872, 632]], -90, -5, NUIT, 10), volume([[-800, 250], [-80, 250], [-150, 560], [-730, 560]], -170, -86, BLEU, 10));
 
-  // Sa chambre, fermée : du bois et une fenêtre allumée. La passerelle, au nez, sous son verre bleu.
+  // Sa chambre, fermée : du bois et une fenêtre allumée. La passerelle est au nez (passerelle.js).
   const ch = [[-1510, -380], [-990, -380], [-990, 160], [-1510, 160]];
   g.add(volume(ch, -6, 230, boisDe("#6d4520"), 10), volume(ch.map(([x, z]) => [-1250 + (x + 1250) * .86, -110 + (z + 110) * .86]), 226, 262, SOMBRE, 8));
   const chaud = neon("#ffc26b", 1.5);
   for (const x of [-1400, -1250, -1100]) { const f = piece(new THREE.CircleGeometry(38, 32), chaud, x, 120, 171.5, { ombre: false }), c = piece(new THREE.TorusGeometry(41, 6, 10, 36), CLAIR, x, 120, 172); g.add(f, c); }
-  const nez = [[1930, -240], [1240, 190], [1000, 190], [1000, -560], [1240, -560]];
-  g.add(volume(nez, -6, 110, BLEU, 16), arete(nez, 114, bleu));
-  const vitre = volume(nez.map(([x, z]) => [1010 + (x - 1000) * .82, -190 + (z + 190) * .76]), 106, 226, new THREE.MeshStandardMaterial({ color: "#1d6fb8", transparent: true, opacity: .5, roughness: .08, metalness: .5 }), 30);
-  vitre.castShadow = false; g.add(vitre);
+  const nez = [[2010, -200], [1675, 120], [1675, -240], [1480, -470], [1700, -500]], ventre = [[930, 184], [1650, 184], [1840, 0], [1840, -420], [1600, -520], [930, -520]];
+  g.add(volume(ventre, -92, -5, NUIT, 10), volume(ventre.map(([x, z]) => [1330 + (x - 1330) * .8, -170 + (z + 170) * .76]), -180, -88, BLEU, 10), volume(nez, -6, 58, BLEU, 12), arete(nez, 60, bleu));
 
   // Deux dérives, comme sur l'image, et deux moteurs.
   const flammes = [], degrade = texture(toile(4, 128, (c) => { const d = c.createLinearGradient(0, 0, 0, 128); d.addColorStop(0, "#000"); d.addColorStop(.6, "#16586a"); d.addColorStop(1, "#c8fbff"); c.fillStyle = d; c.fillRect(0, 0, 4, 128); }));
