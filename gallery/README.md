@@ -168,7 +168,7 @@ place (classes en `lmg5-`). Deux changements :
 
 ## Modèles 3D
 
-Références : **LMG-A01** (animé, `lemegeton-rig.glb`), **LMG-R01** (réel, `lemegeton-reel.glb`) et
+Références : **LMG-A02** (animé, `lemegeton-a02.glb`), **LMG-A01** (sa première version, `lemegeton-rig.glb`), **LMG-R01** (réel, `lemegeton-reel.glb`) et
 **LMG-C03** (« carton » : `robots/v3bis.js`, pièce v2, studio, atelier). Chacun la porte dans le dos.
 Voir [canon/IDENTITE.md](../canon/IDENTITE.md).
 
@@ -220,9 +220,16 @@ l’atelier des animations ne changent pas.
 - **`modeles/lemegeton-rig.glb`** : Lemegéton articulé, 29 os (un nœud par articulation, l’axe et les
   butées dans ses `extras`), deux animations d’exemple. Construit par
   `node tools/lemegeton-3d/build-rig.mjs <dossier des STL>` ; les STL du modèle CAO restent hors du dépôt.
-- **`salle3d/`** : `modeles3d.js` (l’autre corps au choix : le vrai robot, `?robot=vrai`), `butees.js` (limites du vrai robot), `plan.js` (mesures, meubles fixes, endroits) et `pose.js` (foulée, butées) sans
+- **`salle3d/`** : `modeles3d.js` (les autres corps au choix : LMG-A01, `?robot=personnage`, et le vrai robot, `?robot=vrai`), `butees.js` (limites du vrai robot), `plan.js` (mesures, meubles fixes, endroits) et `pose.js` (foulée, butées) sans
   navigateur, vérifiés par `tools/check-espace.mjs` ; `robot3d.js` (visage sur la vitre, pose),
   `salle.js`, `pont.js` (et le ciel), `textures.js`, `monde.js` (lumières, commandes, boucle).
+- **LMG-A02** (`node tools/lemegeton-3d/build-a02.mjs`) part du GLB de LMG-A01, qui ne change pas, et y ajoute les
+  mains, l’écart des hanches et ce qu’il a sous les pieds. `salle3d/mains3d.js` pose les mains
+  (`catalogues/mains.js`), `salle3d/pieds3d.js` sort roulettes, patins et réacteurs (vitesses de
+  `catalogues/pieds.js`), `salle3d/manip.js` s’occupe des tâches : porter et poser un objet
+  (`catalogues/prises.js`), le lampadaire, le ballon, le changement de tête à la garde-robe. Les bras sont
+  calculés par `atteindre()` (`salle3d/pose.js`). Rien de tout cela n’est enregistré : ni les objets
+  déplacés, ni la batterie. P change de pieds, E change de tête.
 - **Clavier du torse** (`salle3d/clavier3d.js`) : les modes de la pièce v2 (lettres, RVB, pixel art, votre
   clavier, auto) sur les 27 touches de lettres et les 5 de fonction des deux corps, un maillage par touche
   (`touche_lettres_0`…). Un clic sur une touche l’enfonce ; les lettres de LMG-R01 s’allument sans bouger.

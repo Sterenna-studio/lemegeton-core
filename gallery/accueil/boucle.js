@@ -45,7 +45,7 @@ function bouton(toile, label) {
 }
 async function ouvrirVolume() {
   volume ??= (async () => {
-    const [{ creerVolume }, svgV3] = await Promise.all([import("./volume.js?v=d7d56e3003"), fetch(adresse("v3")).then((r) => r.text())]);
+    const [{ creerVolume }, svgV3] = await Promise.all([import("./volume.js?v=053a660a51"), fetch(adresse("v3")).then((r) => r.text())]);
     return creerVolume({ svgV3, calme: () => reduit.matches });
   })();
   return volume;

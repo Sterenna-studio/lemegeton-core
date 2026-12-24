@@ -44,14 +44,14 @@ for (const button of document.querySelectorAll("[data-untexture]")) {
   });
 }
 
-// Modèle articulé : ses deux animations d'exemple.
+// Modèles articulés : leurs animations d'exemple, chacun dans sa fiche.
 const animes = [...document.querySelectorAll("[data-anime]")];
 for (const button of animes) {
   button.addEventListener("click", () => {
-    const viewer = document.getElementById("mv-rig");
+    const fiche = button.closest("figure"), viewer = fiche.querySelector("model-viewer");
     viewer.animationName = button.dataset.anime;
     viewer.play();
-    for (const b of animes) b.setAttribute("aria-pressed", String(b === button));
+    for (const b of fiche.querySelectorAll("[data-anime]")) b.setAttribute("aria-pressed", String(b === button));
   });
 }
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("mv-rig")?.removeAttribute("autoplay");
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelectorAll("#mv-a02, #mv-rig").forEach((v) => v.removeAttribute("autoplay"));

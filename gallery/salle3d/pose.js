@@ -57,8 +57,9 @@ export function semelles(paire, { avant = 0, lacet = 0, roulis = 0 } = {}) {
 /**
  * Pose permise la plus proche : butées du modèle, menton contre le torse quand la tête tourne,
  * bras écartés quand ils montent au-dessus de la tête. Les gestes du catalogue y passent tous.
+ * dedans : jusqu'où un bras tendu devant lui peut se rabattre vers l'intérieur (6° pour LMG-A01).
  */
-export function permise({ lacet = 0, tangage = 0, bras = [] }) {
+export function permise({ lacet = 0, tangage = 0, bras = [] }, dedans = 6) {
   const l = borne(lacet, -60, 60);
   const place = 1 - borne((Math.abs(l) - 15) / 30, 0, 1); // 1 de face, 0 dès 45°
   const t = borne(tangage, -8 - 12 * place, 8 + 17 * place);
@@ -66,7 +67,7 @@ export function permise({ lacet = 0, tangage = 0, bras = [] }) {
     lacet: l, tangage: t,
     bras: bras.map(({ pitch = 0, roll = 0, stretch = 0, coude = 0 }) => {
       const p = borne(pitch, -60, 180);
-      const mini = p > 95 ? borne(20 + (p - 110) * .67, 6, 42) : p > 60 ? borne(6 - (p - 60) * .4, -6, 6) : 6;
+      const mini = p > 95 ? borne(20 + (p - 110) * .67, 6, 42) : p > 60 ? borne(6 - (p - 60) * .4 * dedans / 6, -dedans, 6) : 6;
       // Le repos du catalogue est 0 : le bras pend alors à 9°, comme sur le modèle.
       return { pitch: p, roll: borne(Math.max(roll, roll > -1 && roll < 9 && p < 60 ? 9 : roll), mini, 126), stretch: borne(stretch, 0, 1), coude: borne(coude, 0, p > 30 ? 96 : 100) };
     }),
@@ -90,3 +91,57 @@ export const BOUTON = {
     { t: 2.8 },
   ],
 };
+
+/** Le même geste pour LMG-A02 : le bout de son index se pose au milieu du bouton (main « presse »). */
+const avant02 = { pitch: 61.7, roll: 57, coude: 63.5, stretch: .08 }, appuyer02 = { pitch: 76.9, roll: 53, coude: 75 };
+export const BOUTON_A02 = {
+  cles: [
+    { t: 0 },
+    { t: .7, gauche: avant02, tete: tournee },
+    { t: 1.05, gauche: appuyer02, tete: tournee },
+    { t: 1.45, gauche: appuyer02, tete: tournee },
+    { t: 1.85, gauche: avant02, tete: tournee },
+    { t: 2.8 },
+  ],
+};
+
+// --- LMG-A02 : bras qui vont où on leur dit, et foulée du patineur ---
+/** Épaule (à ±93, 176, 0), haut du bras, de coude à milieu de la paume, allongement (mm). */
+export const BRAS = { x: 93, y: 176, haut: 43, bas: 54.5, tuyau: 110, dedans: 30 };
+/**
+ * Le bras qui met le milieu de la paume au point voulu (repère du torse, mm) : { pitch, roll, coude,
+ * stretch, reste }, reste étant la distance manquante. k : 1 à gauche, −1 à droite. Près de lui, le coude plie ; plus loin, le tuyau s'allonge.
+ */
+export function atteindre([x, y, z], k) {
+  const dx = k * x - BRAS.x, dy = y - BRAS.y, d = Math.max(1, Math.hypot(dx, dy, z));
+  const { haut: a, bas: b } = BRAS;
+  const stretch = borne((d - a - b) / BRAS.tuyau, 0, 1);
+  const c = stretch > 0 ? 0 : Math.acos(borne((d * d - a * a - b * b) / (2 * a * b), Math.cos(100 * RAD), 1));
+  // Dans le repère du bras avant l'écart : la paume est à (0, −H, V).
+  const H = a + (b + BRAS.tuyau * stretch) * Math.cos(c), V = b * Math.sin(c);
+  const roll = borne(Math.asin(borne(dx / Math.max(H, 1), -1, 1)) / RAD, -BRAS.dedans, 126), C = Math.cos(roll * RAD) * H;
+  let pitch = (Math.atan2(z, -dy) - Math.atan2(V, C)) / RAD;
+  if (pitch < -120) pitch += 360;
+  pitch = borne(pitch, -60, 180);
+  const p = pitch * RAD, r = roll * RAD, ey = -C * Math.cos(p) + V * Math.sin(p), ez = C * Math.sin(p) + V * Math.cos(p);
+  return { pitch, roll, coude: c / RAD, stretch, reste: Math.hypot(H * Math.sin(r) - dx, ey - dy, ez - z) };
+}
+
+/**
+ * Les deux jambes (droite, gauche) sur patins : un pied pousse sur le côté et vers l'arrière, puis
+ * revient levé ; l'autre porte, genou souple. force : 0 (il glisse sur ses deux pieds) à 1.
+ */
+export function patinage(phase, force, pli = 0) {
+  const s = Math.sin(phase) * force, retour = Math.max(0, -Math.sin(2 * phase)) * force;
+  return {
+    roulis: 6 * s,
+    jambes: [-1, 1].map((k) => {
+      const u = Math.max(0, k * s), leve = u > 0 ? retour : 0, porte = Math.max(0, -k * s);
+      return {
+        ecart: 21 * u, ouvre: 20 * u,
+        hanche: borne(14 + 4 * porte - 34 * u + 24 * leve + 26 * pli, -30, 45),
+        genou: borne(24 + 8 * porte - 20 * u + 34 * leve + 24 * pli, 0, 50),
+      };
+    }),
+  };
+}
