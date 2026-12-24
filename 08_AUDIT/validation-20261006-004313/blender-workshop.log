@@ -1,0 +1,5 @@
+00:02.500  blend            | Read blend: "C:\Users\lemeg\Downloads\lemegeton_3d\04_BLENDER\LEMEGETON_03_PIECES_PROVISOIRES.blend"
+WORKSHOP_VERIFIED {"rest_delta_metres": 1.7881393432617188e-07, "max_rigid_edge_length_error_metres": 1.9045546650886536e-07, "feet_body_head_left_arm_delta_metres": 0, "right_arm_movement_metres": 0.150260329246521, "return_to_rest_delta_metres": 0.0, "packed_textures": 3, "production_validated": false, "remaining": ["joint cut and pivot review", "independent finger segmentation", "IK pole review"]}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

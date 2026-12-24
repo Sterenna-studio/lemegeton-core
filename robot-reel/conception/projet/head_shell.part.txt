@@ -1,0 +1,56 @@
+partdown 2
+// The terminal's case, open at the front. Origin: the robot's axes, head level.
+part "Head shell" {
+  material "PLA"
+  color "#b0743b"
+  made by print(walls: 4, infill: 15)
+  param wall: length = 2.4 in 2..3.2 "Wall"
+  param front_y: length = 48 in 40..56 "Seam behind the front frame"
+  // Tall top, tube case that narrows at the back
+  sketch side_view on yz { case = polygon([[-70, 210], [-70, 380], [74, 380], [100, 356], [100, 256], [58, 210]], corner: [6, 6, 10, 10, 10, 8]) }
+  case = extrude(side_view, 200, both: true)
+  soft_cheeks = fillet(edges(case.start + case.end, case.sides), 5)
+  // Carry-handle scoop, only for looks
+  sketch scoop_plan on xy(380) { scoop = rect(96, 38, center: [0, 42], corner: 10) }
+  scoop = cut(scoop_plan, depth: 10, draft: 20 deg)
+  hollow = shell(wall: wall)
+  seam = cut(above: xz(front_y))
+
+  // Opening for the neck, long enough for the nod
+  sketch neck_plan on xy(210) { opening = rect(49, 58, center: [-2.75, 5], corner: 4) }
+  neck_opening = cut(neck_plan, depth: 12, both: true)
+  // Screws up into the nod frame
+  sketch floor_screws_plan on xy(210) { holes = repeat(circle(d: 3.4), at: [[38, -28], [-43, -28], [38, 38], [-43, 38]]) }
+  floor_screws = cut(floor_screws_plan, depth: 8, both: true)
+
+  // Corner posts for the front frame's screws
+  sketch posts_view on xz(front_y) { posts = repeat(rect(12, 12, corner: 2), at: [[-91.5, 217.5], [91.5, 217.5], [-91.5, 372.5], [91.5, 372.5]]) }
+  posts = extrude(posts_view, 12, down: true)
+  posts_taper = chamfer(edges(posts.back, posts.sides, horizontal), 0.6)
+  post_inserts = hole(posts.front, at: [[-89, 219], [89, 219], [-89, 371], [89, 371]], d: 4, depth: 7)
+  // Lips that line the front frame up
+  sketch lip_view on xz(front_y - 6) { ring = rect(195.6, 165.6, center: [0, 295], corner: 4) - rect(191.2, 161.2, center: [0, 295], corner: 3) }
+  // Closes the shadow gap, so no light shows through
+  gap_ring = extrude(lip_view, 7.2)
+  sketch lips_view on xz(front_y - 6) { lips = rect(150, 2, center: [0, 214], corner: 0.5) + rect(150, 2, center: [0, 376], corner: 0.5) }
+  lips = extrude(lips_view, 10.5)
+  // Cooling slots, both cheeks
+  sketch vents_view on yz { vents = repeat(slot(from: [53, 0], to: [79, 0], width: 3), at: row(from: [0, 338], to: [0, 257], count: 10)) }
+  vents = cut(vents_view)
+  // Rear grille
+  sketch louvre_view on xz(-100) { louvres = repeat(slot(from: [-48, 0], to: [48, 0], width: 3.2), at: row(from: [0, 335], to: [0, 278], count: 6)) }
+  louvres = cut(louvre_view, depth: 10, both: true)
+  // Volume control on the right cheek
+  sketch pot_view on yz(110) { bush = circle(d: 7.3, center: [-26, 288]) }
+  pot_hole = cut(pot_view, depth: 60)
+  // Seat of the antenna
+  sketch antenna_plan on xy(380) { stem = circle(d: 8.3, center: [0, 2]) }
+  antenna_hole = cut(antenna_plan, depth: 6)
+
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(case.back, at: [0, 0])
+  frame nod = place(origin: [0, 5, 240], z: [-1, 0, 0], x: [0, 1, 0])
+  frame knob_seat = place(origin: [100, -26, 288], z: [1, 0, 0], x: [0, 1, 0])
+  frame antenna_seat = place(origin: [0, 2, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame pot_seat = place(origin: [100 - wall, -26, 288], z: [1, 0, 0], x: [0, 1, 0])
+}

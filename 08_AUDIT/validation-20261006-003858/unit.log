@@ -1,0 +1,11 @@
+npm notice run minitel-web@0.1.0 test
+npm notice run vitest run
+
+ RUN  v4.1.11 C:/Users/lemeg/Downloads/lemegeton_3d/07_WEB_MINITEL
+
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  02:39:03
+   Duration  270ms (transform 55ms, setup 0ms, import 85ms, tests 11ms, environment 0ms)
+

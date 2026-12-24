@@ -1,0 +1,19 @@
+partdown 2
+// Strip of prototyping board for a column of switches. Origin: middle of its front face.
+part "Switch board" {
+  material "FR4" (density: 0.00185 g/mm3)
+  color "#3f7a52"
+  bought
+  designation "Prototyping board 1.6 mm, cut to {length} x {width} mm"
+  param length: length = 72 in 10..150 "Length"
+  param width: length = 15.4 in 12..30 "Width"
+  param reach: length = 0 in 0..150 "Screw hole distance, 0 for none"
+  sketch plan on xy { board = rect(width, length, corner: 1) }
+  board = extrude(plan, 1.6, down: true)
+  sketch holes_plan on xy { holes = repeat(circle(d: 3.2), at: [[0, -max(reach, 500) / 2], [0, max(reach, 500) / 2]]) }
+  holes = cut(holes_plan)
+  param pitch: length = 19 in 10..25 "Switch pitch"
+  param count: count = 6 in 2..8 "Switches"
+  frame switches = place(board.top, at: row(from: [0, pitch * (count - 1) / 2], to: [0, -pitch * (count - 1) / 2], count: count))
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

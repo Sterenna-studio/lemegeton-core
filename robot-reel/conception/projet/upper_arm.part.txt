@@ -1,0 +1,57 @@
+partdown 2
+// Holds both arm servos, open at the back. Left arm, in the robot's axes.
+part "Upper arm" {
+  material "PETG"
+  color "#b0743b"
+  made by print(walls: 4, infill: 30)
+  param ax: length = 102 in 100..106 "Spread axis, from the middle"
+  param reach: length = 45 in 45..50 "Shoulder to elbow"
+  let ay = 5
+  let az = 170
+  let ez = az - reach
+  let back_y = ay + 12.15
+  // Upper block, round about the spread axis
+  sketch upper_view on xz(-back_y) { upper = circle(r: 14, center: [ax, az]) + rect(28, 25, center: [ax, az - 12.5]) }
+  upper = extrude(upper_view, 27.35)
+  soft_upper = fillet(edges(upper.front, upper.sides), 2)
+  // Lower block round the elbow servo
+  sketch lower_view on xz(-back_y) { lower = polygon([[ax - 14.5, az - 20], [ax + 14, az - 20], [ax + 14, ez - 12], [ax - 14.5, ez - 12]], corner: [0, 0, 2, 2]) }
+  lower = extrude(lower_view, 21.15)
+  soft_lower = fillet(edges(lower.front, lower.side(lower.edge[2])), 5)
+  frame back_face = place(origin: [0, back_y, 0], z: [0, 1, 0], x: [-1, 0, 0])
+  // why: end stop for the spread. This ridge should meet the hub's disc at about 112 degrees
+  sketch spread_stop_view on xz(-back_y) { ridge = circle(r: 2.2, center: [ax + 11.97, az + 8.7]) }
+  spread_stop = extrude(spread_stop_view, 25)
+  // why: end stop for the elbow. The forearm should meet this step at about 105 degrees
+  sketch elbow_stop_view on xz(-back_y) { step = rect(28, 7, center: [ax, ez + 18.9]) }
+  elbow_stop = extrude(elbow_stop_view, 27.35)
+  // Seat of the spread servo: its ears stop on a ledge
+  sketch roll_ears_view on back_face { ears = rect(12.6, 32.8, center: [-ax, az - 5.5]) }
+  roll_ears = cut(roll_ears_view, depth: 18.6)
+  sketch roll_case_view on back_face { case = rect(12.6, 23.3, center: [-ax, az - 5.5]) }
+  roll_case = cut(roll_case_view, depth: 22.9)
+  sketch turret_view on back_face { turret = circle(d: 12.4, center: [-ax, az]) + circle(d: 6.8, center: [-ax, az - 6.6]) }
+  turret_hole = cut(turret_view, depth: 30)
+  sketch ear_pilots on back_face { pilots = circle(d: 1.7, center: [-ax, az + 8.5]) + circle(d: 1.7, center: [-ax, az - 19.5]) }
+  roll_pilots = cut(ear_pilots, depth: 24.5)
+  // Seat of the elbow servo, dropped in from the back; its ears sit in two slots
+  sketch elbow_case_view on back_face { case = rect(23, 23.4, center: [-(ax + 0.85), ez + 5.5]) + rect(3, 32.8, center: [-(ax + 6.75), ez + 5.5]) + rect(8, 16.4, center: [-(ax + 15), ez + 2]) }
+  elbow_case = cut(elbow_case_view, depth: 18.4)
+  // Leads leave through the inner side, near the shoulder
+  sketch leads_view on back_face { leads = rect(5, 14, center: [-(ax - 4.5), ez + 19]) + rect(12, 5, center: [-(ax - 11), az - 14]) }
+  leads = cut(leads_view, depth: 6)
+  // Insert for the elbow's pivot screw
+  pivot_insert = hole(lower.side(edge[3]), at: [-ay, ez], d: 4, depth: 5)
+  cover_pilots = hole(upper.back, at: [[-(ax - 10.2), az - 1], [-(ax + 10.2), az - 1]], d: 1.7, depth: 9)
+  cover_pilot_low = hole(lower.back, at: [-(ax - 4), ez - 9.2], d: 1.7, depth: 9)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame roll = place(origin: [ax, ay, az], z: [0, -1, 0], x: [1, 0, 0])
+  frame roll_servo = place(origin: [ax, back_y, az], z: [0, -1, 0], x: [0, 0, -1])
+  frame elbow_servo = place(origin: [ax - 10.5, ay, ez], z: [1, 0, 0], x: [0, 0, 1])
+  frame elbow = place(origin: [ax, ay, ez], z: [-1, 0, 0], x: [0, 1, 0])
+  frame roll_r = place(origin: [ax, ay, az], z: [0, 1, 0], x: [1, 0, 0])
+  frame elbow_r = place(origin: [ax, ay, ez], z: [1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(upper.back, at: [0, 0])
+}

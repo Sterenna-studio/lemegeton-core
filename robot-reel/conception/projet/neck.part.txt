@@ -1,0 +1,50 @@
+partdown 2
+// Neck and cradle of the nod servo. The head tips on it. In the robot's axes.
+part "Neck cradle" {
+  material "PETG"
+  color "#5f6168"
+  made by print(walls: 6, infill: 50)
+  param nod_z: length = 240 in 236..246 "Nod axis height"
+  // Round neck, resting on the bearing's inner ring
+  sketch ring_plan on xy(190) { ring = circle(d: 23.4, center: [0, 5]) }
+  ring = extrude(ring_plan, 8)
+  sketch post_plan on xy(197) { post = circle(d: 33, center: [0, 5]) }
+  post = extrude(post_plan, 24)
+  // why: end stops. The front lug meets the case at 48 degrees of head turn, and both meet the head's floor opening 1.5 degrees past the nod limits
+  sketch front_stop_view on yz(-4) { lug = polygon([[-8, 198], [-18.05, 198], [-18.05, 205.2], [-19.35, 212], [-8, 212]]) }
+  front_stop = extrude(front_stop_view, 8)
+  sketch back_stop_view on yz(-5) { lug = polygon([[17, 201], [24.3, 201], [27.3, 212], [17, 212]]) }
+  back_stop = extrude(back_stop_view, 10)
+  // Cradle round the servo, open toward the horn
+  sketch cradle_plan on xy(215) { cradle = rect(32.9, 28, center: [-9.55, 5], corner: [3, 0.5, 0.5, 3]) }
+  cradle = extrude(cradle_plan, 66)
+  sketch cavity_view on yz(6.9) { cavity = rect(20.6, 41, center: [5, nod_z + 10]) }
+  cavity = cut(cavity_view, depth: 28.2)
+  color cradle "#5f6168"
+  // Ear screws, into inserts
+  ear_inserts = hole(cradle.right, at: [[0, nod_z + 34.75], [10, nod_z + 34.75], [0, nod_z - 14.75], [10, nod_z - 14.75]], d: 4, depth: 7)
+  // Pivot insert on the far side
+  pivot_boss_hole = hole(cradle.left, at: [-5, nod_z], d: 5.6, depth: 4.8)
+  // Tube socket, and the wires' way out toward the back
+  sketch socket_plan on xy(215) { socket = circle(d: 20.2, center: [0, 5]) }
+  tube_socket = cut(socket_plan, depth: 25)
+  sketch wire_plan on xy(223) { way = slot(from: [0, 5], to: [0, 30], width: 13) }
+  wire_way = cut(wire_plan, depth: 9)
+  // Lets the servo's own lead out at the back
+  sketch lead_view on xz(-11) { lead = rect(9, 14, center: [-16, nod_z + 20], corner: 2) }
+  lead_slot = cut(lead_view, depth: 8)
+  // Clamp screw across the tube
+  sketch cross_view on yz { cross = circle(d: 3.3, center: [5, 207]) }
+  cross_screw = cut(cross_view)
+  sketch flats_view on yz(20) { flat = circle(d: 8, center: [5, 207]) }
+  flat_right = cut(flats_view, depth: 5.5)
+  sketch flats_left_view on yz(-14.5) { flat = circle(d: 8, center: [5, 207]) }
+  flat_left = cut(flats_left_view, depth: 6)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame bolt = place(origin: [14.5, 5, 207], z: [1, 0, 0], x: [0, 1, 0])
+  frame nut = place(origin: [-14.5, 5, 207], z: [-1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(cradle.left, at: [0, 0])
+  frame yaw = place(origin: [0, 5, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame nod = place(origin: [0, 5, nod_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame servo = place(origin: [22, 5, nod_z], z: [1, 0, 0], x: [0, 0, 1])
+}

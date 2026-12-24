@@ -1,0 +1,13 @@
+partdown 2
+// Push switch. Origin: middle of its foot, plunger toward +z.
+part "Push switch" {
+  mass 0.9 g
+  color "#5a5a5e"
+  bought
+  designation "Omron B3F-4055 tactile switch, 12 x 12 x 7.3 mm"
+  sketch base_plan on xy { base = rect(12, 12, corner: 0.6) }
+  base = extrude(base_plan, 3.5)
+  sketch plunger_plan on xy(3.5) { plunger = circle(d: 7) }
+  plunger = extrude(plunger_plan, 3.8)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

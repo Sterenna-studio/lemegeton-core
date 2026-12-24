@@ -1,0 +1,35 @@
+partdown 2
+// Stands on the head's floor and hangs the head on the nod servo and its pivot. In the robot's axes, head level.
+part "Nod frame" {
+  material "PETG"
+  color "#7d8188"
+  made by print(walls: 5, infill: 50)
+  param nod_z: length = 240 in 236..246 "Nod axis height"
+  sketch base_plan on xy(212.6) { base = rect(98, 82, center: [-2.6, 5], corner: 6) - rect(49.5, 58, center: [-2.75, 5], corner: 3) }
+  base = extrude(base_plan, 4.4)
+  // Uprights
+  sketch right_view on yz(22) { cheek = polygon([[-24, 213], [34, 213], [34, 219], [17, nod_z + 5], [17, nod_z + 13], [-7, nod_z + 13], [-7, nod_z + 5], [-24, 219]], corner: [0, 0, 2, 4, 4, 4, 4, 2]) }
+  right_cheek = extrude(right_view, 6)
+  sketch left_view on yz(-34) { cheek = polygon([[-24, 213], [34, 213], [34, 219], [17, nod_z + 5], [17, nod_z + 13], [-7, nod_z + 13], [-7, nod_z + 5], [-24, 219]], corner: [0, 0, 2, 4, 4, 4, 4, 2]) }
+  left_cheek = extrude(left_view, 6.5)
+  // Gussets that stop the uprights folding outward
+  sketch gusset_view on xz { gussets = polygon([[27, 215], [44, 215], [27, nod_z + 1]]) + polygon([[-33, 215], [-49, 215], [-33, nod_z + 1]]) }
+  gusset_front = extrude(gusset_view, 4, from: 11)
+  gusset_back = extrude(gusset_view, 4, from: -25)
+  // Horn screws, and a hole for the shaft's own screw
+  horn_screws = hole(right_cheek.right, at: ring(center: [5, nod_z], d: 14, count: 4, start: 45 deg), d: 3.4, depth: 6.2)
+  shaft_screw = hole(right_cheek.right, at: [5, nod_z], d: 7, depth: 6.2)
+  // Seat of the pivot bearing, from inside
+  sketch pivot_view on yz(-27.5) { seat = circle(d: 13.1, center: [5, nod_z]) }
+  pivot_seat = cut(pivot_view, depth: 5.1)
+  pivot_through = hole(left_cheek.left, at: [-5, nod_z], d: 10, depth: 6.7)
+  // Inserts for the screws that come up through the head's floor
+  floor_inserts = hole(base.bottom, at: [[38, 28], [-43, 28], [38, -38], [-43, -38]], d: 4)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(base.bottom, at: [0, 0])
+  frame nod = place(origin: [0, 5, nod_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame horn = place(origin: [22, 5, nod_z], z: [1, 0, 0], x: [0, 0, 1])
+  frame pivot_bearing = place(origin: [-32.5, 5, nod_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame pivot_screw = place(origin: [-34, 5, nod_z], z: [-1, 0, 0], x: [0, 1, 0])
+  frame horn_screw_seats = place(right_cheek.right, at: ring(center: [5, nod_z], d: 14, count: 4, start: 45 deg))
+}

@@ -1,0 +1,23 @@
+npm notice run minitel-web@0.1.0 test:browser
+npm notice run playwright test
+
+Running 12 tests using 1 worker
+
+(node:28868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\browser\app.spec.ts:3:1 › lecture Canvas apres changement de visibilite avec frame stable (1.2s)
+  ok  2 [desktop] › tests\browser\app.spec.ts:83:1 › asset, ecran dynamique, navigation, camera et responsive (4.2s)
+  ok  3 [desktop] › tests\browser\app.spec.ts:174:1 › reduced motion neutralise le scintillement (898ms)
+  ok  4 [desktop] › tests\browser\app.spec.ts:180:1 › fallback sans WebGL garde la navigation (757ms)
+  ok  5 [desktop] › tests\browser\app.spec.ts:199:1 › touche 3D, clavier physique, zoom et inspection (4.2s)
+  ok  6 [desktop] › tests\browser\app.spec.ts:253:1 › petit ecran et tablette sans debordement (2.6s)
+(node:23468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 [mobile] › tests\browser\app.spec.ts:3:1 › lecture Canvas apres changement de visibilite avec frame stable (1.1s)
+  ok  8 [mobile] › tests\browser\app.spec.ts:83:1 › asset, ecran dynamique, navigation, camera et responsive (4.0s)
+  ok  9 [mobile] › tests\browser\app.spec.ts:174:1 › reduced motion neutralise le scintillement (862ms)
+  ok 10 [mobile] › tests\browser\app.spec.ts:180:1 › fallback sans WebGL garde la navigation (771ms)
+  ok 11 [mobile] › tests\browser\app.spec.ts:199:1 › touche 3D, clavier physique, zoom et inspection (4.1s)
+  ok 12 [mobile] › tests\browser\app.spec.ts:253:1 › petit ecran et tablette sans debordement (2.5s)
+
+  12 passed (29.3s)

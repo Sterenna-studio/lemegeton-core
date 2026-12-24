@@ -1,0 +1,15 @@
+partdown 2
+// Bought circuit board, drawn as its outline and tallest parts. Origin: middle of its underside.
+part "5 V supply" {
+  mass 3 g
+  color "#4d8a5c"
+  bought
+  designation "Pololu D36V28F5 step-down regulator, 5 V 3.2 A, 17.8 x 17.8 mm"
+  sketch pcb_plan on xy { pcb = rect(17.8, 17.8, corner: 1.5) }
+  pcb = extrude(pcb_plan, 1.6)
+  sketch chips_plan on xy(1.6) { chips = rect(10, 10) }
+  chips = extrude(chips_plan, 7)
+  color chips "#55565c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

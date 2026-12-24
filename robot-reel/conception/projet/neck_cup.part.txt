@@ -1,0 +1,31 @@
+partdown 2
+// Joins the head-turn servo's horn to the neck tube, and keeps the tube from lifting out. In the robot's axes.
+part "Neck coupling" {
+  material "PETG"
+  color "#7d8188"
+  made by print(walls: 6, infill: 60)
+  sketch base_plan on xy(133.5) { base = circle(d: 28, center: [0, 5]) }
+  base = extrude(base_plan, 26.2)
+  sketch bore_plan on xy(160) { bore = circle(d: 20.2, center: [0, 5]) }
+  tube_socket = cut(bore_plan, depth: 23)
+  // Relief, so that only the bearing's inner ring is touched
+  sketch relief_plan on xy(160) { relief = circle(d: 40, center: [0, 5]) - circle(d: 23.6, center: [0, 5]) }
+  relief = cut(relief_plan, depth: 1.6)
+  horn_screws = hole(base.bottom, at: ring(center: [0, -5], d: 14, count: 4, start: 45 deg), d: 3.4)
+  shaft_screw = hole(base.bottom, at: [0, -5], d: 7)
+  // Clamp screw through the tube, with a nut
+  sketch cross_view on xz { cross = circle(d: 3.3, center: [0, 143]) }
+  cross_screw = cut(cross_view)
+  // Flats so the screw head and the nut sit square
+  sketch flats_plan on xy(146.5) { flats = rect(9, 4, center: [0, 19.4]) + rect(9, 4, center: [0, -9.4]) }
+  flats = cut(flats_plan, depth: 8)
+  // Window for the head's wires, toward the back
+  sketch window_view on xz { window = slot(from: [0, 151], to: [0, 153.5], width: 10) }
+  wire_window = cut(window_view, depth: 30)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame horn_seats = place(tube_socket.floor, at: ring(center: [0, 5], d: 14, count: 4, start: 45 deg))
+  frame bolt = place(origin: [0, 17.4, 143], z: [0, 1, 0], x: [1, 0, 0])
+  frame nut = place(origin: [0, -7.4, 143], z: [0, -1, 0], x: [1, 0, 0])
+  frame print_bed = place(base.bottom, at: [0, 0])
+  frame horn_seat = place(origin: [0, 5, 133.5], z: [0, 0, 1], x: [1, 0, 0])
+}

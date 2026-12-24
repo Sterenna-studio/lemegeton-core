@@ -1,0 +1,25 @@
+partdown 2
+// Standard-size metal-gear servo. Origin: the shaft's axis, at the outer face of its 25T disc horn.
+part "Neck and shoulder servo" {
+  material "Aluminum and nylon servo" (density: 0.0019 g/mm3)
+  mass 60 g
+  color "#55565c"
+  bought
+  designation "DS3218MG digital servo, 180 deg version, 40 x 20 x 40.5 mm, 19 kg.cm at 5 V, 25T"
+  // rough: mount hole spacing 49.5 x 10 is the usual standard-servo pattern, not from a maker's drawing. Measure yours.
+  let bottom = -43
+  // Case
+  sketch case_plan on xy(bottom) { case = rect(40.4, 20, center: [10, 0], corner: 1) }
+  case = extrude(case_plan, 37)
+  // Mounting ears with four screw slots
+  sketch tab_plan on xy(bottom + 27.9) { tab = rect(54.5, 20, center: [10, 0], corner: 1) - repeat(circle(d: 4.4), at: grid(center: [10, 0], count: [2, 2], step: [49.5, 10])) }
+  tabs = extrude(tab_plan, 2.5)
+  // Output boss and splined shaft
+  sketch boss_plan on xy(-6) { boss = circle(d: 13.5) }
+  boss = extrude(boss_plan, 0.5)
+  sketch shaft_plan on xy(-6) { shaft = circle(d: 5.9) }
+  shaft = extrude(shaft_plan, 3.5)
+  frame horn = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame ears_top = place(tabs.top, at: grid(center: [10, 0], count: [2, 2], step: [49.5, 10]))
+  frame ears_low = place(tabs.bottom, at: grid(center: [10, 0], count: [2, 2], step: [49.5, 10]))
+}

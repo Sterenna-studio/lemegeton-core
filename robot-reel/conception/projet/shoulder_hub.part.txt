@@ -1,0 +1,47 @@
+partdown 2
+// Turns on the shoulder servo and holds the arm between two ears. Left arm, in the robot's axes.
+part "Shoulder hub" {
+  material "PETG"
+  color "#5f6168"
+  made by print(walls: 6, infill: 50)
+  param ax: length = 102 in 100..106 "Spread axis, from the middle"
+  let ay = 5
+  let az = 170
+  // Journal that runs in the case's round hole
+  sketch journal_view on yz(78.5) { journal = circle(d: 29.4, center: [ay, az]) }
+  journal = extrude(journal_view, 5)
+  // why: end stop for the shoulder. This key runs in the case's slot and should meet its ends 5 degrees past the program's limits
+  sketch key_view on yz(77.3) { key = circle(r: 18.2, center: [ay, az]) & polygon([[ay, az], [ay - 39.9, az - 3.14], [ay - 34.5, az - 20.3]]) - circle(r: 12, center: [ay, az]) }
+  stop_key = extrude(key_view, 4)
+  sketch core_view on yz(80.5) { core = circle(r: 19.4, center: [ay, az]) }
+  core = extrude(core_view, 4)
+  sketch disc_view on yz(82.9) { disc = circle(r: 21, center: [ay, az]) }
+  disc = extrude(disc_view, 4.1)
+  // Front ear takes the horn, back ear the pivot screw
+  sketch ear_view on xz(21.15 - ay) { ear = circle(r: 12, center: [ax, az]) + rect(ax - 83, 24, center: [(ax + 83) / 2, az]) }
+  front_ear = extrude(ear_view, 5, down: true)
+  sketch back_ear_view on xz(-17.15 - ay) { ear = circle(r: 12, center: [ax, az]) + rect(ax - 83, 24, center: [(ax + 83) / 2, az]) }
+  back_ear = extrude(back_ear_view, 4, down: true)
+  soft_front = fillet(edges(front_ear.front, front_ear.sides), 1.5)
+  soft_back = fillet(edges(back_ear.back, back_ear.sides), 1.5)
+  // Channel: the arm slides in from outside with its horn already on
+  sketch channel_view on xz(18.85 - ay) { channel = slot(from: [ax, az], to: [ax - 14, az], width: 7.6) + rect(20, 7.6, center: [ax + 10, az]) }
+  channel = cut(channel_view, depth: 2.8)
+  shaft_screw = hole(front_ear.front, at: [ax, az], d: 5, depth: 5.2)
+  horn_screws = hole(front_ear.front, at: [[ax - 9, az], [ax - 13, az]], d: 1.8, depth: 5.2)
+  pivot = hole(back_ear.back, at: [-ax, az], d: 3.2, depth: 4.2)
+  // Four screws into the disc horn
+  disc_screws = hole(disc.right, at: ring(center: [ay, az], d: 14, count: 4, start: 45 deg), d: 3.4, counterbore_d: 6.4, counterbore_depth: 4.5)
+  centre_screw = hole(disc.right, at: [ay, az], d: 7)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame pitch = place(origin: [ax, ay, az], z: [-1, 0, 0], x: [0, 1, 0])
+  frame roll = place(origin: [ax, ay, az], z: [0, -1, 0], x: [1, 0, 0])
+  frame disc_horn = place(origin: [78.5, ay, az], z: [1, 0, 0], x: [0, 0, 1])
+  frame pivot_seat = place(origin: [ax, ay + 21.15, az], z: [0, 1, 0], x: [-1, 0, 0])
+  frame pitch_r = place(origin: [ax, ay, az], z: [1, 0, 0], x: [0, 1, 0])
+  frame roll_r = place(origin: [ax, ay, az], z: [0, 1, 0], x: [1, 0, 0])
+  frame micro_horn = place(origin: [ax, ay + 12.15, az], z: [0, -1, 0], x: [-1, 0, 0])
+  frame print_bed = place(back_ear.back, at: [0, 0])
+}

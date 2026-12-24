@@ -1,0 +1,15 @@
+partdown 2
+// Charging socket on a short lead to the power bank. Origin: middle of its flange's front, behind the panel; opening toward +z.
+part "Charging socket" {
+  mass 8 g
+  color "#5a5a5e"
+  bought
+  designation "Panel-mount USB-C extension lead, 20 cm, two M3 screws 17 mm apart"
+  sketch flange_plan on xy { flange = rect(24, 9, corner: 3) - circle(d: 3.2, center: [-8.5, 0]) - circle(d: 3.2, center: [8.5, 0]) }
+  flange = extrude(flange_plan, 5, down: true)
+  sketch nose_plan on xy { nose = slot(from: [-3, 0], to: [3, 0], width: 3.4) }
+  nose = extrude(nose_plan, 1.5)
+  sketch tail_plan on xy(-5) { tail = rect(12, 8, corner: 2) }
+  tail = extrude(tail_plan, 12, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

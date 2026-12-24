@@ -1,0 +1,16 @@
+partdown 2
+// Ball caster. Origin: middle of its mounting face; the ball looks to -z.
+part "Ball caster" {
+  material "Rolling steel ball" (density: 0.0078 g/mm3)
+  mass 6 g
+  color "#5a5a5e"
+  bought
+  designation "Pololu 951 ball caster, 3/8 inch metal ball, 10.2 mm high"
+  sketch base_plan on xy { base = slot(from: [-6.7, 0], to: [6.7, 0], width: 6) + circle(d: 12.6) - circle(d: 2.4, center: [-6.7, 0]) - circle(d: 2.4, center: [6.7, 0]) }
+  base = extrude(base_plan, 2.5, down: true)
+  sketch cup_plan on xy(-2) { cup = circle(d: 12.4) }
+  cup = extrude(cup_plan, 5, down: true)
+  sketch ball_view on xz { half = path([0, -10.2], arc([0, -0.7], through: [4.75, -5.45]), line([0, -10.2])) }
+  ball = revolve(ball_view, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

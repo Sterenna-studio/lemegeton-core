@@ -1,9 +1,9 @@
 // Construit gallery/modeles/lemegeton-rig.glb : Lemegéton en vraie 3D, articulé (un nœud par os,
 // pivot sur l'articulation), à partir des pièces du modèle CAO (une STL par pièce, en mm, chacune
 // dessinée autour de son propre pivot).
-// Usage : node tools/lemegeton-3d/build-rig.mjs <dossier des STL> [dossier de meshoptimizer]
+// Usage : node tools/lemegeton-3d/build-rig.mjs [dossier des STL] [dossier de meshoptimizer]
 // Les sources du modèle sont dans cao/ (Partdown, texte) ; on en exporte une STL par pièce (une seule
-// des deux pour les paires, « _l »). Les STL ne sont pas dans le dépôt (.gitignore : formats texte seulement) ; le GLB produit, si.
+// des deux pour les paires, « _l »). Ces STL sont dans cao/stl/ (Git LFS), l'assemblage entier dans lemegeton-personnage.step.
 // meshoptimizer (MIT) allège les maillages ; par défaut celui de minitel-musee, à côté du dépôt.
 //
 // Repères : CAO x à droite, y vers l'arrière, z en haut ; GLB x à droite, y en haut, z vers
@@ -13,7 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const stl = resolve(process.argv[2] ?? "stl");
+const stl = resolve(process.argv[2] ?? join(racine, "tools", "lemegeton-3d", "cao", "stl"));
 const meshopt = resolve(process.argv[3] ?? join(racine, "..", "minitel-musee", "node_modules", "meshoptimizer"));
 const { MeshoptSimplifier } = await import(pathToFileURL(join(meshopt, "meshopt_simplifier.js")).href);
 await MeshoptSimplifier.ready;
@@ -208,7 +208,7 @@ for (const n of nodes) if (n.children && !n.children.length) delete n.children;
 
 // --- deux animations d'exemple dans le fichier (la page, elle, pilote les os elle-même) ---
 const animations = [];
-function animer(name, temps, pistes) {
+function animer(name, temps, pistes, torse = {}) {
   const input = ajouter(new Float32Array(temps), "SCALAR", 5126, undefined, true);
   const samplers = [], channels = [];
   for (const [nom, degres] of Object.entries(pistes)) {
@@ -216,16 +216,33 @@ function animer(name, temps, pistes) {
     const output = ajouter(new Float32Array(degres.flatMap((d) => quat(o.axe, Math.max(o.min, Math.min(o.max, d))))), "VEC4", 5126);
     channels.push({ sampler: samplers.push({ input, output, interpolation: "LINEAR" }) - 1, target: { node: noeud[nom], path: "rotation" } });
   }
+  // Le torse n'a pas d'axe : ses positions (mm) et rotations (quaternions) arrivent toutes faites.
+  for (const [path, valeurs] of Object.entries(torse)) {
+    const output = ajouter(new Float32Array(valeurs.flat()), path === "rotation" ? "VEC4" : "VEC3", 5126);
+    channels.push({ sampler: samplers.push({ input, output, interpolation: "LINEAR" }) - 1, target: { node: noeud.torse, path } });
+  }
   animations.push({ name, samplers, channels });
 }
 const pas = Array.from({ length: 25 }, (_, i) => i / 24);
-const cycle = (f) => pas.map((t) => f(2 * Math.PI * t));
-animer("marche", pas.map((t) => t * .9), {
-  cuisse_g: cycle((a) => 24 * Math.sin(a)), cuisse_d: cycle((a) => -24 * Math.sin(a)),
-  tibia_g: cycle((a) => 34 * Math.max(0, Math.cos(a))), tibia_d: cycle((a) => 34 * Math.max(0, -Math.cos(a))),
-  pied_g: cycle((a) => 12 * Math.cos(a) - 10 * Math.sin(a)), pied_d: cycle((a) => -12 * Math.cos(a) + 10 * Math.sin(a)),
-  epaule_g: cycle((a) => -22 * Math.sin(a)), epaule_d: cycle((a) => 22 * Math.sin(a)),
+// La marche est celle de la salle 3D (gallery/salle3d/pose.js) : semelles au sol, un pied levé.
+const { allure, jambes, semelles } = await import(pathToFileURL(join(racine, "gallery", "salle3d", "pose.js")).href);
+const AMPLEUR = 24, phases = Array.from({ length: 49 }, (_, i) => 2 * Math.PI * i / 48);
+const poses = phases.map((phase) => ({ paire: jambes({ phase, ampleur: AMPLEUR }), torse: allure(phase, AMPLEUR) }));
+const cycle = (f) => phases.map(f), piste = (cote, os) => poses.map((p) => p.paire[cote][os]);
+/** Quaternion d'une rotation de three.js, ordre XYZ (degrés). */
+function quatXYZ({ avant, lacet, roulis }) {
+  const [a, b, c] = [avant, lacet, roulis].map((v) => v * Math.PI / 360), [s1, s2, s3] = [a, b, c].map(Math.sin), [c1, c2, c3] = [a, b, c].map(Math.cos);
+  return [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 + s1 * s2 * c3, c1 * c2 * c3 - s1 * s2 * s3];
+}
+animer("marche", phases.map((_, i) => .9 * i / 48), {
+  cuisse_d: piste(0, "hanche"), cuisse_g: piste(1, "hanche"),
+  tibia_d: piste(0, "genou"), tibia_g: piste(1, "genou"),
+  pied_d: piste(0, "cheville"), pied_g: piste(1, "cheville"),
+  epaule_d: cycle((a) => -22 * Math.sin(a)), epaule_g: cycle((a) => 22 * Math.sin(a)),
   antenne: cycle((a) => 5 * Math.cos(2 * a)),
+}, {
+  translation: poses.map((p) => [0, -Math.min(...semelles(p.paire, p.torse)), 0]),
+  rotation: poses.map((p) => quatXYZ(p.torse)),
 });
 animer("salut", pas.map((t) => t * 2.6), {
   bras_d: pas.map((t) => (t < .15 ? 9 + 113 * t / .15 : t > .8 ? 9 + 113 * (1 - t) / .2 : 122)),

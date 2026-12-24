@@ -1,0 +1,13 @@
+partdown 2
+// Looks down for the table's edge. Origin: middle of its sensor face, which looks to -z.
+part "Edge sensor" {
+  mass 0.6 g
+  color "#3f7a52"
+  bought
+  designation "Pololu QTR-1A reflectance sensor, 12.7 x 7.6 mm"
+  sketch plan on xy(1.7) { pcb = rect(12.7, 7.6) - circle(d: 2.2, center: [4.2, 0]) }
+  pcb = extrude(plan, 1.6)
+  sketch eye_plan on xy(1.7) { eye = rect(4.2, 5, center: [-3, 0]) }
+  eye = extrude(eye_plan, 1.7, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

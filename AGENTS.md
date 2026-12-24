@@ -15,10 +15,12 @@ site Minitel/Web vit dans le dépôt `minitel-musee`.
   études. Faire « Save As » avant toute régénération.
 - Les builders peuvent remplacer leurs sorties : lire le script et identifier
   ses chemins avant de le lancer.
-- Les binaires de travail sont locaux et ignorés par Git. Ne pas forcer leur
-  ajout au dépôt. L’archive `09_SAUVEGARDES/INTAKE_LEMEGETON_WIP_2026-10-13`
-  est l’exception demandée; elle reste une archive historique et ne remplace
-  pas le pipeline Blender actif.
+- Les binaires de travail (images, GLB, `.blend`) sont versionnés par Git LFS
+  depuis le 2026-12-24. Un nouveau type de fichier s’ajoute à `.gitignore` (liste
+  blanche) et à `.gitattributes`. Jamais de LFS dans `gallery/` : le déploiement
+  ne le télécharge pas. Le dépôt est public : pas de chemin personnel, de clé ni
+  de conversation exportée. L’archive `09_SAUVEGARDES/INTAKE_LEMEGETON_WIP_2026-10-13`
+  reste historique et ne remplace pas le pipeline Blender actif.
 - Les modèles Cyber Djinn et leurs textures sont conservés hors de ce dépôt,
   dans `C:\DEV\assets\models-3d\Cyber-Djinn\`.
 - `TRI_MANIFEST.csv` porte les empreintes des 51 fichiers initiaux. Les

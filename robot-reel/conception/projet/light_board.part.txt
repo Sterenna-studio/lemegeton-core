@@ -1,0 +1,56 @@
+partdown 2
+// Carries the light strips and the working keys' switches in front, and all circuit boards behind. In the keyboard's axes.
+part "Light board" {
+  material "PETG"
+  color "#e4e2da"
+  made by print(walls: 3, infill: 40)
+  let kx = -58.35
+  let px = 16.67
+  let py = 14.5
+  let ky = 26
+  let back = -11.4
+  sketch plan on xy(back) { board = rect(132.4, 69.6, center: [0.6, -2.8], corner: 2) }
+  board = extrude(plan, 2.5)
+  // Bed for the switches' board, with a window for its solder side
+  sketch bed_plan on board.top { bed = rect(15.9, 69.6, center: [58.4, -3]) }
+  switch_bed = cut(bed_plan, depth: 1.4)
+  sketch solder_plan on board.top { window = rect(11, 58, center: [58.6, -3], corner: 2) }
+  solder_window = cut(solder_plan)
+  sketch green_plan on board.top { bed = rect(17.4, 14.2, center: [kx + 6 * px + 0.6, ky - 0.4]) }
+  green_bed = cut(green_plan, depth: 1.4)
+  // Screws into the plate's pillars
+  screw_holes = hole(board.top, at: [[-33.35, 18.75], [16.68, 18.75], [-33.35, -24.75], [16.68, -24.75]], d: 2.3)
+  // Holes for the wires of the light strips
+  sketch wires_plan on board.top { wires = repeat(slot(from: [0, -28], to: [0, -24], width: 3), at: [[-62, 0], [-62, 14.5], [-62, 29], [-62, 43.5], [-62, 54]]) }
+  wire_holes = cut(wires_plan)
+  // Rims that place the boards without screw holes; foam tape holds them
+  sketch rims_plan on xy(back) {
+    computer = rect(66, 28.4, center: [-31.5, -22.6], corner: 1) - rect(63.4, 25.8, center: [-31.5, -22.6])
+    power_5 = rect(20.8, 20.8, center: [-26, 4], corner: 1) - rect(18.2, 18.2, center: [-26, 4])
+    wheels = rect(29.7, 20.8, center: [0.4, 4], corner: 1) - rect(27.1, 18.2, center: [0.4, 4])
+    sound = rect(22.4, 20.8, center: [27.5, 4], corner: 1) - rect(19.8, 18.2, center: [27.5, 4])
+    plug_ways = rect(9, 60, center: [-66, 0]) + rect(12, 80, center: [-31.5, -40])
+    rims = computer + power_5 + wheels + sound - plug_ways
+  }
+  rims = extrude(rims_plan, 3, down: true)
+  // Posts for the servo driver and the 6 V supply
+  sketch posts_plan on xy(back) { posts = repeat(circle(d: 5.4), at: grid(center: [34.6, -22.6], count: [2, 2], step: [55.9, 19])) + repeat(circle(d: 5), at: grid(center: [-51.5, 6], count: [2, 2], step: [21.6, 21.6])) }
+  posts = extrude(posts_plan, 3.5, down: true)
+  driver_holes = hole(posts.end, at: grid(center: [34.6, 22.6], count: [2, 2], step: [55.9, 19]), d: 2.1, depth: 5.2)
+  supply_holes = hole(posts.end, at: grid(center: [-51.5, -6], count: [2, 2], step: [21.6, 21.6]), d: 1.7, depth: 5.2)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(board.top, at: [0, 0])
+  frame strip_1 = place(origin: [-8.34, ky, -8.9], z: [0, 0, 1], x: [1, 0, 0])
+  frame strip_2 = place(origin: [-8.34, ky - py, -8.9], z: [0, 0, 1], x: [1, 0, 0])
+  frame strip_3 = place(origin: [-8.34, ky - 2 * py, -8.9], z: [0, 0, 1], x: [1, 0, 0])
+  frame strip_4 = place(origin: [-8.34, ky - 3 * py, -8.9], z: [0, 0, 1], x: [1, 0, 0])
+  frame strip_5 = place(origin: [-8.34, ky - 4 * py, -8.9], z: [0, 0, 1], x: [1, 0, 0])
+  frame switch_board = place(origin: [58.35, ky - 2 * py, -8.7], z: [0, 0, 1], x: [1, 0, 0])
+  frame green_board = place(origin: [kx + 6 * px, ky, -8.7], z: [0, 0, 1], x: [1, 0, 0])
+  frame computer = place(origin: [-31.5, -22.6, back - 1], z: [0, 0, -1], x: [1, 0, 0])
+  frame driver = place(origin: [34.6, -22.6, back - 3.5], z: [0, 0, -1], x: [1, 0, 0])
+  frame power_6 = place(origin: [-51.5, 6, back - 3.5], z: [0, 0, -1], x: [1, 0, 0])
+  frame power_5 = place(origin: [-26, 4, back - 1], z: [0, 0, -1], x: [1, 0, 0])
+  frame wheels = place(origin: [0.4, 4, back - 1], z: [0, 0, -1], x: [1, 0, 0])
+  frame sound = place(origin: [27.5, 4, back - 1], z: [0, 0, -1], x: [1, 0, 0])
+}

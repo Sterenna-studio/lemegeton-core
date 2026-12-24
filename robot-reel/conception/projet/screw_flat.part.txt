@@ -1,0 +1,14 @@
+partdown 2
+// Countersunk screw. Origin: middle of its flat head; the shank points to -z.
+part "M3 flat screw" {
+  material "304 stainless"
+  color "#8f949c"
+  bought
+  designation "ISO 10642 M3 x {length} countersunk screw"
+  param length: length = 10 in 6..25 "Length"
+  sketch half_view on xz { half = polygon([[0, 0], [3, 0], [3, -0.2], [1.5, -1.7], [1.5, -length], [0, -length]]) }
+  screw = revolve(half_view, axis: y)
+  sketch key_plan on xy { key = ngon(6, across: 2) }
+  key = cut(key_plan, depth: 1.2)
+  frame head_seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

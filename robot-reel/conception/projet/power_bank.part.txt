@@ -1,0 +1,15 @@
+partdown 2
+// why: two USB-C ways, so the charging socket stays plugged into the port while the built-in cable feeds the robot. Charge switched off.
+// Protected power bank, never opened. Origin: middle of its underside; USB-C end toward +x.
+part "Power bank" {
+  mass 215 g
+  color "#5b6068"
+  bought
+  designation "Anker Nano Power Bank A1259, 104 x 52.3 x 26 mm, 10,000 mAh, 30 W, with a built-in USB-C cable and a USB-C port"
+  sketch plan on xy { bank = rect(104, 26, corner: 9) }
+  bank = extrude(plan, 52.3)
+  soft = fillet(edges(bank.top + bank.bottom, bank.sides), 3)
+  sketch port_view on yz(52) { ports = slot(from: [0, 12], to: [0, 18.4], width: 2.6) + rect(5.5, 13, center: [0, 34], corner: 0.5) }
+  ports = cut(port_view, depth: 5)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

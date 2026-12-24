@@ -1,0 +1,12 @@
+partdown 2
+part "Bezel" {
+  material "PETG"
+  color "#72756f"
+  made by print(walls: 3, infill: 30)
+  let sx = -12
+  let sz = 298
+  sketch bezel_view on xz(70) { bezel = rect(166, 130, center: [sx, sz], corner: 17) - rect(150, 114, center: [sx, sz], corner: 11) }
+  bezel = extrude(bezel_view, 4)
+  bezel_edge = fillet(edges(bezel.front, bezel.side(bezel_view.bezel)), 2)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

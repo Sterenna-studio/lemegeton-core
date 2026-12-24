@@ -1,0 +1,29 @@
+partdown 2
+// Shoe shell over the wheel motor. Left foot, in the robot's axes.
+part "Foot" {
+  material "PETG"
+  color "#b0743b"
+  made by print(walls: 4, infill: 30)
+  param wall: length = 2.6 in 2..4 "Wall"
+  sketch shoe_view on yz(8.5) { shoe = polygon([[-58, 8], [-58, 18], [-27, 38], [52, 38], [57, 32], [57, 8]], corner: [0, 5, 7, 4, 4, 0]) }
+  shoe = extrude(shoe_view, 63)
+  soft_shoe = fillet(edges(shoe.start + shoe.end, shoe.side(shoe.edge[1]) + shoe.side(shoe.edge[2]) + shoe.side(shoe.edge[3]) + shoe.side(shoe.edge[4])), 2.5)
+  hollow = shell(open: shoe.bottom, wall: wall)
+  // Thick roof under the leg
+  sketch pad_plan on xy(36) { pad = rect(36, 34, center: [43, 5], corner: 3) }
+  leg_pad = extrude(pad_plan, 4, down: true)
+  leg_screws = hole(leg_pad.bottom, at: [[36, 5], [50, 5], [36, -15], [50, -15]], d: 3.4)
+  wire_hole = hole(leg_pad.bottom, at: [43, -5], d: 9)
+  // Four posts for the sole's screws
+  sketch posts_plan on xy(8) { posts = repeat(circle(d: 8), at: [[14.5, 20], [65.3, 11]]) }
+  posts = extrude(posts_plan, 28)
+  sketch front_posts_plan on xy(8) { posts = repeat(circle(d: 8), at: [[14.5, -37], [65.5, -37]]) }
+  front_posts = extrude(front_posts_plan, 18.5)
+  sole_inserts = hole(posts.bottom, at: [[14.5, -20], [65.3, -11]], d: 4, depth: 7)
+  front_inserts = hole(front_posts.bottom, at: [[14.5, 37], [65.5, 37]], d: 4, depth: 7)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame leg_seats = place(leg_pad.bottom, at: [[36, 5], [50, 5], [36, -15], [50, -15]])
+  frame print_bed = place(shoe.top, at: [0, 0])
+}

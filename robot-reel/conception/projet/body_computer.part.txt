@@ -1,0 +1,15 @@
+partdown 2
+// Bought circuit board, drawn as its outline and tallest parts. Origin: middle of its underside.
+part "Body computer" {
+  mass 12 g
+  color "#4a4f57"
+  bought
+  designation "Espressif ESP32-S3-DevKitC-1, 63 x 25.4 mm"
+  sketch pcb_plan on xy { pcb = rect(63, 25.4, corner: 1.5) }
+  pcb = extrude(pcb_plan, 1.6)
+  sketch chips_plan on xy(1.6) { chips = rect(18, 25, center: [18, 0]) + rect(8, 18, center: [-26, 0]) }
+  chips = extrude(chips_plan, 3.2)
+  color chips "#55565c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

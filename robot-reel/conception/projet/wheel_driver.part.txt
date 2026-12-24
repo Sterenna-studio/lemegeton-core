@@ -1,0 +1,15 @@
+partdown 2
+// Bought circuit board, drawn as its outline and tallest parts. Origin: middle of its underside.
+part "Wheel driver" {
+  mass 3 g
+  color "#3b6ea5"
+  bought
+  designation "Adafruit 3297, DRV8833 motor driver, 26.7 x 17.8 mm"
+  sketch pcb_plan on xy { pcb = rect(26.7, 17.8, corner: 1.5) }
+  pcb = extrude(pcb_plan, 1.6)
+  sketch chips_plan on xy(1.6) { chips = rect(8, 8) }
+  chips = extrude(chips_plan, 2)
+  color chips "#55565c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

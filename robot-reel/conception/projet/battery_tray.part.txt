@@ -1,0 +1,28 @@
+partdown 2
+// Holds the power bank upright at the back. In the robot's axes.
+part "Battery tray" {
+  material "PETG"
+  color "#7d8188"
+  made by print(walls: 4, infill: 30)
+  param bank_z: length = 95 in 94..96 "Height the bank stands on"
+  // why: solid under the whole bank. No screw comes up beneath it, so a long one can't reach the cells
+  sketch floor_plan on xy(89) { floor = rect(114.5, 30, center: [-9.25, 34.9], corner: 2) }
+  floor = extrude(floor_plan, bank_z - 89)
+  sketch wall_plan on xy(90) { front = rect(114.5, 3, center: [-9.25, 21.4]) + rect(2.2, 30, center: [-65.4, 34.9]) }
+  walls = extrude(wall_plan, 26)
+  // Low stop under the plug's side
+  sketch stop_plan on xy(90) { stop = rect(4, 30, center: [46, 34.9]) }
+  stop = extrude(stop_plan, bank_z - 81)
+  // why: both screws sit beside the bank, never under it, in blind bosses with solid tops
+  sketch bosses_plan on xy(89) { bosses = rect(12, 16.5, center: [-19.5, 12.75], corner: 2) + rect(17, 13, center: [54.5, 28], corner: 2) }
+  bosses = extrude(bosses_plan, 8)
+  // Channels for the two 20 mm straps, which go under the tray and right round the bank
+  sketch strap_plan on xy(91.4) { straps = rect(22, 40, center: [-38, 34.9]) + rect(22, 40, center: [12, 34.9]) }
+  strap_ways = cut(strap_plan, depth: 4)
+  screw_inserts = hole(bosses.bottom, at: [[-19.5, -11], [54.5, -28]], d: 4, depth: 5.5)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame bank = place(origin: [-11, 36.2, bank_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_a = place(origin: [-19.5, 11, 86], z: [0, 0, -1], x: [1, 0, 0])
+  frame screw_b = place(origin: [54.5, 28, 86], z: [0, 0, -1], x: [1, 0, 0])
+  frame print_bed = place(floor.bottom, at: [0, 0])
+}

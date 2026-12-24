@@ -1,0 +1,84 @@
+partdown 2
+// Inner frame: carries the neck bearings, the head-turn servo and both shoulder servos.
+// It slides in from the back and hangs from eight screws through the top. In the robot's axes.
+part "Servo deck" {
+  material "PETG"
+  color "#7d8188"
+  made by print(walls: 5, infill: 40)
+  param bearing_od: length = 32 in 30..37 "Neck bearing, outside"
+
+  // Top plate
+  sketch plate_plan on xy(188) { plate = rect(150, 30, center: [0, 2], corner: 3) }
+  plate = extrude(plate_plan, 4.8)
+  // why: thick round the neck, because a shove on the head ends up here
+  sketch core_plan on xy(182) { core = rect(69, 30, center: [0, 2], corner: 3) }
+  core = extrude(core_plan, 8)
+  sketch collar_plan on xy(166) { collar = rect(66, 27, center: [0, 3], corner: 4) }
+  collar = extrude(collar_plan, 17)
+  collar_slope = chamfer(edges(collar.bottom, collar.sides), 5)
+  // Tower that keeps the two bearings 23 apart
+  sketch tower_plan on xy(160) { tower = circle(d: 38, center: [0, 5]) }
+  tower = extrude(tower_plan, 30)
+
+  deck_inserts = hole(plate.top, at: [[27, -8], [-27, -8], [27, 13], [-27, 13], [69, -8], [-69, -8], [69, 13], [-69, 13]], d: 4)
+
+  // Left leg of the head-turn servo
+  sketch left_leg_plan on xy(121) { leg = rect(6.5, 20, center: [-17.75, 5], corner: 1) }
+  left_leg = extrude(left_leg_plan, 68)
+  sketch left_toe_plan on xy(121) { toe = rect(10.5, 20, center: [-15.75, 5], corner: 1) }
+  left_toe = extrude(left_toe_plan, 6.5)
+  // Right leg
+  sketch right_leg_plan on xy(121) { leg = rect(4.4, 20, center: [33, 5], corner: 1) }
+  right_leg = extrude(right_leg_plan, 68)
+  sketch right_toe_plan on xy(121) { toe = rect(10, 20, center: [35.5, 5], corner: 1) }
+  right_toe = extrude(right_toe_plan, 9)
+  // Four inserts for the servo's ears
+  yaw_inserts = hole(left_toe.bottom, at: [[-14.75, 0], [-14.75, -10]], d: 4, depth: 5.7)
+  yaw_inserts_right = hole(right_toe.bottom, at: [[34.75, 0], [34.75, -10]], d: 4, depth: 5.7)
+
+  // Bearing seats, and the bore between them
+  sketch bore_plan on xy(195) { bore = circle(d: 27, center: [0, 5]) }
+  neck_bore = cut(bore_plan, depth: 40)
+  sketch seat_plan on xy(195) { seat = circle(d: bearing_od + 0.15, center: [0, 5]) }
+  high_seat = cut(seat_plan, depth: 12)
+  sketch low_seat_plan on xy(160) { seat = circle(d: bearing_od + 0.15, center: [0, 5]) }
+  low_seat = cut(low_seat_plan, depth: 14, both: true)
+  // Flat front, clear of the light board
+  tower_front = cut(above: xz(13.3))
+
+  // Walls for the shoulder servos, braced to the plate
+  sketch wall_view on yz(58.8) { wall = rect(29, 60, center: [6, 159], corner: 2) }
+  shoulder_wall = extrude(wall_view, 4.5)
+  sketch brace_view on xz(8.5) { brace = polygon([[34, 189], [62, 189], [62, 166], [58, 166]]) }
+  brace_front = extrude(brace_view, 3, down: true)
+  sketch brace_back_view on xz(-16.9) { brace = polygon([[34, 189], [62, 189], [62, 140], [58, 140]]) }
+  brace_back = extrude(brace_back_view, 3.6, down: true)
+  // why: the USB-C power board sits here, socket down, so the power bank's own cable reaches it with the back off
+  sketch usb_view on xz(-16.9) { pad = rect(22, 28.6, center: [52.2, 170.8], corner: 1) }
+  usb_pad = extrude(usb_view, 3.6, down: true)
+  sketch usb_rim_view on xz(-20.5) { rim = rect(21, 28, center: [52.2, 170.8], corner: 1) - rect(18.3, 25.8, center: [52.2, 170.6]) - rect(12, 20, center: [52.2, 156]) }
+  usb_rim = extrude(usb_rim_view, 2.6, down: true)
+  // why: the servo fuse board hangs here, above the power bank and in front of the back's vents, clear of plastic behind its fuses
+  sketch fuse_view on xz(-16.9) { pad = rect(39, 32, center: [-47, 167], corner: 1) }
+  fuse_pad = extrude(fuse_view, 3.6, down: true)
+  sketch fuse_posts_view on xz(-20) { posts = repeat(circle(d: 5.4), at: [[-63.5, 154], [-30.5, 154], [-63.5, 179], [-30.5, 179]]) }
+  fuse_posts = extrude(fuse_posts_view, 5.5, down: true)
+  fuse_pilots = hole(fuse_posts.back, at: [[63.5, 154], [30.5, 154], [63.5, 179], [30.5, 179]], d: 1.7, depth: 7)
+  other_wall = mirror(shoulder_wall + brace_front + brace_back, across: yz)
+  // Window for the servo's case, and its four inserts
+  sketch window_view on shoulder_wall.right { window = rect(20.8, 41.2, center: [5, 160]) }
+  servo_window = cut(window_view, depth: 10)
+  servo_window_left = mirror(servo_window, across: yz)
+  shoulder_inserts = hole(shoulder_wall.right, at: [[0, 184.75], [10, 184.75], [0, 135.25], [10, 135.25]], d: 4, depth: 4.6)
+  shoulder_inserts_left = hole(other_wall.shoulder_wall.left, at: [[0, 184.75], [-10, 184.75], [0, 135.25], [-10, 135.25]], d: 4, depth: 4.6)
+
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.top, at: [0, 0])
+  frame yaw_servo = place(origin: [0, 5, 133.5], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo_l = place(origin: [78.5, 5, 170], z: [1, 0, 0], x: [0, 0, -1])
+  frame servo_r = place(origin: [-78.5, 5, 170], z: [-1, 0, 0], x: [0, 0, -1])
+  frame usb = place(origin: [52.2, 21.5, 170.6], z: [0, 1, 0], x: [0, 0, 1])
+  frame fuses = place(origin: [-47, 25.5, 166], z: [0, 1, 0], x: [-1, 0, 0])
+  frame bearing_low = place(origin: [0, 5, 160], z: [0, 0, 1], x: [1, 0, 0])
+  frame bearing_high = place(origin: [0, 5, 183], z: [0, 0, 1], x: [1, 0, 0])
+}

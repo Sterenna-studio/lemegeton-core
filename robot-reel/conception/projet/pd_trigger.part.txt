@@ -1,0 +1,15 @@
+partdown 2
+// Bought circuit board, drawn as its outline and tallest parts. Origin: middle of its underside.
+part "USB-C power board" {
+  mass 3 g
+  color "#3b6ea5"
+  bought
+  designation "Adafruit 5807, HUSB238 USB-C Power Delivery board, set to 9 V, 25.4 x 17.8 mm"
+  sketch pcb_plan on xy { pcb = rect(25.4, 17.8, corner: 1.5) }
+  pcb = extrude(pcb_plan, 1.6)
+  sketch chips_plan on xy(1.6) { chips = rect(8, 9, center: [-9, 0]) }
+  chips = extrude(chips_plan, 3.3)
+  color chips "#55565c"
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

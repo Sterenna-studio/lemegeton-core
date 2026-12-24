@@ -1,0 +1,11 @@
+partdown 2
+// Metal disc horn on a standard servo. Origin: its outer face.
+part "Disc horn" {
+  material "6061-T6"
+  color "#a9adb3"
+  bought
+  designation "25T aluminium servo disc horn, 20 mm, four M3 holes on a 14 mm circle"
+  sketch plan on xy { disc = circle(d: 20) - repeat(circle(d: 3), at: ring(center: [0, 0], d: 14, count: 4, start: 45 deg)) - circle(d: 6.2) }
+  disc = extrude(plan, 5.2, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

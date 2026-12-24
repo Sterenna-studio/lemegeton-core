@@ -1,0 +1,12 @@
+partdown 2
+// Glued into the sole; the toe and heel each have one per foot. Origin: middle of its upper face.
+part "Rocking pad" {
+  material "PETG"
+  color "#5a5a5e"
+  made by print(walls: 4, infill: 100)
+  sketch plan on xy { pad = slot(from: [-10, 0], to: [10, 0], width: 4) }
+  pad = extrude(plan, 4.4, down: true)
+  soft = fillet(edges(pad.bottom, pad.sides), 0.8)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(pad.top, at: [0, 0])
+}

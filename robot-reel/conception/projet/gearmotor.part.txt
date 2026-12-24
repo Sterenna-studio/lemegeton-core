@@ -1,0 +1,18 @@
+partdown 2
+// why: the low-power version, so that even a full-power start should only rock him onto his heel pads.
+// Wheel motor with encoder. Origin: on the shaft's axis at the gearbox face, shaft toward +z.
+part "Wheel motor" {
+  mass 13 g
+  color "#b8a25a"
+  bought
+  designation "Pololu 100:1 micro metal gearmotor LP 6 V with 12 CPR encoder, 10 x 12 mm"
+  sketch gear_plan on xy { gears = rect(12, 10, corner: 0.5) }
+  gears = extrude(gear_plan, 9.5, down: true)
+  sketch can_plan on xy(-9.5) { can = circle(d: 12) & rect(12, 10) }
+  can = extrude(can_plan, 15.5, down: true)
+  sketch coder_plan on xy(-25) { coder = rect(11.6, 10) }
+  encoder = extrude(coder_plan, 9, down: true)
+  sketch shaft_plan on xy { shaft = circle(d: 3) }
+  shaft = extrude(shaft_plan, 9)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

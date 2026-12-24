@@ -1,0 +1,30 @@
+partdown 2
+// Friendly mitten with rounded fingers; it does not grip. Left arm, in the robot's axes.
+part "Hand" {
+  material "PETG"
+  color "#b0743b"
+  made by print(walls: 4, infill: 30)
+  let hx = 103
+  let hy = 5
+  let top = 89.6
+  sketch palm_plan on xy(top) { palm = rect(28, 25, center: [hx, hy], corner: 5) }
+  palm = extrude(palm_plan, 15, down: true)
+  soft_palm = fillet(edges(palm.top + palm.bottom, palm.sides), 1.8)
+  sketch peg_plan on xy(top - 2) { peg = circle(d: 14, center: [hx, hy]) }
+  peg = extrude(peg_plan, 16.8)
+  // Thumb, on the front
+  sketch thumb_view on xz(6) { thumb = slot(from: [hx, top - 4.5], to: [hx, top - 11], width: 9) }
+  thumb = extrude(thumb_view, 8)
+  soft_thumb = fillet(edges(thumb.front, thumb.sides), 2)
+  // Three fingers
+  sketch finger_view on xz(-hy) { finger = slot(from: [hx, top - 14], to: [hx, top - 23], width: 11, end_width: 9) }
+  middle = extrude(finger_view, 7.2, both: true)
+  soft_middle = fillet(edges(middle.start + middle.end, middle.sides), 1.6)
+  others = repeat(middle, at: [[0, 0, 0], [0, 8.6, 0], [0, -8.6, 0]])
+  frame peg_back = place(origin: [hx, hy + 7, 99], z: [0, 1, 0], x: [-1, 0, 0])
+  clamp_insert = hole(peg_back, at: [0, 0], d: 4, depth: 5.7)
+  frame print_bed = place(palm.left, at: [0, 0])
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+}

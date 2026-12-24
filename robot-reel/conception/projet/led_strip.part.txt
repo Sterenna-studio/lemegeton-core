@@ -1,0 +1,16 @@
+partdown 2
+// Addressable LEDs at 16.67 mm, one behind each key. Origin: back of the fourth light.
+part "Key light strip" {
+  mass 2 g
+  color "#e9e6dc"
+  bought
+  designation "WS2812B LED strip, 60 per metre, 10 mm wide, 5 V, piece of {count}"
+  param count: count = 7 in 1..7 "Lights"
+  let pitch = 16.67
+  let shift = (count - 7) * pitch / 2
+  sketch tape_plan on xy { tape = rect(count * pitch - 0.4, 10, center: [shift, 0]) }
+  tape = extrude(tape_plan, 0.4)
+  sketch led_plan on xy(0.4) { leds = repeat(rect(5, 5), at: row(from: [-3 * pitch, 0], to: [(count - 4) * pitch, 0], count: count)) }
+  leds = extrude(led_plan, 1.6)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

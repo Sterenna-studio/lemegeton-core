@@ -1,0 +1,13 @@
+partdown 2
+// One-armed horn that comes with the micro servo. Same origin as the servo; the arm points to +x.
+part "Micro horn" {
+  material "Nylon" (density: 0.00114 g/mm3)
+  color "#e8e8e4"
+  bought
+  designation ""
+  sketch hub_plan on xy(26.9) { hub = circle(d: 7) - circle(d: 4.4) }
+  hub = extrude(hub_plan, 4)
+  sketch arm_plan on xy(29) { arm = slot(from: [0, 0], to: [15, 0], width: 6.4, end_width: 4) - circle(d: 4.4) - circle(d: 1.2, center: [9, 0]) - circle(d: 1.2, center: [13, 0]) }
+  arm = extrude(arm_plan, 1.9)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

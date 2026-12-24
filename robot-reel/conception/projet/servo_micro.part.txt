@@ -1,0 +1,21 @@
+partdown 2
+// Micro metal-gear servo. Origin: the shaft's axis, at the bottom of the case.
+part "Arm servo" {
+  material "Nylon servo" (density: 0.0019 g/mm3)
+  mass 13.4 g
+  color "#4f6fa8"
+  bought
+  designation "MG90S metal-gear micro servo, 22.8 x 12.2 x 28.5 mm, 2.2 kg.cm at 6 V"
+  // Case
+  sketch case_plan on xy { case = rect(22.8, 12.2, center: [5.5, 0], corner: 0.6) }
+  case = extrude(case_plan, 22.7)
+  // Ears
+  sketch tab_plan on xy(16) { tab = rect(32.2, 12.2, center: [5.5, 0], corner: 0.6) - repeat(circle(d: 2.2), at: row(from: [-8.5, 0], to: [19.5, 0], count: 2)) }
+  tabs = extrude(tab_plan, 2.5)
+  // Gear turret and spline
+  sketch turret_plan on xy(22.7) { turret = circle(d: 11.8) + circle(d: 6, center: [6.6, 0]) }
+  turret = extrude(turret_plan, 4)
+  sketch shaft_plan on xy(26.7) { shaft = circle(d: 4.4) }
+  shaft = extrude(shaft_plan, 2.4)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

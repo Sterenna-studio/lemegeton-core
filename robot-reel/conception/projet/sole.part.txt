@@ -1,0 +1,55 @@
+partdown 2
+// Chassis of the foot: motor, ball caster, ballast and edge sensors all mount here. Left foot, in the robot's axes.
+part "Sole" {
+  material "PETG"
+  color "#55534f"
+  made by print(walls: 4, infill: 50)
+  // why: each sensor looks down 21 mm ahead of its caster, and 22 mm behind its wheel. Forward at up to 80 mm/s with 30 ms delay and
+  // 0.8 m/s2 braking he needs 8.4 mm. Reverse at up to 50 mm/s, straight, 60 mm at most, over ground he has just driven.
+  param wheel_y: length = 31 in 30..32 "Wheel axle, from the middle"
+  sketch plan on xy(3) { sole = rect(64, 119, center: [40, -0.5], corner: 6) }
+  sole = extrude(plan, 5)
+  // why: pads 0.8 mm off the floor at toe and heel, to catch him when he starts or stops hard
+  sketch pads_plan on xy(5.2) { beds = slot(from: [22, 56], to: [42, 56], width: 4.2) + slot(from: [22, -57], to: [42, -57], width: 4.2) }
+  pad_beds = cut(pads_plan, depth: 4)
+  // Slot of the wheel
+  sketch slot_plan on xy(8) { slot_shape = rect(9.4, 30.4, center: [64.4, wheel_y], corner: 1) }
+  wheel_slot = cut(slot_plan)
+  // Cradle of the motor
+  sketch cradle_plan on xy(8) { cradle = rect(27, 32, center: [45.5, wheel_y], corner: 2) }
+  cradle = extrude(cradle_plan, 8)
+  sketch motor_view on yz(60) { motor = rect(12.2, 20, center: [wheel_y, 21]) }
+  motor_bed = cut(motor_view, depth: 60)
+  clamp_inserts = hole(cradle.top, at: [[42, wheel_y - 11.2], [42, wheel_y + 11.2]], d: 4, depth: 7)
+  // Ball caster, set into the sole
+  sketch caster_block_plan on xy(8) { block = rect(27, 16.6, center: [45, -33.3], corner: 2) }
+  caster_block = extrude(caster_block_plan, 5.2)
+  sketch caster_plan on xy(10.2) { pocket = rect(21.4, 13.4, center: [45, -33], corner: 3) }
+  caster_pocket = cut(caster_plan, depth: 7.2)
+  caster_screws = hole(caster_block.top, at: [[38.3, -33], [51.7, -33]], d: 1.8)
+  // Edge sensors, toe and heel
+  sketch sensor_plan on xy(8) { sensors = rect(13.1, 8, center: [60, -54.4]) + rect(13.1, 8, center: [57, 53.4]) }
+  sensor_beds = cut(sensor_plan, depth: 3.3)
+  sketch eye_plan on xy(8) { eyes = rect(7, 6, center: [57, -54.4], corner: 1) + rect(7, 6, center: [54, 53.4], corner: 1) }
+  sensor_eyes = cut(eye_plan)
+  sensor_screws = hole(sole.bottom, at: [[64.2, 54.4], [61.2, -53.4]], d: 1.7)
+  // Fence of the ballast
+  sketch fence_plan on xy(8) { fence = rect(55, 34, center: [40, -9.6], corner: 1) - rect(50.6, 30.6, center: [40, -9.6]) - rect(80, 16, center: [40, -9.6]) - rect(16, 40, center: [66, 6]) }
+  ballast_fence = extrude(fence_plan, 7)
+  // Screws up into the shoe
+  screws = hole(sole.bottom, at: [[14.5, 37], [65.5, 37], [14.5, -20], [65.3, -11]], d: 3.4, countersink_d: 6.4)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+  frame motor = place(origin: [59, wheel_y, 16], z: [1, 0, 0], x: [0, 1, 0])
+  frame wheel = place(origin: [60.9, wheel_y, 16], z: [1, 0, 0], x: [0, 1, 0])
+  frame caster = place(origin: [45, -33, 10.2], z: [0, 0, 1], x: [1, 0, 0])
+  frame toe_sensor = place(origin: [60, -54.4, 3], z: [0, 0, 1], x: [1, 0, 0])
+  frame heel_sensor = place(origin: [57, 53.4, 3], z: [0, 0, 1], x: [1, 0, 0])
+  frame ballast = place(origin: [40, -9.6, 8], z: [0, 0, 1], x: [1, 0, 0])
+  frame clamp_seat = place(origin: [45.5, wheel_y, 16], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_seats = place(sole.bottom, at: [[14.5, 37], [65.5, 37], [14.5, -20], [65.3, -11]])
+  frame heel_pad = place(origin: [32, 56, 5.2], z: [0, 0, 1], x: [1, 0, 0])
+  frame toe_pad = place(origin: [32, -57, 5.2], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(sole.bottom, at: [0, 0])
+}

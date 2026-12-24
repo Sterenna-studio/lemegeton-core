@@ -1,0 +1,11 @@
+partdown 2
+// Dark strip under the word, glued on the keyboard plate. In the keyboard's axes.
+part "Badge strip" {
+  material "PETG"
+  color "#6b6963"
+  made by print(walls: 2, infill: 100, multicolor: true, piece: "badge")
+  sketch strip_plan on xy(2.5) { strip = rect(44, 8, center: [-36, 38], corner: 1.5) }
+  strip = extrude(strip_plan, 0.8)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(strip.bottom, at: [0, 0])
+}

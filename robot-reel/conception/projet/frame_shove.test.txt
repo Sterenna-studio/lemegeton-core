@@ -1,0 +1,51 @@
+{
+ "title": "Neck frame shoved",
+ "format": "3.133",
+ "target": 3,
+ "body": "deck",
+ "inputs": [
+  "head_shell.grams + head_front.grams + display.grams",
+  "head_shell.zmax",
+  "neck_tube.zmax"
+ ],
+ "partMaterial": "PETG",
+ "madeFor": {
+  "loads": "source=dk3or5j2166136261;axis=z;parts=067zc,3,2 0w2j4,1,0 193k9,1,1 1sgg9,2,0 28t0w,2,0 2blx4,1,0 2hyzw,1,0 3qt53,4,3 3r31i,5,0 4j57o,1,0 5yywl,2,0 75o9r,1,0 858bz,1,0 8dev0,1,0 9372h,1,0 9n1a6,8,0 9zwp6,1,0 am6vv,1,1 an870,1,1 az4ne,1,1 c8wf1,4,0 cbhht,4,0 cie9w,2,0 cvlg0,2,0 czyni,72,25 d9820,1,0 dpixq,2,0 dxdgf,2,0 erpks,12,0 fcuiv,1,1 g8mpk,1,0 gzcab,2,1 h248v,1,0 h9ag5,3,0 hkjli,4,0 i3so0,2,0 idcta,2,0 kyv5u,1,0 ls2o9,1,0 lzlsy,1,0 m6422,1,0 mc2i8,4,0 meptx,1,0 mpvj2,2,0 mqyj3,2,0 mveab,1,0 ojlhd,1,0 oqjd6,4,0 ow00m,2,0 p64s8,1,0 pl2ht,2,0 q17m5,1,0 q5spy,1,1 qcdko,4,0 qchl7,2,0 qdov8,2,0 qhine,1,0 qzcps,1,0 r7baz,1,0 rp1wv,1,1 ryhdy,1,0 s4plz,4,3 ssfip,1,1 t9bp0,1,0 tvyu2,1,0 u5jbs,2,0 ublkf,1,1 uwghs,2,0 vbtfw,1,1 vquut,1,1 vxbn6,1,0 w21av,1,0 wkb8u,1,0 wz857,4,0 ze8d4,1,1;067zc:contact=-75,75,-16,-16,16,16 -13.3,25.5,-11,-11,21,21 121,192.8,160,183,167,190;193k9:contact=-75,75,43.3,61.1 -13.3,25.5,21.5,25.5 121,192.8,157.6,183.3;3qt53:contact=-75,75,-75,-10,73.3,-73.3,10,75 -13.3,25.5,-5,-5,-5,15,15,15 121,192.8,128.3,160,160,133.5,180,180;am6vv:contact=-75,75,-65.6,66.8 -13.3,25.5,-13.3,-10.5 121,192.8,121,176.6;an870:contact=-75,75,-63,41 -13.3,25.5,23.2,25.5 121,192.8,121,147.3;az4ne:contact=-75,75,-66,-28 -13.3,25.5,25.5,25.5 121,192.8,151,181;czyni:contact=-75,75,-71.8,-1.6,4.8,71.8 -13.3,25.5,-12.6,0.8,7.5,19 121,192.8,121,156.1,162.1,192.8;fcuiv:contact=-75,75,-34.9,-17.1 -13.3,25.5,-13.3,-11.7 121,192.8,137.8,157.5;gzcab:contact=-75,75,-3.2,3.2 -13.3,25.5,-9.8,-7.4 121,192.8,140.3,145.8;q5spy:contact=-75,75,-73,73 -13.3,25.5,-13.3,-11.5 121,192.8,121,192.3;rp1wv:contact=-75,75,-64.2,-38.8 -13.3,25.5,-13.3,-7.3 121,192.8,135.2,162;s4plz:contact=-75,75,-75,-17.3,35.5,-35.5,37.3,75 -13.3,25.5,-5,-5,-5,15,15,15 121,192.8,121,132.8,132.8,131,187.3,187.3;ssfip:contact=-75,75,-26,16.5 -13.3,25.5,-13.3,25.5 121,192.8,190,192.8;ublkf:contact=-75,75,-75,75 -13.3,25.5,-13.3,25.5 121,192.8,121,192.8;vbtfw:contact=-75,75,-14,14 -13.3,25.5,-9,19 121,192.8,133.5,159.7;vquut:contact=-75,75,-75,75 -13.3,25.5,13,25.5 121,192.8,121,192.8;ze8d4:contact=-75,75,-10,10 -13.3,25.5,-5,15 121,192.8,139,192.8;ublkf:material=PETG;vquut:material=PETG;czyni:material=304 stainless;head_shell.grams + head_front.grams + display.grams=639.1048;head_shell.zmax=380;neck_tube.zmax=215;#=119b1zx",
+  "touches": "0=1;0:ublkf=1;0:vquut=0.34;0:czyni=0.36;1=1;1:ublkf=1;1:vquut=0.3;1:067zc=0.86",
+  "strength": "formed=",
+  "answer": "source=dk3or5j2166136261;axis=z;solid=1346073200;strength=2205470790;up=[0,0,1];asked=1791263892;seconds=32"
+ },
+ "partBox": [
+  [-75,-13.3,121],
+  [75,25.5,192.8]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "seconds": 0,
+ "clamps": [
+  {
+   "name": "Top screws",
+   "faces": [
+    "deck_inserts hole [0,0,-1] from [25,-10,166.5] to [29,-6,192.8] 0t7z-wpmg-289-lgm4-git3-@jzkp",
+    "deck_inserts hole [0,0,-1] from [25,11,166] to [29,15,192.8] 0t7z-lawa-295-mpxs-ytwx-@mywb",
+    "deck_inserts hole [0,0,-1] from [-29,-10,166.5] to [-25,-6,192.8] 0t7z-m72i-289-4ydz-vbc4-@lqf6",
+    "deck_inserts hole [0,0,-1] from [-29,11,166] to [-25,15,192.8] 0t7z-6jzs-295-eh8t-tbw0-@ldms",
+    "deck_inserts hole [0,0,-1] from [67,-10,188] to [71,-6,192.8] 0t7z-eubo-314-ytwx-mpxs-@dvdx",
+    "deck_inserts hole [0,0,-1] from [67,11,188] to [71,15,192.8] 0t7z-823c-314-git3-lgm4-@1413",
+    "deck_inserts hole [0,0,-1] from [-71,-10,188] to [-67,-6,192.8] 0t7z-f0ke-314-tbw0-eh8t-@lzvy",
+    "deck_inserts hole [0,0,-1] from [-71,11,188] to [-67,15,192.8] 0t7z-uky2-314-vbc4-4ydz-@zimo"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Shove on the head",
+   "faces": [
+    "high_seat hole [0,0,-1] from [-16.07,-11.07,183] to [16.07,21.07,192.8] 0t7z-lpm3-89-@4jcd",
+    "low_seat hole [0,0,-1] from [-16.07,-11.07,153] to [16.07,21.07,167] 0t7z-lpm3-78-@khmx"
+   ],
+   "through": [0,5,300],
+   "newtons": [0,30,-9]
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+
+  VITE v7.3.6  ready in 337 ms
+
+  ➜  Local:   http://127.0.0.1:5174/
+  ➜  press h + enter to show help
+02:15:02 [vite] (client) hmr update /src/minitel/MinitelScreen.tsx
+02:15:03 [vite] (client) hmr update /src/App.tsx, /src/components/AccessibleTerminal.tsx, /src/minitel/Minitel.tsx, /src/minitel/MinitelScreen.tsx
+02:15:03 [vite] (client) hmr update /src/styles.css
+02:16:38 [vite] (client) hmr update /src/minitel/Minitel.tsx
+02:16:39 [vite] (client) page reload index.html
+02:16:39 [vite] (client) hmr update /src/App.tsx
+02:16:40 [vite] (client) hmr update /src/styles.css
+02:17:36 [vite] (client) hmr update /src/minitel/MinitelModel.tsx
+02:17:37 [vite] (client) hmr update /src/App.tsx
+02:17:37 [vite] (client) hmr update /src/scene/Camera.tsx
+02:18:16 [vite] (client) hmr update /src/scene/Camera.tsx
+02:19:06 [vite] (client) hmr update /src/styles.css
+02:19:07 [vite] (client) page reload src/main.tsx
+02:23:01 [vite] (client) hmr update /src/scene/Camera.tsx
+02:23:01 [vite] (client) hmr update /src/styles.css
+02:25:22 [vite] (client) hmr update /src/App.tsx
+02:25:22 [vite] (client) hmr update /src/components/AccessibleTerminal.tsx
+02:25:22 [vite] (client) hmr update /src/App.tsx
+02:25:22 [vite] (client) hmr update /src/App.tsx
+02:25:22 [vite] (client) hmr update /src/App.tsx, /src/minitel/Minitel.tsx
+02:25:22 [vite] (client) page reload src/main.tsx
+02:25:22 [vite] (client) hmr update /src/minitel/Minitel.tsx
+02:25:22 [vite] (client) hmr update /src/minitel/MinitelAttachment.tsx
+02:25:22 [vite] (client) hmr update /src/minitel/MinitelModel.tsx
+02:25:22 [vite] (client) hmr update /src/minitel/MinitelScreen.tsx
+02:25:22 [vite] (client) hmr update /src/App.tsx, /src/minitel/Minitel.tsx
+02:25:23 [vite] (client) hmr update /src/scene/Camera.tsx
+02:25:23 [vite] (client) hmr update /src/scene/Lighting.tsx
+02:25:23 [vite] (client) hmr update /src/scene/Scene.tsx
+02:25:23 [vite] (client) hmr update /src/styles.css
+02:25:23 [vite] (client) hmr update /src/App.tsx, /src/components/AccessibleTerminal.tsx, /src/minitel/Minitel.tsx, /src/minitel/MinitelScreen.tsx
+02:25:23 [vite] (client) hmr update /src/App.tsx, /src/components/AccessibleTerminal.tsx, /src/minitel/Minitel.tsx, /src/minitel/MinitelScreen.tsx
+02:25:23 [vite] (client) hmr update /src/App.tsx, /src/components/AccessibleTerminal.tsx, /src/minitel/Minitel.tsx, /src/minitel/MinitelScreen.tsx
+02:25:23 [vite] (client) hmr update /src/App.tsx, /src/components/AccessibleTerminal.tsx, /src/minitel/Minitel.tsx, /src/minitel/MinitelScreen.tsx
+02:25:23 [vite] (client) hmr update /src/App.tsx
+02:25:23 [vite] vite.config.ts changed, restarting server...
+02:25:23 [vite] (client) Re-optimizing dependencies because lockfile has changed
+02:25:23 [vite] (client) page reload index.html
+02:25:23 [vite] server restarted.
+02:37:43 [vite] (client) hmr update /src/components/AccessibleTerminal.tsx

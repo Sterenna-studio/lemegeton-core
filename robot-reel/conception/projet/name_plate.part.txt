@@ -1,0 +1,11 @@
+partdown 2
+// In the robot's axes.
+part "Name plate" {
+  material "PETG"
+  color "#4a4844"
+  made by print(walls: 2, infill: 100, multicolor: true, piece: "name")
+  sketch plate_view on xz(-56) { plate = rect(92, 34, center: [0, 122], corner: 3.8) }
+  plate = extrude(plate_view, 2, down: true)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(plate.front, at: [0, 0])
+}

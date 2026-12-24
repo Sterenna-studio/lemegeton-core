@@ -1,0 +1,13 @@
+partdown 2
+// Small boxed speaker. Origin: middle of its sound face, which looks to -z.
+part "Speaker" {
+  mass 25 g
+  color "#5a5a5e"
+  bought
+  designation "Adafruit 1669 enclosed speaker, 3 W 4 ohm, 70 x 30 x 17 mm (one of the pair)"
+  sketch plan on xy { box = rect(70, 30, corner: 4) }
+  box = extrude(plan, 17)
+  sketch cone_plan on xy { cone = ellipse(24, 11) }
+  cone = cut(cone_plan, depth: 2, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

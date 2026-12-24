@@ -1,0 +1,15 @@
+partdown 2
+// Bought circuit board, drawn as its outline and tallest parts. Origin: middle of its underside.
+part "Servo driver" {
+  mass 9 g
+  color "#3b6ea5"
+  bought
+  designation "Adafruit 815, 16-channel PCA9685 servo driver, 62.5 x 25.4 mm"
+  sketch pcb_plan on xy { pcb = rect(62.5, 25.4, corner: 1.5) }
+  pcb = extrude(pcb_plan, 1.6)
+  sketch chips_plan on xy(1.6) { chips = rect(41, 8, center: [0, -5]) }
+  chips = extrude(chips_plan, 9)
+  color chips "#55565c"
+  mounts = hole(pcb.top, at: grid(center: [0, 0], count: [2, 2], step: [55.9, 19]), d: 2.7)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

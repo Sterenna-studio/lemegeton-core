@@ -1,0 +1,12 @@
+partdown 2
+// Soft orange ring, stretched into the hub's groove. Left arm, in the robot's axes.
+part "Shoulder band" {
+  material "TPU"
+  color "#ff8a00"
+  made by print(walls: 3, infill: 100)
+  sketch band_view on yz(80.7) { band = circle(r: 21, center: [5, 170]) - circle(r: 19.5, center: [5, 170]) }
+  band = extrude(band_view, 2)
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // Same axes, for the mirrored copy
+  frame axes_r = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 0, 0])
+}

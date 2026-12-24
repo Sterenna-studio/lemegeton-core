@@ -1,0 +1,22 @@
+00:02.266  blend            | Read blend: "C:\Users\lemeg\Downloads\lemegeton_3d\04_BLENDER\LEMEGETON_05_EXPORT_ETUDE.blend"
+02:40:02 | INFO: Data are loaded, start creating Blender stuff
+02:40:02 | INFO: Blender create Mesh node PIECE_ANTENNA
+02:40:02 | INFO: Blender create Mesh node PIECE_BODY
+02:40:03 | INFO: Blender create Mesh node PIECE_ELBOW_L
+02:40:03 | INFO: Blender create Mesh node PIECE_ELBOW_R
+02:40:03 | INFO: Blender create Mesh node PIECE_FOOT_L
+02:40:03 | INFO: Blender create Mesh node PIECE_FOOT_R
+02:40:04 | INFO: Blender create Mesh node PIECE_HAND_L
+02:40:04 | INFO: Blender create Mesh node PIECE_HAND_R
+02:40:04 | INFO: Blender create Mesh node PIECE_HEAD
+02:40:05 | INFO: Blender create Mesh node PIECE_LEG_L
+02:40:05 | INFO: Blender create Mesh node PIECE_LEG_R
+02:40:05 | INFO: Blender create Mesh node PIECE_SHOULDER_L
+02:40:05 | INFO: Blender create Mesh node PIECE_SHOULDER_R
+02:40:06 | INFO: Blender create Mesh node PIECE_WRIST_L
+02:40:06 | INFO: Blender create Mesh node PIECE_WRIST_R
+02:40:06 | INFO: glTF import finished in 3.69s
+EXPORT_ROUNDTRIP_VERIFIED {"meshes": 15, "skin_joints": 24, "animations": 1, "clip_name": "Animation", "clip_duration_seconds": 5, "textures": 3, "imported_start_frame": 0.0, "bounds_error_metres_by_frame": {"1": 3.5762786865234375e-07, "61": 5.960464477539062e-07, "121": 3.5762786865234375e-07}, "accessor_bounds_valid": true, "roundtrip_blender_passed": true, "browser_playback_tested": false, "production_validated": false}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit

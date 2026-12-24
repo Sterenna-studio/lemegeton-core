@@ -1,0 +1,56 @@
+partdown 2
+// Back of the torso case. Four screws, and everything inside is in reach. In the robot's axes.
+part "Torso back" {
+  material "PETG"
+  color "#b0743b"
+  made by print(walls: 4, infill: 25)
+  param wall: length = 3 in 2.4..4 "Wall"
+  // why: 5 mm of free room behind the power bank, for swelling and air
+  param back_y: length = 57 in 56..60 "Back of the case"
+  param seam_y: length = 34 in 30..38 "Seam to the front"
+  // Outer shape, as the character: upright chin, sloped keyboard, narrow top
+  sketch side_view on yz { wedge = polygon([[-54, 86], [-54, 104], [-18, 196], [20, 196], [back_y, 196 - 0.6 * (back_y - 20)], [back_y, 86]], corner: [4, 4, 5, 6, 6, 4]) }
+  body = extrude(side_view, 160, both: true)
+  soft_cheeks = fillet(edges(body.start + body.end, body.sides), 3)
+  hollow = shell(wall: wall)
+  // Everything in front of the seam goes, except the roof strip behind the neck
+  sketch seam_view on yz(100) { away = polygon([[-70, 80], [seam_y, 80], [seam_y, 178.2], [19.2, 178.2], [19.2, 200], [-70, 200]]) }
+  seam = cut(seam_view, depth: 200)
+  // Shadow gap of the terminal's case
+  sketch gap_view on xz(-seam_y) { ring = rect(200, 160, center: [0, 98]) - rect(157.4, 99, center: [0, 138]) }
+  shadow_gap = cut(gap_view, depth: 1.2)
+
+  // Screw tubes: heads sink in from the back
+  sketch tubes_view on xz(1 - back_y) { tubes = repeat(circle(d: 9.6), at: [[72, 97], [-72, 97], [72, 132], [-72, 132]]) }
+  tubes = extrude(tubes_view, back_y - 1 - seam_y)
+  screw_holes = hole(body.back, at: [[-72, 97], [72, 97], [-72, 132], [72, 132]], d: 3.4, counterbore_d: 6.4, counterbore_depth: back_y - 41)
+
+  // Lips that slide inside the front shell's cheeks and line up the roof
+  sketch lip_plan on xy(181.5) { lip = rect(2.6, 21, center: [75.4, 23.5]) + rect(3.6, 13, center: [75.9, 27.5]) }
+  lip_left = extrude(lip_plan, 3.2)
+  lip_right = mirror(lip_left, across: yz)
+
+  // Recess of the name plate
+  sketch plate_view on xz(1 - back_y) { plate = rect(92.4, 34.4, center: [0, 122], corner: 4) }
+  plate_seat = cut(plate_view, depth: 1)
+
+  // Main switch and charging socket, above the battery
+  sketch switch_view on xz(-back_y) { cutout = rect(13.5, 8.5, center: [22, 161]) }
+  switch_hole = cut(switch_view, depth: 8, both: true)
+  sketch usb_view on xz(-back_y) { cutout = slot(from: [-23, 161], to: [-17, 161], width: 4.4) + circle(d: 3.3, center: [-28.5, 161]) + circle(d: 3.3, center: [-11.5, 161]) }
+  usb_hole = cut(usb_view, depth: 8, both: true)
+
+  // Lets warm air out high up, and cool air in low down
+  sketch vents_view on xz(-back_y) { vents = repeat(slot(from: [0, 0], to: [0, 7], width: 2.6), at: row(from: [-48, 91.5], to: [48, 91.5], count: 13)) + repeat(slot(from: [0, 0], to: [0, 12], width: 2.6), at: row(from: [40, 154], to: [60, 154], count: 4)) + repeat(slot(from: [0, 0], to: [0, 12], width: 2.6), at: row(from: [-60, 154], to: [-40, 154], count: 4)) }
+  vents = cut(vents_view, depth: 8, both: true)
+
+  frame axes = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.back, at: [0, 0])
+  frame switch_seat = place(origin: [22, back_y, 161], z: [0, 1, 0], x: [-1, 0, 0])
+  frame usb_seat = place(origin: [-20, back_y - wall, 161], z: [0, 1, 0], x: [-1, 0, 0])
+  frame screw_1 = place(origin: [72, 41, 97], z: [0, 1, 0], x: [1, 0, 0])
+  frame screw_2 = place(origin: [-72, 41, 97], z: [0, 1, 0], x: [1, 0, 0])
+  frame screw_3 = place(origin: [72, 41, 132], z: [0, 1, 0], x: [1, 0, 0])
+  frame screw_4 = place(origin: [-72, 41, 132], z: [0, 1, 0], x: [1, 0, 0])
+  frame plate_face = place(origin: [0, back_y - 1, 0], z: [0, 1, 0], x: [-1, 0, 0])
+}
