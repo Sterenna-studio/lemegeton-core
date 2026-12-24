@@ -4,3 +4,9 @@ AddType image/webp .webp
   ExpiresActive On
   ExpiresByType image/webp "access plus 1 month"
 </IfModule>
+AddType model/gltf-binary .glb
+<IfModule mod_filter.c>
+  <IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE model/gltf-binary
+  </IfModule>
+</IfModule>
