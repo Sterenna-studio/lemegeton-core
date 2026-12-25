@@ -3,8 +3,8 @@
 //
 // Rien n'est jamais perdu : une panne qui attend coûte de l'énergie, pas davantage, et le temps
 // s'arrête quand la page est fermée ou cachée.
-import { ESCALES, TRACES } from "./chroniques.js?v=e86b279a5d";
-import { BACS, BORNES, COULOIR, ENCOMBRE, NOYAU, PIECES, SOCLES, VIDES, pieceDe } from "./plan.js?v=f62675aade";
+import { ESCALES, TRACES } from "./chroniques.js?v=405646fb30";
+import { BACS, BORNES, COULOIR, ENCOMBRE, NOYAU, PIECES, SOCLES, VIDES, pieceDe } from "./plan.js?v=1c5e42e11c";
 
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -27,14 +27,14 @@ export const REGIMES = [
 ];
 /** Dans l'ordre où le bord les coupe quand l'énergie manque : le dernier d'abord. */
 export const RESEAUX = [
-  { id: "couloir", label: "Couloir et passerelle", cout: 1, sans: "Le couloir et la passerelle sont dans le noir, les portes s’ouvrent à la main." },
+  { id: "couloir", label: "Couloir, passerelle, soute", cout: 1, sans: "Le couloir, la passerelle et la soute sont dans le noir, les portes s’ouvrent à la main." },
   { id: "baie", label: "Baie des corps", cout: 2, sans: "Sans énergie, la baie n’envoie plus et ne recharge plus." },
   { id: "machines", label: "Salle des machines", cout: 1, sans: "La salle des machines n’a plus que la lueur du noyau." },
   { id: "jardin", label: "Jardin", cout: 1, sans: "Le jardin s’endort : rien n’y pousse dans le noir, mais rien n’y meurt." },
   { id: "propulsion", label: "Propulsion", cout: 3, sans: "Moteurs coupés : le vaisseau dérive." },
 ];
-/** Le réseau qui éclaire une pièce : la passerelle est branchée sur celui du couloir, le dernier que le bord coupe. */
-export const reseauDe = (piece) => (piece === "passerelle" ? "couloir" : piece);
+/** Le réseau qui éclaire une pièce : la passerelle et la soute sont branchées sur celui du couloir, le dernier que le bord coupe. */
+export const reseauDe = (piece) => (["passerelle", "soute"].includes(piece) ? "couloir" : piece);
 export const BONBONNES_MAX = 10, PERTE = 2; // une panne coûte deux unités
 const REMPLIR = 1 / 24, STABLE_MINI = 25; // bonbonne par unité et par seconde
 
@@ -134,6 +134,11 @@ export function barrer(b, dt, ordre, poussee = 1) {
   return fait;
 }
 
+// --- la soute ---
+/** Les escales qui laissent un souvenir, une par casier ; celle dont la caisse attend au monte-charge, ou null. */
+export const CAISSES = ESCALES.filter((e) => e.souvenir).map((e) => e.id);
+export const enAttente = (escales, souvenirs) => CAISSES.filter((id) => escales.has(id) && !souvenirs.has(id));
+
 // --- la charge des corps ---
 export const FAIBLE = 15;
 /** Charge après dt secondes ; allant : 0 à l'arrêt, 1 à pleine vitesse. Un corps vide avance encore, lentement. */
@@ -170,7 +175,7 @@ const parDefaut = () => { try { return globalThis.localStorage ?? null; } catch 
 const nombre = (v, a, b, d) => (Number.isFinite(v) ? borne(v, a, b) : d);
 const dehors = (p) => p.x < BORNES[0] || p.x > BORNES[1] || VIDES.some(([a, b, c, d]) => p.x > a - ENCOMBRE + 1 && p.x < b + ENCOMBRE - 1 && p.z > c - ENCOMBRE + 1 && p.z < d + ENCOMBRE - 1);
 
-/** Rend { actif, corps: { id: { x, z, cap, charge } }, energie, escale, traces, escales, ecriture }, toujours valable. */
+/** Rend { actif, corps: { id: { x, z, cap, charge } }, energie, escale, traces, escales, souvenirs, ecriture }, toujours valable. */
 export function lire(stockage = parDefaut()) {
   let b = null, ecriture = true;
   try { b = JSON.parse(stockage?.getItem(CLE_VAISSEAU) ?? "null"); } catch { /* abîmé : on recommence */ }
@@ -192,13 +197,13 @@ export function lire(stockage = parDefaut()) {
   const connus = (l, d) => new Set((Array.isArray(l) ? l : []).filter((id) => d.some((x) => x.id === id)));
   const escale = ESCALES.some((e) => e.id === b.escale) ? b.escale : "large";
   const neuf = jardinNeuf(), jardin = { bacs: BACS.map((_, i) => { const m = b.jardin?.bacs?.[i], n0 = neuf.bacs[i]; return { pousse: nombre(m?.pousse, 0, 1, n0.pousse), eau: nombre(m?.eau, 0, 1, n0.eau) }; }), recoltes: Math.floor(nombre(b.jardin?.recoltes, 0, 1e6, 0)) };
-  return { actif: corpsDe(b.actif) ? b.actif : "a02", corps, energie, jardin, anneaux: Math.floor(nombre(b.anneaux, 0, 1e6, 0)), escale, traces: connus(b.traces, TRACES), escales: connus(b.escales, ESCALES).add(escale), ecriture };
+  return { actif: corpsDe(b.actif) ? b.actif : "a02", corps, energie, jardin, anneaux: Math.floor(nombre(b.anneaux, 0, 1e6, 0)), escale, traces: connus(b.traces, TRACES), escales: connus(b.escales, ESCALES).add(escale), souvenirs: new Set([...connus(b.souvenirs, ESCALES)].filter((id) => CAISSES.includes(id))), ecriture };
 }
-export function ecrire({ actif, corps, energie, jardin = jardinNeuf(), anneaux = 0, escale = "large", traces = [], escales = [] }, stockage = parDefaut()) {
+export function ecrire({ actif, corps, energie, jardin = jardinNeuf(), anneaux = 0, escale = "large", traces = [], escales = [], souvenirs = [] }, stockage = parDefaut()) {
   const a = (v) => Math.round(v * 10) / 10;
   try {
     stockage?.setItem(CLE_VAISSEAU, JSON.stringify({
-      v: VERSION, actif, anneaux, escale, traces: [...traces], escales: [...escales], corps: Object.fromEntries(Object.entries(corps).map(([id, c]) => [id, { x: a(c.x), z: a(c.z), cap: a(c.cap), charge: a(c.charge) }])),
+      v: VERSION, actif, anneaux, escale, traces: [...traces], escales: [...escales], souvenirs: [...souvenirs], corps: Object.fromEntries(Object.entries(corps).map(([id, c]) => [id, { x: a(c.x), z: a(c.z), cap: a(c.cap), charge: a(c.charge) }])),
       jardin: { recoltes: jardin.recoltes, bacs: jardin.bacs.map((b) => ({ pousse: Math.round(b.pousse * 1000) / 1000, eau: Math.round(b.eau * 1000) / 1000 })) },
       energie: { ...energie, cellules: Math.round(energie.cellules * 100) / 100, stabilite: a(energie.stabilite), prochaine: a(energie.prochaine) },
     }));

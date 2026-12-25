@@ -657,6 +657,15 @@ cas("vaisseau : la barre se tient, un anneau raté ne coûte rien, et l'on peut 
   const s = memoire(), n = BORD.lire(s); assert.equal(n.anneaux, 0); n.anneaux = 12; BORD.ecrire(n, s); assert.equal(BORD.lire(s).anneaux, 12);
   const la = [null, ...PLANV.LIEUX]; for (const a of la) for (const b of la) { const l = BORD.cables(a, b); for (let i = 1; i < l.length; i += 1) assert.equal(l[i].filter((v, k) => Math.abs(v - l[i - 1][k]) > 1e-6).length, 1); }
 });
+cas("vaisseau : une caisse par escale, un casier par caisse, et les souvenirs restent", () => {
+  assert.equal(BORD.CAISSES.length, PLANV.CASIERS.length); assert.ok(!BORD.CAISSES.includes("large"));
+  for (const e of CHRO.ESCALES.filter((x) => x.id !== "large")) assert.ok(e.souvenir.nom && e.souvenir.texte, e.id);
+  assert.deepEqual(BORD.enAttente(new Set(["large"]), new Set()), []); assert.deepEqual(BORD.enAttente(new Set(["large", "echo", "cryo"]), new Set(["cryo"])), ["echo"]);
+  const rects = [...PLANV.VIDES, ...PLANV.MEUBLES].map((r) => elargirBord(r, PLANV.ENCOMBRE)), quai = { x: PLANV.QUAI.x, z: PLANV.QUAI.pz };
+  for (const q of [...PLANV.CASIERS.map((c) => ({ x: c.x, z: c.pz })), { x: PLANV.LEVIER.px, z: PLANV.LEVIER.z }, PLANV.SOCLES.a02]) for (const [a, b] of [[quai, q], [q, quai]]) { const f = cheminBord(a, b, rects, PLANV.BORNES).at(-1); assert.ok(f && Math.hypot(f.x - b.x, f.z - b.z) < 1, `quai et ${q.x}, ${q.z}`); }
+  const s = memoire(), n = BORD.lire(s); assert.equal(n.souvenirs.size, 0); n.souvenirs.add("echo"); BORD.ecrire(n, s); assert.deepEqual([...BORD.lire(s).souvenirs], ["echo"]);
+  assert.deepEqual([...BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: JSON.stringify({ v: 1, souvenirs: ["cryo", "large", "zz", 4] }) })).souvenirs], ["cryo"]);
+});
 cas("vaisseau : mémoire gardée, abîmée, hors du sol ou plus récente", () => {
   const s = memoire(), n = BORD.lire(s); n.actif = "d01"; n.corps.r01.x = 300; n.corps.r01.z = 0; n.energie.reparations = 4; BORD.ecrire(n, s);
   const l = BORD.lire(s); assert.equal(l.actif, "d01"); assert.equal(l.corps.r01.x, 300); assert.equal(l.energie.reparations, 4);

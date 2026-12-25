@@ -2,8 +2,8 @@
 // dessiné par le code. Une escale = une fonction qui remplit un groupe et rend sa façon de bouger.
 import * as THREE from "three";
 import { suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, SOMBRE, metal, neon, pave, piece, plaque } from "./commun3d.js?v=19d68f0010";
-import { COULOIR, HAUT, JARDIN, PASSERELLE } from "./plan.js?v=f62675aade";
+import { CLAIR, SOMBRE, metal, neon, pave, piece, plaque } from "./commun3d.js?v=8d1b6c17fe";
+import { COULOIR, HAUT, JARDIN, PASSERELLE, SOUTE } from "./plan.js?v=1c5e42e11c";
 
 const T = Math.PI * 2;
 /** Un triskel : trois spirales qui partent du centre. */
@@ -133,6 +133,11 @@ export function construireDehors() {
   { const { x0: a, x1: b, z0: c, z1: d } = PASSERELLE, s = new THREE.Shape([[a - 10, c - 14], [b - 196, c - 14], [b + 16, c + 216], [b + 16, d + 16], [a - 10, d + 16]].map(([x, z]) => new THREE.Vector2(x, -z)));
     const v = new THREE.Mesh(new THREE.PlaneGeometry(b - a, HAUT - 18), new THREE.MeshStandardMaterial({ color: "#7cc8ff", transparent: true, opacity: .13, roughness: .05, metalness: .4, side: THREE.DoubleSide, depthWrite: false })); v.position.set((a + b) / 2, HAUT / 2 + 9, d + 8);
     toit.add(bloc(s, HAUT - 2, HAUT + 40, metal("#22324d", { roughness: .3 }), 8), v); for (let i = 0; i < 5; i += 1) { const x = a + 6 + i * (b - a - 6) / 4; toit.add(pave(x - 5, x + 5, 16, HAUT, d + 2, d + 14, CLAIR, 2)); } toit.add(pave(a + 30, b - 30, HAUT + 16, HAUT + 22, d + 13, d + 17, bleu, 0)); }
+  // La soute, fermée : une grande porte de cargo, ses bandes et deux feux.
+  { const { x0: a, x1: b, z1: d } = SOUTE, m = (a + b) / 2, s = new THREE.Shape([[a - 10, 190], [b + 14, 190], [b + 14, d - 30], [b - 30, d + 14], [a + 34, d + 14], [a - 10, d - 30]].map(([x, z]) => new THREE.Vector2(x, -z))), feu = neon("#ffb14a", 1.8);
+    toit.add(bloc(s, -4, 238, metal("#22324d", { roughness: .3 }), 12), pave(m - 190, m + 190, 20, 190, d + 10, d + 20, SOMBRE, 3), pave(m - 200, m + 200, 190, 202, d + 8, d + 24, CLAIR, 2), pave(m - 2, m + 2, 20, 190, d + 20, d + 22, CLAIR, 0), pave(a + 40, b - 40, 212, 217, d + 13, d + 16, bleu, 0));
+    for (const k of [-1, 1]) toit.add(pave(m + k * 214 - 8, m + k * 214 + 8, 90, 122, d + 12, d + 20, feu, 1)); for (let i = 0; i < 9; i += 1) toit.add(pave(m - 180 + i * 41, m - 160 + i * 41, 26, 36, d + 20, d + 21.5, metal("#e0b01c"), 0));
+    const mot = plaque("SOUTE", 150, 34, { fond: "#0a1220", encre: "#ffcf8a", taille: .74, lumineuse: true }); mot.position.set(m, 112, d + 22.6); toit.add(mot); }
   toit.visible = false;
 
   // Les escales ne sont construites que le jour où l'on y va.

@@ -2,9 +2,9 @@
 // menhir, un bassin et la niche de Mini-Titan. Ce qui pousse nourrit les bonbonnes du bord (regles.js).
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, uni } from "./commun3d.js?v=19d68f0010";
-import { triskel } from "./dehors.js?v=d85220662d";
-import { ARBRE, BACS, BASSIN, JARDIN, MENHIR, NICHE } from "./plan.js?v=f62675aade";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, uni } from "./commun3d.js?v=8d1b6c17fe";
+import { triskel } from "./dehors.js?v=2e5bbc7aae";
+import { ARBRE, BACS, BASSIN, JARDIN, MENHIR, NICHE } from "./plan.js?v=1c5e42e11c";
 
 const T = Math.PI * 2, boule = (r, m, x, y, z) => piece(new THREE.SphereGeometry(r, 18, 14), m, x, y, z);
 /** Chaque plante : ce qui grandit (tiges), et ce qui n'est là que mûr (fruits). */
