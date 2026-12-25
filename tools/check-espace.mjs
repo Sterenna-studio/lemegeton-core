@@ -623,7 +623,7 @@ cas("vaisseau : l'envoi suit les câbles, de n'importe quel corps à n'importe q
 });
 cas("vaisseau : traces et escales, sans doublon, gardées, et l'inconnu ignoré", () => {
   for (const l of [CHRO.TRACES, CHRO.ESCALES]) assert.equal(new Set(l.map((x) => x.id)).size, l.length);
-  for (const t of CHRO.TRACES) assert.ok(t.qui && t.titre && t.texte && t.indice && /^BZH02_/.test(t.carte) && PLANV.pieceDe(t.x, t.z) === t.piece, t.id);
+  for (const t of CHRO.TRACES) assert.ok(t.qui && t.titre && t.texte && t.indice && (t.id === "semences" ? !t.carte : /^BZH02_/.test(t.carte)) && PLANV.pieceDe(t.x, t.z) === t.piece, t.id);
   for (const e of CHRO.ESCALES) assert.ok(e.texte && e.carte[0] > 20 && e.carte[0] < 300 && e.carte[1] < 172 && (e.id === "large" || /^BZH02_/.test(e.source)), e.id);
   const s = memoire(), n = BORD.lire(s); assert.deepEqual([n.escale, n.traces.size, [...n.escales]], ["large", 0, ["large"]]);
   n.traces.add("the"); n.escale = "echo"; n.escales.add("echo"); BORD.ecrire(n, s);

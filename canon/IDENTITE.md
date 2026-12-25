@@ -1,8 +1,7 @@
 # Identité de Lemegeton
 
 Ce qui est déjà dit du personnage, relevé dans les projets au 2026-10-14.
-**Rien ici n'est encore tranché** : les contradictions sont notées pour être
-arbitrées, pas résolues d'office.
+Ce qui est décidé est noté comme tel ; le reste est sous « À arbitrer », pas résolu d'office.
 
 ## Ce qui fait consensus
 
@@ -13,6 +12,11 @@ arbitrées, pas résolues d'office.
 - **Visage** : deux yeux sur l'écran, rien d'autre ; le cadre du Minitel est la
   tête. Voir [VISAGE.md](VISAGE.md) et [emotions.json](emotions.json).
 - **Univers** : l'univers Gwen Ha Star / Chronicles de la plateforme Nitro.
+
+## Ce qu'il est (décidé le 2026-12-25)
+
+**Une seule IA, qui passe d'un corps à l'autre.** Le robot Minitel (galerie, wiki), le programme de bord (clicker) et
+l'IA du vaisseau (jeu de cartes) sont le même personnage. Voir [CHRONIQUES.md](CHRONIQUES.md).
 
 ## Les corps de Lemegéton
 
@@ -42,8 +46,6 @@ Les noms de fichiers et les adresses ne changent pas. Les dessins gardent leurs 
 
 ## À arbitrer
 
-- Robot Minitel en bois (galerie) ou programme de bord d'un vaisseau (clicker) :
-  incarnation physique d'une IA, ou deux personnages différents ?
 - Un ou plusieurs tons : la radio, le TCG et l'ordinateur de bord ne parlent pas
   pareil.
 - Le nom vient de la *Petite Clé de Salomon* (Lemegeton), comme Goetia et Sigil

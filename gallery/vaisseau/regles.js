@@ -3,7 +3,7 @@
 //
 // Rien n'est jamais perdu : une panne qui attend coûte de l'énergie, pas davantage, et le temps
 // s'arrête quand la page est fermée ou cachée.
-import { ESCALES, TRACES } from "./chroniques.js?v=405646fb30";
+import { ESCALES, TRACES } from "./chroniques.js?v=9b2aafdcdb";
 import { BACS, BORNES, COULOIR, ENCOMBRE, NOYAU, PIECES, SOCLES, VIDES, pieceDe } from "./plan.js?v=1c5e42e11c";
 
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
