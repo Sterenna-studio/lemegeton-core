@@ -27,21 +27,22 @@ import { MODELES, chargerModele } from "../salle3d/modeles3d.js?v=27c7703088";
 import { construireCiel } from "../salle3d/pont.js?v=48275b31be";
 import { chargerRobot } from "../salle3d/robot3d.js?v=3dae1f0875";
 import { fixerDefs, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { construireBaie } from "./baie.js?v=8f5c090ccc";
+import { construireBaie } from "./baie.js?v=a62f092ec4";
 import { construireCoque } from "./coque.js?v=820ce00a8c";
 import { ESCALES, TRACES, TRAVERSEE, escaleDe } from "./chroniques.js?v=405646fb30";
 import { construireDehors } from "./dehors.js?v=2e5bbc7aae";
 import { construireTraces } from "./traces.js?v=9c30cfb783";
-import { construireCouloir } from "./couloir.js?v=0c12be8049";
+import { construireCouloir } from "./couloir.js?v=5fe0ec8511";
 import { construireJardin } from "./jardin.js?v=89fc3295ad";
 import { construireSoute } from "./soute.js?v=92a3b31298";
+import { creerVieBord } from "./vie.js?v=c4d63bb2ad";
 import { construireTitan, endroit } from "./titan.js?v=e5319668c8";
-import { AXE, YEUX, construirePasserelle } from "./passerelle.js?v=54e2fbcfc7";
+import { AXE, YEUX, construirePasserelle } from "./passerelle.js?v=d3d86db8b0";
 import { construireDrone } from "./drone.js?v=a664e449b6";
-import { construireMachines } from "./machines.js?v=479740282c";
-import { construireTableau } from "./tableau.js?v=daaa3b9748";
+import { construireMachines } from "./machines.js?v=40acc5a731";
+import { construireTableau } from "./tableau.js?v=0f96b6e97b";
 import { BACS, BAIE, BARRE, BORNES, CAISSE, CASIERS, CONDUIT, COULOIR, ENCOMBRE, JARDIN, LANCER, LEVIER, LIEUX, MACHINES, MEUBLES, PASSERELLE, POSTES, QUAI, SOCLES, SOUTE, TABLE, VANNE, VIDES, pieceDe } from "./plan.js?v=1c5e42e11c";
-import { ANNEAUX, BONBONNES_MAX, CAISSES, enAttente, barrer, barreNeuve, pilotePour, reseauDe, besoin, jardinierPour, pousser, soignerBac, SOINS, CORPS, PANNES, PHASES, REGIMES, RESEAUX, allure, cables, charger, corpsDe, corpsPour, demande, donne, ecrire, lire, passer, refus, reparer, surSocle } from "./regles.js?v=9618c3db29";
+import { ANNEAUX, BONBONNES_MAX, CAISSES, enAttente, barrer, barreNeuve, pilotePour, reseauDe, besoin, jardinierPour, pousser, soignerBac, SOINS, CORPS, PANNES, PHASES, REGIMES, RESEAUX, allure, cables, charger, corpsDe, corpsPour, demande, donne, ecrire, lire, passer, refus, reparer, surSocle } from "./regles.js?v=9b38b44834";
 
 const ECHELLE = .75, RAD = Math.PI / 180;
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -101,6 +102,10 @@ export async function demarrer(figure, { svg, modele }) {
   // --- ce que le vaisseau a retenu ---
   const memo = lire(), energie = memo.energie, jeu = creerJeu();
   let actif = memo.actif, retenu = "";
+  // Sa vie à bord (vie.js) : quand c'est lui qui décide (seul), rien ne compte pour l'amitié et la caméra garde l'angle du visiteur.
+  const vie = creerVieBord({ libre: memo.vie ?? !reduit.matches });
+  let seul = false; const noter = (nom) => (seul ? [] : jeu.evenement(nom));
+  const joueur = () => { vie.visiteur(); if (seul) { seul = false; dire.setAttribute("aria-live", "polite"); } };
   const traces = construireTraces(memo.traces); scene.add(traces.racine);
   let route = null, dehors = false; // le voyage en cours, et d'où on regarde
   const force = Object.fromEntries(RESEAUX.map((r) => [r.id, energie.reseau[r.id] ? 1 : 0])); // allumage, en douceur
@@ -258,7 +263,7 @@ export async function demarrer(figure, { svg, modele }) {
     const p = travail.panne; travail = null;
     if (reparer(energie, actif)) {
       annoncer(`${PANNES[p].fini} Merci !`); sentir("love", 2.4);
-      for (const n of jeu.evenement("reparer")) if (n.niveau) annoncer(`${PANNES[p].fini} Votre amitié grandit : ${n.niveau.nom.toLowerCase()} ! Son cadeau vous attend dans sa chambre.`);
+      for (const n of noter("reparer")) if (n.niveau) annoncer(`${PANNES[p].fini} Votre amitié grandit : ${n.niveau.nom.toLowerCase()} ! Son cadeau vous attend dans sa chambre.`);
     }
     if (c) { c.arrive = null; if (c.robot.os.antenne) jouerMuet(GESTES[3]); }
     retenir(); tableau.maj(true);
@@ -268,7 +273,7 @@ export async function demarrer(figure, { svg, modele }) {
   function decouvrir(t) {
     annoncer(`${t.titre}. ${t.texte}`);
     if (memo.traces.has(t.id)) return;
-    memo.traces.add(t.id); jeu.evenement("trace"); sentir("surprise", 1.8); retenir(); tableau.maj(true);
+    memo.traces.add(t.id); noter("trace"); sentir("surprise", 1.8); retenir(); tableau.maj(true);
   }
   function regarder(id) {
     const t = TRACES.find((x) => x.id === id);
@@ -320,8 +325,8 @@ export async function demarrer(figure, { svg, modele }) {
     const { vers: id, moteurs } = route, neuve = !memo.escales.has(id); route = null; memo.escale = id; memo.escales.add(id);
     if (!moteurs) energie.reseau.propulsion = false;
     annoncer(`${nomDe(id)[0].toUpperCase()}${nomDe(id).slice(1)}. ${barre.vus ? `Anneaux : ${barre.passes} sur ${barre.vus}. ` : ""}${escaleDe(id).texte}${neuve ? " Une caisse attend à la soute." : ""}`);
-    if (barre.passes) jeu.evenement("barre");
-    if (neuve) { jeu.evenement("escale"); sentir("surprise", 2); }
+    if (barre.passes) noter("barre");
+    if (neuve) { noter("escale"); sentir("surprise", 2); }
     retenir(); tableau.maj(true);
   }
   /** Où est chaque escale : l'ancienne file derrière, la nouvelle arrive de devant. Dehors, elles sont plus hautes, pour qu'on les voie. */
@@ -375,11 +380,11 @@ export async function demarrer(figure, { svg, modele }) {
     if (quoi === "balle") titan.lancer({ x: c.x + Math.sin(c.cap * RAD) * 50, y: 150, z: c.z + Math.cos(c.cap * RAD) * 50 }, la);
     else {
       soignerBac(memo.jardin, energie, bac); annoncer(`${BACS[bac].nom} : ${SOINS[quoi].fini.toLowerCase()}`); sentir("love", 1.8);
-      if (quoi === "recolter") jeu.evenement("recolte");
+      if (quoi === "recolter") noter("recolte");
     }
     retenir(); tableau.maj(true);
   }
-  const caresserTitan = () => { if (titan.caresser()) { annoncer("Mini-Titan annonce : « opération validée »."); jeu.evenement("titan"); } else annoncer("Chut, Mini-Titan dort."); };
+  const caresserTitan = () => { if (titan.caresser()) { annoncer("Mini-Titan annonce : « opération validée »."); noter("titan"); } else annoncer("Chut, Mini-Titan dort."); };
 
   // --- la soute ---
   /** La prochaine caisse : LMG-A02 la prend au monte-charge et la porte à son casier. */
@@ -445,7 +450,7 @@ export async function demarrer(figure, { svg, modele }) {
     }
     q.ouvre = borne(t / 2, 0, 1); p.tangage = -10;
     if (q.ouvre < 1) return;
-    const e = escaleDe(q.id); port = null; c.arrive = null; memo.souvenirs.add(e.id); jeu.evenement("souvenir"); sentir("love", 2.4);
+    const e = escaleDe(q.id); port = null; c.arrive = null; memo.souvenirs.add(e.id); noter("souvenir"); sentir("love", 2.4);
     const reste = enAttente(memo.escales, memo.souvenirs).length;
     annoncer(`${e.souvenir.nom}. ${e.souvenir.texte}${reste ? ` Encore ${reste} caisse${reste > 1 ? "s" : ""} en bas.` : ""}`); retenir(); tableau.maj(true); auCasier(i);
   }
@@ -458,6 +463,16 @@ export async function demarrer(figure, { svg, modele }) {
     const c = C.get("a02"); c.groupe.updateWorldMatrix(true, true); const v = c.robot.groupe.localToWorld(port.base.clone());
     return [{ id: port.id, x: v.x - scene.position.x, y: v.y + r, z: v.z, r: c.cap * RAD, ouvre: 0 }, false];
   }
+
+  // --- sa vie, quand personne ne commande ---
+  const CAP = { arroser: (e) => jardiner("bac", e.id), recolter: (e) => jardiner("bac", e.id), balle: () => jardiner("balle"), souvenir: (e) => revoir(CAISSES.indexOf(e.id)), trace: (e) => regarder(e.id), lieu: (e) => visiter(LIEUX.find((l) => l.id === e.id)), corps: (e) => envoyer(e.id), danse: () => jouer(GESTES[1]), tada: () => jouer(GESTES[3]), rentrer: () => rentrer(), panne: () => intervenir() };
+  function vivre(dt) {
+    const c = L(), occupe1 = occupe() || port || route || dehors || tient() || touches.size > 0 || !!(c && (c.route.length || c.lieu || c.emote || (c.arrive && !["socle"].includes(c.arrive.id) && c.te < 7)));
+    const e = vie.vivre(dt, { pret: !occupe1, panne: energie.panne, actif, charge: c?.charge ?? 100, jardin: energie.reseau.jardin, baie: energie.reseau.baie, bacs: memo.jardin.bacs, titan: titan.libre, souvenirs: memo.souvenirs, traces: memo.traces });
+    if (!e) return;
+    seul = true; dire.setAttribute("aria-live", "off"); CAP[e.faire](e); annoncer(`« ${e.pensee} »`);
+  }
+  function laisserVivre(oui = !vie.libre) { vie.libre = memo.vie = oui; annoncer(oui ? "Il vit sa vie à bord. Au moindre geste, il vous écoute." : "Il attend vos demandes."); retenir(); tableau.maj(true); }
 
   // --- commandes ---
   function regler(quoi, id) {
@@ -474,13 +489,14 @@ export async function demarrer(figure, { svg, modele }) {
   const vueDepart = () => { zoom = null; camera.position.copy(orbite.target).add(DEPART); if (camera.aspect < 1) camera.position.sub(orbite.target).multiplyScalar(1.35).add(orbite.target); };
   const tableau = construireTableau(figure, {
     tenirBarre, jardiner, ranger, revoir, baisserLevier, regarder, partir, voirDehors, souvenirs: memo.souvenirs, traces: memo.traces, escales: memo.escales,
-    etat: () => ({ tient: tient(), barre: route ? barre : null, anneaux: memo.anneaux, dehors, route, escale: memo.escale, actif, energie, envoi, travail: travail ?? soin ?? (occupe() ? port : null), port, pesanteur, panneEnCours: !!travail, jardin: memo.jardin, corps: Object.fromEntries(CORPS.map((c) => [c.id, C.get(c.id) ?? memo.corps[c.id] ?? null])), amitie: NIVEAUX[jeu.niveau()].nom }),
+    etat: () => ({ tient: tient(), barre: route ? barre : null, anneaux: memo.anneaux, dehors, route, escale: memo.escale, actif, energie, envoi, travail: travail ?? soin ?? (occupe() ? port : null), port, pesanteur, panneEnCours: !!travail, jardin: memo.jardin, corps: Object.fromEntries(CORPS.map((c) => [c.id, C.get(c.id) ?? memo.corps[c.id] ?? null])), amitie: NIVEAUX[jeu.niveau()].nom, vie: vie.libre }), laisserVivre,
     envoyer, intervenir, regler, visiter, versPiece, rentrer, jouer, gestes: GESTES, vueDepart, cadrer: () => cadrer(),
   });
+  figure.addEventListener("pointerdown", joueur, true); figure.addEventListener("keydown", joueur, true); figure.addEventListener("click", joueur, true);
   const retenir = () => {
     if (!memo.ecriture) return;
     // Un voyage ne se retient pas : au retour, les moteurs sont comme avant le départ.
-    const e = { actif, energie: route ? { ...energie, reseau: { ...energie.reseau, propulsion: route.moteurs } } : energie, jardin: memo.jardin, anneaux: memo.anneaux, escale: memo.escale, traces: memo.traces, escales: memo.escales, souvenirs: memo.souvenirs, corps: Object.fromEntries(Object.keys(SOCLES).map((id) => [id, C.get(id) ?? memo.corps[id]])) }, t = JSON.stringify([actif, energie, memo.anneaux, memo.jardin.recoltes, memo.jardin.bacs.map((b) => [Math.round(b.pousse * 30), Math.round(b.eau * 12)]), memo.escale, memo.traces.size, memo.escales.size, memo.souvenirs.size, Object.values(e.corps).map((c) => [Math.round(c.x), Math.round(c.z), Math.round(c.charge)])]);
+    const e = { vie: memo.vie, actif, energie: route ? { ...energie, reseau: { ...energie.reseau, propulsion: route.moteurs } } : energie, jardin: memo.jardin, anneaux: memo.anneaux, escale: memo.escale, traces: memo.traces, escales: memo.escales, souvenirs: memo.souvenirs, corps: Object.fromEntries(Object.keys(SOCLES).map((id) => [id, C.get(id) ?? memo.corps[id]])) }, t = JSON.stringify([memo.vie, actif, energie, memo.anneaux, memo.jardin.recoltes, memo.jardin.bacs.map((b) => [Math.round(b.pousse * 30), Math.round(b.eau * 12)]), memo.escale, memo.traces.size, memo.escales.size, memo.souvenirs.size, Object.values(e.corps).map((c) => [Math.round(c.x), Math.round(c.z), Math.round(c.charge)])]);
     if (t === retenu) return;
     retenu = t; ecrire(e);
   };
@@ -508,7 +524,7 @@ export async function demarrer(figure, { svg, modele }) {
     if (vert[0] < touche1[0] && !envoi) { vert[1](); return; }
     if (touche1[0] < Infinity) {
       if (touche1[1].id !== actif) { envoyer(touche1[1].id); return; }
-      sentir("love", 2); annoncer("Il aime bien."); jeu.evenement("caresse"); return;
+      sentir("love", 2); annoncer("Il aime bien."); noter("caresse"); return;
     }
     if (actif === "navire" && !envoi) {
       const p = portes.filter((q) => !q.scellee).map((q) => [loin(q.groupe), q]).sort((a, b) => a[0] - b[0])[0];
@@ -659,7 +675,8 @@ export async function demarrer(figure, { svg, modele }) {
     temps += dt; pointeur.actif = Math.max(0, pointeur.actif - dt);
     cligne -= dt; if (cligne < -.13) cligne = 2 + (temps * 7.3 % 3.5);
     if (!envoi && !travail) for (const f of passer(energie, dt)) { annoncer(DIRE[f.id](f)); if (f.id === "panne") sentir("surprise", 2); retenir(); tableau.maj(true); }
-    voyager(dt); travailler(dt); piloter(dt); naviguer(dt); soigner(dt);
+    voyager(dt); travailler(dt); piloter(dt); naviguer(dt); soigner(dt); vivre(dt);
+    if (seul) zoom = cote = null; // il se promène, le visiteur garde son point de vue
     for (const c of C.values()) animerCorps(c, dt);
 
     // L'énergie du bord : chaque réseau s'allume ou s'éteint pour de bon.
@@ -688,7 +705,7 @@ export async function demarrer(figure, { svg, modele }) {
     baie.animer(temps, { charges: Object.fromEntries([...C.values()].map((x) => [x.id, x.charge])), voyage: !!envoi });
     machines.animer(temps, { e: energie, geste: travail, calme: reduit.matches });
     { const m = c && pieceDe(c.x, c.z) === "jardin" ? c : null; jardin.animer(temps, { dt, bacs: memo.jardin.bacs, lumiere: force.jardin, dedans: dehors || !!m || (!c && focus.z > 160), soin, calme: reduit.matches });
-      if (titan.animer(temps, dt, { maitre: m, lumiere: force.jardin, calme: reduit.matches }) === "rapportee") { annoncer("Mini-Titan rapporte la balle et annonce : « opération validée »."); jeu.evenement("titan"); } }
+      if (titan.animer(temps, dt, { maitre: m, lumiere: force.jardin, calme: reduit.matches }) === "rapportee") { annoncer("Mini-Titan rapporte la balle et annonce : « opération validée »."); noter("titan"); } }
     { const [caisse, auQuai] = laCaisse(); soute.animer(temps, { dt, caisse, auQuai, souvenirs: memo.souvenirs, pesanteur, lumiere: force.couloir, calme: reduit.matches }); }
     passerelle.animer(temps, { dt, escale: memo.escale, route, vues: memo.escales, barre: enPilote ? barre : null, lumiere: force.couloir, calme: reduit.matches });
     { const k = 1 - Math.exp(-dt * 3), r = ciel.groupe.rotation; r.y = dehors3.monde.rotation.y = vers(r.y, enPilote && !reduit.matches ? .11 * barre.x : 0, k); r.z = dehors3.monde.rotation.z = vers(r.z, enPilote && !reduit.matches ? -.08 * barre.y : 0, k); } // le nez tourne, le ciel glisse
@@ -702,13 +719,13 @@ export async function demarrer(figure, { svg, modele }) {
     for (const v of ecrans) { if (v.material.emissiveMap !== image3) { v.material.emissiveMap = image3; v.material.needsUpdate = true; } v.material.emissiveIntensity = image3 === visageBord.texture ? 1.3 * eclatBord : .9; }
 
     // Caméra : elle suit le corps éveillé, la lumière pendant le voyage, ou ce que regarde le vaisseau.
-    if (enPilote) cible.set(YEUX.x + 420, AXE.y - 62, AXE.z); else if (dehors) cible.copy(CENTRE); else if (file) cible.set(ame[0].position.x, 170, ame[0].position.z * .7); else if (c?.arrive?.id === "table") cible.set(TABLE.x - 20, 110, TABLE.z); else if (c?.arrive?.id === "souvenir") { const q = CASIERS[c.arrive.casier0]; cible.set((c.x + 2 * q.x) / 3, 84, (c.z + 2 * q.z) / 3); } else if (c?.arrive?.trace) { const [x, y, z] = c.arrive.trace.o; cible.set((c.x + x) / 2, 105 + y * .15, (c.z + z) / 2); } else if (c) cible.set(c.x, 150 + (c.monte ?? 0) * .5, c.z * .75 - 20); else cible.set(focus.x, 120, focus.z);
+    if (enPilote) cible.set(YEUX.x + 420, AXE.y - 62, AXE.z); else if (dehors) cible.copy(CENTRE); else if (file) cible.set(ame[0].position.x, 170, ame[0].position.z * .7);  else if (seul && c) cible.set(c.x, 150 + (c.monte ?? 0) * .5, c.z * .75 - 20); else if (c?.arrive?.id === "table") cible.set(TABLE.x - 20, 110, TABLE.z); else if (c?.arrive?.id === "souvenir") { const q = CASIERS[c.arrive.casier0]; cible.set((c.x + 2 * q.x) / 3, 84, (c.z + 2 * q.z) / 3); } else if (c?.arrive?.trace) { const [x, y, z] = c.arrive.trace.o; cible.set((c.x + x) / 2, 105 + y * .15, (c.z + z) / 2); } else if (c) cible.set(c.x, 150 + (c.monte ?? 0) * .5, c.z * .75 - 20); else cible.set(focus.x, 120, focus.z);
     ecart.copy(cible).sub(orbite.target).multiplyScalar(1 - Math.exp(-dt * (file ? 5 : 2.8)));
     orbite.target.add(ecart); camera.position.add(ecart);
     if (enPilote) camera.position.lerp(pt.set(YEUX.x, AXE.y, AXE.z), 1 - Math.exp(-dt * 3.2)); // par ses yeux
     { const champ = vers(camera.fov, enPilote ? YEUX.champ : 34, 1 - Math.exp(-dt * 3.2)); if (Math.abs(champ - camera.fov) > .01) { camera.fov = champ; camera.updateProjectionMatrix(); } }
     // Dans sa tête, on ne la voit pas : les corps à la barre, éveillés ou non, passent sur un calque que la caméra ignore (sa lampe reste).
-    const tete1 = enPilote && camera.position.distanceTo(pt.set(YEUX.x, AXE.y, AXE.z)) < 190 ? aLaBarre() : c?.arrive?.id === "souvenir" ? [...C.values()].filter((q) => q !== c && devantVue(q, CASIERS[c.arrive.casier0])) : [];
+    const tete1 = enPilote && camera.position.distanceTo(pt.set(YEUX.x, AXE.y, AXE.z)) < 190 ? aLaBarre() : c?.arrive?.id === "souvenir" && !seul ? [...C.values()].filter((q) => q !== c && devantVue(q, CASIERS[c.arrive.casier0])) : [];
     if (tete1.length !== cache.length || tete1.some((q, i) => q !== cache[i])) { for (const [l, k] of [[cache, 0], [tete1, 1]]) for (const q of l) q.groupe.traverse((m) => { if (!m.isLight) m.layers.set(k); }); cache = tete1; }
     if (zoom) {
       ecart.copy(camera.position).sub(orbite.target); const d = ecart.length(), n = vers(d, zoom * (camera.aspect < 1 ? 1.35 : 1), 1 - Math.exp(-dt * 2.4));
@@ -760,7 +777,7 @@ export async function demarrer(figure, { svg, modele }) {
   annoncer(energie.panne ? PANNES[energie.panne].texte : "Bienvenue à bord. Cliquez sur un corps endormi : Lemegéton s’y envoie. Le « i » ouvre le tableau de bord.");
   // Les autres corps arrivent ensuite, l'un après l'autre.
   (async () => { for (const id of Object.keys(cles)) await attendre(id).catch(() => {}); tableau.maj(true); })();
-  return { soute, ranger, revoir, baisserLevier, peser, get port() { return port; }, passerelle, tenirBarre, get barre() { return barre; }, get pilote() { return enPilote; }, titan, jardin, jardiner, get soin() { return soin; }, traces, dehors3, regarder, partir, voirDehors, get route() { return route; }, C, energie, memo, envoyer, intervenir, aller, regler, visiter, rentrer, jouer, tableau, scene, camera, orbite, rendu, image, retenir, portes, get actif() { return actif; }, get envoi() { return envoi; }, get travail() { return travail; } };
+  return { vie, laisserVivre, get seul() { return seul; }, soute, ranger, revoir, baisserLevier, peser, get port() { return port; }, passerelle, tenirBarre, get barre() { return barre; }, get pilote() { return enPilote; }, titan, jardin, jardiner, get soin() { return soin; }, traces, dehors3, regarder, partir, voirDehors, get route() { return route; }, C, energie, memo, envoyer, intervenir, aller, regler, visiter, rentrer, jouer, tableau, scene, camera, orbite, rendu, image, retenir, portes, get actif() { return actif; }, get envoi() { return envoi; }, get travail() { return travail; } };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.

@@ -574,7 +574,7 @@ cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
 });
 
 // --- le Gwen Ha Star (gallery/vaisseau/) ---
-const PLANV = await charger("vaisseau/plan.js"), BORD = await charger("vaisseau/regles.js"), CHRO = await charger("vaisseau/chroniques.js");
+const PLANV = await charger("vaisseau/plan.js"), BORD = await charger("vaisseau/regles.js"), CHRO = await charger("vaisseau/chroniques.js"), VIEV = await charger("vaisseau/vie.js");
 const { trajet: cheminBord, elargir: elargirBord } = await charger("espace/trajet.js");
 cas("vaisseau : tous les endroits et tous les postes s'atteignent, dans les deux sens", () => {
   const rects = [...PLANV.VIDES, ...PLANV.MEUBLES].map((r) => elargirBord(r, PLANV.ENCOMBRE)), points = { ...Object.fromEntries(PLANV.LIEUX.map((l) => [l.id, l])), ...PLANV.SOCLES, ...PLANV.POSTES, lancer: PLANV.LANCER, ...Object.fromEntries(PLANV.BACS.map((b) => [`bac ${b.id}`, { x: b.px, z: b.z }])), ...Object.fromEntries(CHRO.TRACES.map((t) => [`trace ${t.id}`, t])) };
@@ -665,6 +665,24 @@ cas("vaisseau : une caisse par escale, un casier par caisse, et les souvenirs re
   for (const q of [...PLANV.CASIERS.map((c) => ({ x: c.x, z: c.pz })), { x: PLANV.LEVIER.px, z: PLANV.LEVIER.z }, PLANV.SOCLES.a02]) for (const [a, b] of [[quai, q], [q, quai]]) { const f = cheminBord(a, b, rects, PLANV.BORNES).at(-1); assert.ok(f && Math.hypot(f.x - b.x, f.z - b.z) < 1, `quai et ${q.x}, ${q.z}`); }
   const s = memoire(), n = BORD.lire(s); assert.equal(n.souvenirs.size, 0); n.souvenirs.add("echo"); BORD.ecrire(n, s); assert.deepEqual([...BORD.lire(s).souvenirs], ["echo"]);
   assert.deepEqual([...BORD.lire(memoire({ [BORD.CLE_VAISSEAU]: JSON.stringify({ v: 1, souvenirs: ["cryo", "large", "zz", 4] }) })).souvenirs], ["cryo"]);
+});
+cas("vaisseau : laissé seul il vit, le visiteur passe avant, et il ne décide pas à sa place", () => {
+  let h = 11; const hasard = () => (h = (h * 16807) % 2147483647) / 2147483647, faits = new Map(), CONNUS = ["arroser", "recolter", "balle", "souvenir", "trace", "lieu", "corps", "danse", "tada", "rentrer", "panne"];
+  const vie = VIEV.creerVieBord({ hasard }), m = { pret: true, panne: null, actif: "a02", charge: 80, jardin: true, baie: true, bacs: BORD.jardinNeuf().bacs, titan: true, souvenirs: new Set(["echo", "cryo"]), traces: new Set(["the"]) };
+  let avant = "";
+  for (let t = 0; t < 7200; t += .1) {
+    if (t > 3600) m.actif = ["d01", "r01", "navire"][Math.floor(t / 400) % 3];
+    m.charge = t % 900 < 60 ? 10 : 95; m.panne = t % 1000 > 900 ? "fuite" : null;
+    const e = vie.vivre(.1, m); if (!e) continue;
+    assert.ok(CONNUS.includes(e.faire) && e.pensee, e.faire); faits.set(e.faire, (faits.get(e.faire) ?? 0) + 1);
+    if (m.actif !== "a02" && m.actif !== "a01") assert.ok(!["recolter", "balle", "danse", "tada"].includes(e.faire), `${m.actif} : ${e.faire}`);
+    const c = `${e.faire}:${e.id}`; if (!["panne", "rentrer"].includes(e.faire)) { if (e.faire === "lieu") assert.notEqual(c, avant); avant = c; }
+    if (e.faire === "souvenir") assert.ok(m.souvenirs.has(e.id)); if (e.faire === "trace") assert.ok(m.traces.has(e.id));
+  }
+  for (const f of CONNUS.filter((x) => x !== "recolter")) assert.ok(faits.get(f), `${f} n'arrive jamais`);
+  vie.visiteur(); for (let t = 0; t < VIEV.RYTHME.attente - 1; t += .1) assert.equal(vie.vivre(.1, { ...m, panne: null }), null, "il laisse la main au visiteur");
+  vie.libre = false; for (let t = 0; t < 200; t += 1) assert.equal(vie.vivre(1, m), null);
+  const s = memoire(), n = BORD.lire(s); assert.equal(n.vie, null); n.vie = false; BORD.ecrire(n, s); assert.equal(BORD.lire(s).vie, false);
 });
 cas("vaisseau : mémoire gardée, abîmée, hors du sol ou plus récente", () => {
   const s = memoire(), n = BORD.lire(s); n.actif = "d01"; n.corps.r01.x = 300; n.corps.r01.z = 0; n.energie.reparations = 4; BORD.ecrire(n, s);

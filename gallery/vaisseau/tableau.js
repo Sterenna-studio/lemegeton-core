@@ -2,7 +2,7 @@
 // tombe en panne. Le contenu fixe est dans index.html ; navire.js fournit l'état et les commandes.
 import { ESCALES, LIENS, TRACES, escaleDe } from "./chroniques.js?v=405646fb30";
 import { BACS, LIEUX, PIECES } from "./plan.js?v=1c5e42e11c";
-import { BONBONNES_MAX, CAISSES, CORPS, enAttente, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, reseauDe, surSocle } from "./regles.js?v=9618c3db29";
+import { BONBONNES_MAX, CAISSES, CORPS, enAttente, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, reseauDe, surSocle } from "./regles.js?v=9b38b44834";
 
 const el = (nom, plus = {}, ...dans) => { const { data, ...o } = plus, e = Object.assign(document.createElement(nom), o); Object.assign(e.dataset, data); e.append(...dans); return e; };
 const svg = (nom, plus = {}, ...dans) => { const e = document.createElementNS("http://www.w3.org/2000/svg", nom); for (const [k, v] of Object.entries(plus)) e.setAttribute(k, v); e.append(...dans); return e; };
@@ -33,7 +33,8 @@ export function construireTableau(figure, o) {
     $("liste-corps").append(li); cartes.set(c.id, { li, ou, jauge, va });
   }
   const rentrer = puce("Retourner sur son socle", o.rentrer);
-  $("gestes").append(rentrer, ...o.gestes.map((g) => puce(g.label, () => o.jouer(g))));
+  const vivre = puce("Vivre sa vie à bord", () => o.laisserVivre());
+  $("gestes").append(vivre, rentrer, ...o.gestes.map((g) => puce(g.label, () => o.jouer(g))));
 
   // --- l'énergie ---
   const regimes = REGIMES.map((r) => [r, puce(`${r.label} · ${r.donne}`, () => o.regler("regime", r.id))]), reseaux = RESEAUX.map((r) => [r, puce(`${r.label} · ${r.cout}`, () => o.regler("reseau", r.id))]);
@@ -128,6 +129,7 @@ export function construireTableau(figure, o) {
     for (const [id, b] of caisses) { const la = o.souvenirs.has(id); texte(b, la ? escaleDe(id).souvenir.nom : `${escaleDe(id).label} · vide`); b.disabled = pris; }
     texte(levier, s.pesanteur ? "Couper la pesanteur" : "Remettre la pesanteur"); levier.disabled = pris;
     texte($("souvenirs"), `Souvenirs : ${o.souvenirs.size} sur ${CAISSES.length}. Chaque nouvelle escale laisse une caisse au monte-charge.`);
+    presse(vivre, s.vie);
     rentrer.disabled = s.actif === "navire" || pris;
     for (const [r, b] of regimes) presse(b, e.regime === r.id);
     for (const [r, b] of reseaux) presse(b, e.reseau[r.id]);
