@@ -8,10 +8,10 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { SOLS, MURS, TAPIS } from "../catalogues/decors.js?v=8ebd8ed847";
 import { mur as dessinMur, sol as dessinSol, tapis as dessinTapis } from "../espace/decors.js?v=6c1feeb620";
 import { OBJETS, CASE } from "../catalogues/objets.js?v=b9e9aab0da";
-import { origine } from "./memoire.js?v=8773e16f63";
+import { origine } from "./memoire.js?v=c918cc9766";
 import { couleur, emprise, pieces } from "../espace/objets.js?v=1997f7978b";
 import { box, frame } from "../moteur/geometrie.js?v=d755555dd4";
-import { BUREAU, MINITEL, PLATEAU, EPAIS, MUR, PORTE, R, SOCLE } from "./plan.js?v=b493b8a484";
+import { BUREAU, MINITEL, PLATEAU, EPAIS, MUR, PORTE, R, SOCLE } from "./plan.js?v=d78dce2e09";
 import { boisDe, boiserUv, matiereSvg, suite, texture, toile } from "./textures.js?v=842f951d7b";
 
 const HUB = { x: -326 + 125, y: 340, l: 226, h: 176, r: 30 }; // hublot du mur du fond (centre, vitre)

@@ -278,6 +278,15 @@ cas("salle 3D : chaque endroit s'atteint de partout, sans traverser meubles ni v
     }
   }
 });
+const HOLOS = await charger("catalogues/hologrammes.js");
+cas("salle 3D : chaque hologramme a son dessin et ses textes", () => {
+  const dessin = readFileSync(join(gallery, "salle3d", "holo.js"), "utf8"), places = dessin.match(/const PLACES = \{(.*)\};/)[1], ids = HOLOS.HOLOGRAMMES.map((h) => h.id);
+  assert.equal(new Set(ids).size, ids.length); assert.ok(ids.length >= 6);
+  for (const h of HOLOS.HOLOGRAMMES) {
+    assert.ok(h.label && h.texte && new RegExp(`\\n  (async )?${h.id}\\(`).test(dessin) && places.includes(`${h.id}: [`), `${h.id} : dessin ou place manquants`);
+    for (const p of h.points ?? []) assert.ok(p.id && p.label && p.texte && dessin.includes(p.id), `${h.id}/${p.id}`);
+  }
+});
 cas("salle 3D : le Minitel tient sur son bureau, sans toucher le mur", () => {
   const { MINITEL: m, BUREAU: [x0, x1, z0, z1], MEUBLES: [bureau] } = PLAN;
   assert.ok(m.z - m.dos > -PLAN.R + 5, "le dos du Minitel est dans le mur");
@@ -313,7 +322,7 @@ cas("salle 3D : elle se souvient, sans toucher à la pièce v2", () => {
   const etagere = origine(exemple.objets[0]);
   const choix = { decor: { sol: "lames", murs: "vert", tapis: "aucun" }, ecran: "crt", lumiere: true, clavier: { mode: "repos", auto: false },
     objets: [{ origine: etagere, place: { x: 101.25, z: -40, r: 1.5 }, coupes: [true] }], ballon: { x: 5, z: 6, r: 0 }, robot: { x: 900, z: 10, r: -30 }, pieds: "patins", humeur: "love", antenne: { mode: "fixe", couleur: "#12ab34", force: 20 },
-    vie: { libre: false, besoins: { jeu: 40 } }, panneau: { ouvert: true, vue: "missions" } };
+    vie: { libre: false, besoins: { jeu: 40 } }, panneau: { ouvert: true, vue: "missions" }, holo: { id: "plan", grand: true, projette: false } };
   assert.ok(ecrireSalle(texteSalle(exemple, choix), s));
   assert.equal(json(departSalle(exemple, lireSalle(s).memo)), json(choix), "tout est retrouvé");
   assert.equal(s.getItem(ETAT.CLE), v2, "la pièce v2 est intacte");

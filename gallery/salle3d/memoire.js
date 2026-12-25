@@ -1,5 +1,5 @@
 // Ce dont la salle 3D se souvient d'une visite à l'autre : décor, tête, objets déplacés, ballon,
-// lumière, clavier, antenne, pieds, humeur, besoins et place de Lemegéton, et le panneau « i ». Gardé dans ce navigateur
+// lumière, clavier, antenne, pieds, humeur, besoins et place de Lemegéton, le panneau « i » et l'hologramme du pont. Gardé dans ce navigateur
 // (localStorage, clé à part de la pièce v2, qui n'est jamais écrite ici) ; rien ne part sur un serveur.
 //
 // La pièce v2 reste le point de départ. Pour le décor, l'écran, la lumière et le clavier, « vu » garde
@@ -55,6 +55,7 @@ export function departSalle(etat, memo) {
     antenne: id(a.mode) && /^#[0-9a-f]{6}$/i.test(a.couleur) && nombre(a.force) !== null ? { mode: a.mode, couleur: a.couleur, force: Math.max(0, Math.min(100, a.force)) } : null,
     vie: m.vie ? { libre: bool(objet(m.vie).libre) ?? true, besoins: objet(objet(m.vie).besoins) } : null,
     panneau: m.panneau ? { ouvert: objet(m.panneau).ouvert === true, vue: ["simple", "missions", "avance"].includes(objet(m.panneau).vue) ? m.panneau.vue : objet(m.panneau).avance === true ? "avance" : "simple" } : null,
+    holo: m.holo ? { id: id(objet(m.holo).id), grand: objet(m.holo).grand === true, projette: objet(m.holo).projette !== false } : null,
   };
 }
 

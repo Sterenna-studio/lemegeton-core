@@ -1,7 +1,7 @@
 // Le couloir du Gwen Ha Star : il relie les pièces. Au milieu, la colonne et son grand écran, où le
 // vaisseau montre son visage ; à gauche la porte de sa chambre, à droite la passerelle.
 import * as THREE from "three";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=3484eebc1c";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=19d68f0010";
 import { BAIE, COULOIR, FUITE, HAUT, JARDIN, MACHINES } from "./plan.js?v=f62675aade";
 import { CHEMIN_HAUT } from "./regles.js?v=90d91c61fd";
 

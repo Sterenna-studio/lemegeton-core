@@ -18,6 +18,7 @@ export const MISSIONS = [
   { id: "tete", titre: "Nouvelle tête", demande: "Je me demande de quoi j’aurais l’air avec une autre tête.", aide: "Choisissez-lui un autre écran.", fait: "tete", combien: 1, amitie: 15, mains: true },
   { id: "decor", titre: "Comme chez vous", demande: "Cette pièce manque un peu de vous.", aide: "Changez le sol, les murs ou le tapis.", fait: "decor", combien: 1, amitie: 10 },
   { id: "telescope", titre: "Voir de plus près", demande: "Il y a une planète, là-bas. On va voir ?", aide: "Envoyez-le au télescope, sur le pont.", fait: "lieu:telescope", combien: 1, amitie: 10 },
+  { id: "hologramme", titre: "Montre-moi", demande: "La table du pont sait montrer plein de choses. On essaie ?", aide: "Sur le pont, changez d’hologramme avec les flèches, puis cliquez dedans.", fait: "hologramme-point", combien: 3, amitie: 10 },
   { id: "vol", titre: "Décollage", demande: "Et si on prenait un peu de hauteur ?", aide: "Rétroréacteurs aux pieds, faites-le voler.", fait: "vole", combien: 15, unite: "s", amitie: 20, mains: true },
   { id: "serie", titre: "Trois d’affilée", demande: "Trois paniers de suite… vous en êtes capable ?", aide: "Au panier, sans en rater un seul.", fait: "serie", combien: 3, record: true, amitie: 25, mains: true },
   { id: "apesanteur", titre: "La tête à l’envers", demande: "Une caresse en apesanteur, ça doit être quelque chose.", aide: "Coupez la gravité, et attrapez-le au vol.", fait: "caresse-vol", combien: 1, amitie: 20 },

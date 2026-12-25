@@ -210,7 +210,7 @@ la caméra ; le hublot n’éclaire la nuit que s’il se voit. La direction n�
 
 La pièce refaite en volumes éclairés en temps réel (WebGL, three.js servi par le site dans
 `vendor/three/`, licence MIT), et une nouvelle scène derrière la porte : le **pont d’observation**
-(verrière, planète à anneaux, télescope, table holographique, banc). Les pièces v1 et v2, le studio et
+(verrière, sol à anneau de verre, planète à anneaux, télescope, table holographique et son pupitre, banquette). Les pièces v1 et v2, le studio et
 l’atelier des animations ne changent pas.
 
 - **Mêmes données que la v2** : décors, objets, écrans, gestes et trajets viennent de `catalogues/`
@@ -263,6 +263,11 @@ l’atelier des animations ne changent pas.
   huit escales et le large, chacune avec le numéro de sa carte), `traces.js` dessine les objets, `dehors.js` la coque
   refermée et les lieux. Ajouter une escale = une entrée dans `ESCALES` et une fonction du même nom dans `dehors.js`.
   Les sources et ce qui reste à trancher : `canon/CHRONIQUES.md`.
+- **Table holographique** (`salle3d/holo.js`, textes et points à cliquer dans `catalogues/hologrammes.js`) : six images, à
+  la table ou en grand format. Ajouter un hologramme = une entrée dans le catalogue, une fonction du même nom dans `FAIRE`
+  et sa place dans `PLACES` ; il est construit la première fois qu’on l’allume. Le vaisseau vient de la vraie coque
+  (`vaisseau/coque.js`), la carte lit l’escale enregistrée par `vaisseau/` sans rien y écrire. Commandes en bas de l’image
+  quand Lemegéton est sur le pont, ou panneau « Pièce ». De lui-même, il peut changer d’hologramme au pupitre.
 - **Clavier du torse** (`salle3d/clavier3d.js`) : les modes de la pièce v2 (lettres, RVB, pixel art, votre
   clavier, auto) sur les 27 touches de lettres et les 5 de fonction des deux corps, un maillage par touche
   (`touche_lettres_0`…). Un clic sur une touche l’enfonce ; les lettres de LMG-R01 s’allument sans bouger.

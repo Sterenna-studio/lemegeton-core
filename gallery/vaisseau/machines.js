@@ -1,7 +1,7 @@
 // La salle des machines : le noyau Nitro, ses dix bonbonnes (comme dans Nitro Clicker), et ce qui tombe
 // en panne : la vanne, le disjoncteur et le conduit.
 import * as THREE from "three";
-import { CLAIR, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, poserMur, sol, tuyau, uni } from "./commun3d.js?v=3484eebc1c";
+import { CLAIR, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, poserMur, sol, tuyau, uni } from "./commun3d.js?v=19d68f0010";
 import { BONBONNES, CONDUIT, DISJONCTEUR, MACHINES, NOYAU, VANNE } from "./plan.js?v=f62675aade";
 import { CHEMIN_HAUT } from "./regles.js?v=90d91c61fd";
 

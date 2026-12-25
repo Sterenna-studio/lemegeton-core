@@ -1,7 +1,7 @@
 // Ce que toutes les pièces du Gwen Ha Star partagent : sols, murs, portes, câbles, néons, écrans.
 // Une pièce = un fichier qui rend { racine, lampes, neons, murs, portes, ecrans, mobiles, animer }.
 import * as THREE from "three";
-import { pave, piece } from "../salle3d/salle.js?v=a88842f9d9";
+import { pave, piece } from "../salle3d/salle.js?v=023073e882";
 import { texture, toile } from "../salle3d/textures.js?v=842f951d7b";
 import { BAS, HAUT, PORTE } from "./plan.js?v=f62675aade";
 

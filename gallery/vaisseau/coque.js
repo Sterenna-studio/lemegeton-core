@@ -3,7 +3,7 @@
 // un cargo d'exploration.
 import * as THREE from "three";
 import { boisDe, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=3484eebc1c";
+import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=19d68f0010";
 
 
 const NUIT = metal("#141d2c", { roughness: .3 }), BLEU = metal("#22324d", { roughness: .28 });

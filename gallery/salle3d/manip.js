@@ -7,7 +7,7 @@
 // Les nouvelles places sont gardées par memoire.js ; la pièce v2 n'est pas touchée.
 import * as THREE from "three";
 import { BALLON, PRISES } from "../catalogues/prises.js?v=95849f7a87";
-import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, PORTE, R, SOCLE } from "./plan.js?v=b493b8a484";
+import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, PORTE, R, SOCLE } from "./plan.js?v=d78dce2e09";
 import { PANIER, passerPanier, vitesseTir } from "./panier.js?v=7289b5994f";
 import { trajet, longueur } from "../espace/trajet.js?v=6b85610f58";
 

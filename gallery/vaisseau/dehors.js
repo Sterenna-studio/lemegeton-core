@@ -2,7 +2,7 @@
 // dessiné par le code. Une escale = une fonction qui remplit un groupe et rend sa façon de bouger.
 import * as THREE from "three";
 import { suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, SOMBRE, metal, neon, pave, piece, plaque } from "./commun3d.js?v=3484eebc1c";
+import { CLAIR, SOMBRE, metal, neon, pave, piece, plaque } from "./commun3d.js?v=19d68f0010";
 import { COULOIR, HAUT, JARDIN, PASSERELLE } from "./plan.js?v=f62675aade";
 
 const T = Math.PI * 2;

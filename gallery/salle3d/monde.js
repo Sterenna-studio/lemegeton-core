@@ -34,14 +34,14 @@ import { BALLON, PRISES } from "../catalogues/prises.js?v=95849f7a87";
 import { ENERGIE, jauge, niveauApres, vitesse as vitesseEnergie } from "../espace/energie.js?v=536a6c861c";
 import { mainsDuGeste } from "./mains3d.js?v=3a9d2fea3c";
 import { RAYON } from "./pieds3d.js?v=fcf436f736";
-import { manipulations } from "./manip.js?v=c677b466ac";
-import { departSalle, ecrireSalle, lireSalle, oublierSalle, texteSalle } from "./memoire.js?v=8773e16f63";
-import { ENVIES, creerVie } from "./vie.js?v=09d449e78b";
-import { construirePanneau } from "./panneau.js?v=da4179a196";
-import { creerJeu, placesCadeaux } from "./jeu.js?v=ba8af021c5";
+import { manipulations } from "./manip.js?v=e23a1d87cf";
+import { departSalle, ecrireSalle, lireSalle, oublierSalle, texteSalle } from "./memoire.js?v=c918cc9766";
+import { ENVIES, creerVie } from "./vie.js?v=0e6f252db3";
+import { construirePanneau } from "./panneau.js?v=a671e2b834";
+import { creerJeu, placesCadeaux } from "./jeu.js?v=8391df9f5b";
 import { PANIER, ecartDe, jauge as jaugeTir, vert } from "./panier.js?v=7289b5994f";
 import { construirePanier } from "./panier3d.js?v=1081aae912";
-import { ANTENNE_CADEAU, GESTE_CADEAU, MISSIONS, NIVEAUX } from "../catalogues/missions.js?v=6c571c8e19";
+import { ANTENNE_CADEAU, GESTE_CADEAU, MISSIONS, NIVEAUX } from "../catalogues/missions.js?v=e6983f5e57";
 import { OBJETS } from "../catalogues/objets.js?v=b9e9aab0da";
 import { gagner, gagnes } from "../espace/inventaire.js?v=5dffa25880";
 import { fondre, mobilesDuCorps } from "./fusion.js?v=0cdbc6fee4";
@@ -49,9 +49,11 @@ import { PALIERS, depart as departAllure, suivreAllure } from "./allure.js?v=0df
 import { chargerRobot } from "./robot3d.js?v=2aef5ed2c8";
 import { BOUTON, BOUTON_A02 } from "./pose.js?v=a4669d48cf";
 import { MODELES, chargerModele } from "./modeles3d.js?v=eef059c996";
-import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, MINITEL, PLATEAU, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=b493b8a484";
-import { construireSalle } from "./salle.js?v=a88842f9d9";
-import { construireCiel, construirePont } from "./pont.js?v=553ba6df17";
+import { BORNES, CENTRE, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, MINITEL, PLATEAU, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=d78dce2e09";
+import { construireSalle } from "./salle.js?v=023073e882";
+import { construireHolo } from "./holo.js?v=eb2f0db191";
+import { HOLOGRAMMES } from "../catalogues/hologrammes.js?v=d407578a81";
+import { construireCiel, construirePont } from "./pont.js?v=48275b31be";
 import { fixerDefs, matiereSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
 const ECHELLE = .75; // comme dans la pièce v2 : le robot à 75 %
@@ -127,7 +129,7 @@ export async function demarrer(figure, { svg, modele }) {
   const camera = new THREE.PerspectiveCamera(34, 1.2, 10, 24000);
   camera.position.set(760, 690, 1060);
   const orbite = new OrbitControls(camera, toile3);
-  Object.assign(orbite, { enableDamping: true, dampingFactor: .08, minDistance: 260, maxDistance: 2300, maxPolarAngle: 1.5, minPolarAngle: .15, enablePan: false });
+  Object.assign(orbite, { enableDamping: true, dampingFactor: .08, minDistance: 260, maxDistance: 2900, maxPolarAngle: 1.5, minPolarAngle: .15, enablePan: false });
   orbite.target.set(0, 170, 0);
 
   // --- lumières : un soleil par la verrière, un plafonnier, l'ambiance, et les lampes des salles ---
@@ -202,7 +204,7 @@ export async function demarrer(figure, { svg, modele }) {
     // LMG-A02 : pieds choisis, sorties (0 à 1), direction de la glisse, foulée du patineur, vol.
     pieds: piedsDe(memoire.pieds).id, roues: 0, patins: 0, jets: 0, dir: null, roule: 0, foulee: 0, penche: 0, poussee: 0, gaz: 0, repos: 0, vole: false, batterie: 100, panne: false };
   if (robot.emotions.includes(memoire.humeur)) L.humeur = memoire.humeur;
-  if (memoire.robot) Object.assign(L, { x: borne(memoire.robot.x, BORNES[0], BORNES[1]), z: borne(memoire.robot.z, -R + CORPS, R - CORPS), cap: memoire.robot.r });
+  if (memoire.robot) Object.assign(L, { x: borne(memoire.robot.x, BORNES[0], BORNES[1]), z: memoire.robot.x > R ? borne(memoire.robot.z, PONT.z0 + CORPS, PONT.z1 - CORPS) : borne(memoire.robot.z, -R + CORPS, R - CORPS), cap: memoire.robot.r });
   const touches = new Set();
   // Sa vie : vie.js décide, agir() exécute. soi : c'est lui qui agit, pas le visiteur.
   const vie = creerVie({ libre: memoire.vie?.libre ?? !reduit.matches, besoins: memoire.vie?.besoins });
@@ -217,14 +219,14 @@ export async function demarrer(figure, { svg, modele }) {
     for (let i = 0; i < 6; i += 1) {
       const r = rects.find((q) => L.x > q[0] && L.x < q[1] && L.z > q[2] && L.z < q[3]);
       if (!r) return;
-      const [d, x, z] = [[L.x - r[0], r[0] - 1, L.z], [r[1] - L.x, r[1] + 1, L.z], [L.z - r[2], L.x, r[2] - 1], [r[3] - L.z, L.x, r[3] + 1]].filter(([, a, b]) => a >= BORNES[0] && a <= BORNES[1] && (a > R || Math.abs(b) <= R - CORPS)).sort((a, b) => a[0] - b[0])[0] ?? [0, 0, 40];
+      const [d, x, z] = [[L.x - r[0], r[0] - 1, L.z], [r[1] - L.x, r[1] + 1, L.z], [L.z - r[2], L.x, r[2] - 1], [r[3] - L.z, L.x, r[3] + 1]].filter(([, a, b]) => a >= CORPS - R && a <= BORNES[1] && (a > R || Math.abs(b) <= R - CORPS)).sort((a, b) => a[0] - b[0])[0] ?? [0, 0, 40];
       if (d >= 0) { L.x = x; L.z = z; }
     }
   }
 
   /** Rien d'autre pendant qu'il a une tête dans les mains. */
   const pris = () => { if (!manip.occupe()) return false; annoncer("Une seconde : il finit ce qu’il fait."); return true; };
-  const AVEC_MAINS = ["minitel", "garde-robe", "holo", "telescope"];
+  const AVEC_MAINS = ["minitel", "garde-robe", "holo", "pupitre", "telescope"];
   function aller(x, z, lieu = null) {
     if (pris()) return 0;
     if (manip.tenu() && lieu && AVEC_MAINS.includes(lieu.id)) { annoncer("Il a les mains prises : qu’il pose d’abord ce qu’il porte."); return 0; }
@@ -383,6 +385,7 @@ export async function demarrer(figure, { svg, modele }) {
     pieds: piedsChoisis, humeur: L.humeur, antenne: { ...antenne },
     vie: { libre: vie.libre, besoins: Object.fromEntries(Object.entries(vie.besoins).map(([k, v]) => [k, Math.round(v / 10) * 10])) },
     panneau: { ouvert: panneau.etat.ouvert, vue: panneau.etat.vue },
+    holo: { id: holo.etat.id, grand: holo.etat.grand, projette: holo.etat.projette },
   });
   let retenu = "", oublie = !ecriture;
   function retenir() {
@@ -417,14 +420,14 @@ export async function demarrer(figure, { svg, modele }) {
   const surLePont = () => L.x > R;
   function flaner() {
     for (let i = 0; i < 30; i += 1) {
-      const [x, z] = surLePont() ? [PONT.x0 + 60 + Math.random() * 500, PONT.z0 + 60 + Math.random() * 500] : [(Math.random() - .5) * 2 * (R - 70), (Math.random() - .5) * 2 * (R - 70)];
+      const [x, z] = surLePont() ? [PONT.x0 + 60 + Math.random() * (PONT.x1 - PONT.x0 - 120), PONT.z0 + 60 + Math.random() * (PONT.z1 - PONT.z0 - 120)] : [(Math.random() - .5) * 2 * (R - 70), (Math.random() - .5) * 2 * (R - 70)];
       if (Math.hypot(x - L.x, z - L.z) < 130 || rects.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3])) continue;
       aller(x, z); return;
     }
   }
   /** Il s'approche de vous : du côté de la caméra, tourné vers elle. */
   function venir() {
-    const a = Math.atan2(camera.position.x - orbite.target.x, camera.position.z - orbite.target.z), [cx, cz, r] = surLePont() ? [830, -20, 190] : [0, 0, 240];
+    const a = Math.atan2(camera.position.x - orbite.target.x, camera.position.z - orbite.target.z), [cx, cz, r] = surLePont() ? [CENTRE.x, CENTRE.z, 240] : [0, 0, 240];
     const x = cx + r * Math.sin(a), z = cz + r * Math.cos(a);
     aller(x, z, { id: "visiteur", label: "Vous voir", x, z, cap: a / RAD, texte: "Il est venu vous voir." });
     if (!L.route.length) { L.arrive = L.lieu; L.lieu = null; L.te = 0; }
@@ -443,7 +446,7 @@ export async function demarrer(figure, { svg, modele }) {
     else if (actif.complet) {
       if (faire === "ballon") manip.ramasser();
       else if (faire === "lancer" && !surLePont() && Math.hypot(L.x - PANIER.x, L.z - PANIER.z) > 190 && Math.random() < .55) manip.tirer((Math.random() - .5) * 70);
-      else if (faire === "lancer") manip.lancer((Math.random() - .5) * 560 + (surLePont() ? 830 : 0), (Math.random() - .5) * 460);
+      else if (faire === "lancer") manip.lancer((Math.random() - .5) * 560 + (surLePont() ? CENTRE.x : 0), (Math.random() - .5) * 460);
       else if (faire === "poser") { if (!manip.poserIci()) flaner(); }
       else if (faire === "lampe") { const o = lampadaires()[0]; if (o) manip.lampe(o); }
       else if (faire === "pieds" && (id ?? piedsChoisis) !== L.pieds) chausser(id ?? piedsChoisis);
@@ -575,6 +578,36 @@ export async function demarrer(figure, { svg, modele }) {
   dansTir("tirer").addEventListener("click", tirer);
   dansTir("finir").addEventListener("click", () => { arreterTir(); annoncer(`Fin de la partie. Meilleure série : ${jeu.record}.`); });
 
+  // --- la table holographique : ses commandes, à l'écran dès qu'il est sur le pont ---
+  const holo = construireHolo({ corps: () => actif, image: robot.visage.texture, L, solides: () => salle.solides }, memoire.holo, () => majHolo());
+  scene.add(holo.groupe);
+  const barreHolo = Object.assign(document.createElement("div"), { className: "salle3d-holo", hidden: true });
+  barreHolo.setAttribute("role", "group"); barreHolo.setAttribute("aria-label", "Table holographique");
+  const cleHolo = (texte, dit, action) => { const b = Object.assign(document.createElement("button"), { type: "button", textContent: texte }); if (dit) b.setAttribute("aria-label", dit); b.addEventListener("click", () => { joueur(); action(); boutons(); }); barreHolo.append(b); return b; };
+  const changerHolo = (d) => { holo.suivant(d); annoncer(holo.info().texte); noter("hologramme"); };
+  cleHolo("‹", "Hologramme précédent", () => changerHolo(-1));
+  const nomHolo = Object.assign(document.createElement("strong"), {}); barreHolo.append(nomHolo);
+  cleHolo("›", "Hologramme suivant", () => changerHolo(1));
+  const grandir = () => { holo.etat.grand = !holo.etat.grand; holo.etat.projette = true; majHolo(); annoncer(holo.etat.grand ? "Grand format : l’hologramme remplit la verrière." : "L’hologramme revient au-dessus de la table."); };
+  const eteindre = () => { holo.etat.projette = !holo.etat.projette; majHolo(); annoncer(holo.etat.projette ? holo.info().texte : "Table éteinte."); };
+  const cleGrand = cleHolo("Agrandir", "", grandir), cleMarche = cleHolo("Éteindre", "", eteindre);
+  function majHolo() {
+    const { grand, projette } = holo.etat, h = holo.info();
+    nomHolo.textContent = projette ? h.label : "Table éteinte"; cleGrand.textContent = grand ? "Réduire" : "Agrandir"; cleMarche.textContent = projette ? "Éteindre" : "Allumer";
+    pont.ecrire(projette ? h.label : "En veille", [projette ? `PROGRAMME ${HOLOGRAMMES.indexOf(h) + 1} SUR ${HOLOGRAMMES.length}` : "PROJECTEUR COUPE", grand ? "GRAND FORMAT" : "FORMAT TABLE"]);
+  }
+  majHolo();
+  /** Un clic dans l'image : un nom à lire, un endroit où aller, ou une réaction. */
+  function toucherHolo(v) {
+    noter("hologramme-point");
+    if (v.sol) {
+      const { x, z } = v.sol, dedans = (Math.abs(x) < R && Math.abs(z) < R) || (x >= R && x < PONT.x1 && z > PONT.z0 && z < PONT.z1);
+      if (dedans && !pris()) { aller(x, z); annoncer("Sur le plan, et pour de vrai : il y va."); }
+    } else if (v.action === "salut") jouer(GESTES.find((g) => g.id === "salut"));
+    else if (v.action === "humeur") { humeur(robot.emotions[(robot.emotions.indexOf(L.humeur) + 1) % robot.emotions.length]); boutons(); }
+    else if (v.point) annoncer(v.point.texte);
+  }
+
   // --- boutons de la page ---
   // Ces groupes-là lui donnent un ordre ; les autres règlent la salle sans l'interrompre.
   const ORDRES = ["simple", "modeles", "lieux", "pieds", "objets", "gestes", "ecrans", "mouvements", "jeux"].map((n) => figure.querySelector(`[data-salle="${n}"]`));
@@ -652,6 +685,9 @@ export async function demarrer(figure, { svg, modele }) {
     if (performance.now() - sur > 6000) { sur = performance.now(); annoncer("Cliquez encore pour oublier vos changements et repartir de la pièce v2."); return; }
     oublie = true; oublierSalle(); location.reload();
   });
+  for (const h of HOLOGRAMMES) bouton(zone("holo"), h.label, () => { holo.choisir(h.id); annoncer(surLePont() ? h.texte : `${h.label} : la table du pont l’affiche.`); noter("hologramme", 1, true); }, () => holo.etat.projette && holo.etat.id === h.id);
+  bouton(zone("holo"), "Grand format", grandir, () => holo.etat.grand);
+  bouton(zone("holo"), "Allumée", eteindre, () => holo.etat.projette);
   bouton(zone("ambiance"), "Lumière", () => lumiere(!allume), () => allume);
   bouton(zone("ambiance"), "Couper la gravité", gravite, () => L.flotte > 0);
   bouton(zone("mouvements"), "S’accroupir", accroupir, () => L.accroupi);
@@ -681,7 +717,11 @@ export async function demarrer(figure, { svg, modele }) {
     if (tir.etape === "vise" && tir.partie) { tirer(); return; }
     const vise = rayon.intersectObject(actif.groupe, true);
     if ((rayon.intersectObject(panier.groupe, true)[0]?.distance ?? Infinity) < (vise[0]?.distance ?? Infinity)) { if (!tir.partie) { joueur(); jouerPanier(); } return; }
+    // La table holographique : un point de l'image, ou la table elle-même (il va la consulter).
+    const dist = vise[0]?.distance ?? Infinity, image3 = holo.viser(rayon);
+    if (image3 && image3.distance < dist && !(image3.sol && manip.tenu())) { joueur(); toucherHolo(image3); return; }
     if (!vise.length) joueur();
+    if (!manip.tenu() && !manip.balle.tenue) for (const [o, id] of [[pont.table, "holo"], [pont.pupitre, "pupitre"]]) if ((rayon.intersectObject(o, true).find((i) => !i.object.material.transparent)?.distance ?? Infinity) < dist) { const l = LIEUX.find((q) => q.id === id); aller(l.x, l.z, l); return; }
     // Un objet, le ballon : LMG-A02 va le chercher (sauf s'il a déjà les mains prises).
     if (actif.complet && !manip.tenu() && !manip.balle.tenue) {
       const touches3 = [manip.balle.g, ...salle.objets.map((o) => o.groupe)].map((g, i) => [rayon.intersectObject(g, true)[0]?.distance ?? Infinity, i]).sort((a, b) => a[0] - b[0])[0];
@@ -731,7 +771,7 @@ export async function demarrer(figure, { svg, modele }) {
 
   // --- une image ---
   const tete = new THREE.Vector3(), cible = new THREE.Vector3(), ecart = new THREE.Vector3(), mainV = new THREE.Vector3();
-  let tic = 0, temps = 0, porte = 0, energie = 1, longueVue = 0;
+  let tic = 0, temps = 0, porte = 0, energie = 1, longueVue = 0, recul = 1;
   const depart = new THREE.Vector3(), departCible = new THREE.Vector3();
 
   function deplacer(dt) {
@@ -873,6 +913,9 @@ export async function demarrer(figure, { svg, modele }) {
         p.bras = [{ pitch: 96, roll: 12, coude: 30 }, { pitch: 20 }]; p.mains = ["pince", null]; p.tangage = 10; visage = "surprise";
       } else if (id === "holo") {
         const b = 74 + Math.sin(t * 1.7) * 14; p.bras = [{ pitch: b, roll: 10 + Math.sin(t) * 12, stretch: .2 }, { pitch: 58 }]; p.mains = ["un", "ouverte"]; p.tangage = 8; visage = "confusion";
+      } else if (id === "pupitre") {
+        p.bras = [{ pitch: 62 + 8 * Math.max(0, Math.sin(t * 5)), roll: 6 }, { pitch: 62 + 8 * Math.max(0, Math.sin(t * 5 + 2)), roll: 6 }]; p.mains = ["un", "ouverte"]; p.tangage = 12; visage = t < 1.8 ? "confusion" : "joy";
+        if (t > 1.8 && !L.change) { L.change = true; holo.suivant(1); annoncer(holo.info().texte); noter("hologramme"); boutons(); }
       } else if (id === "socle") { visage = "sleepy"; p.tangage = -7; } else if (id === "hublot") { p.tangage = 17; visage = "love"; } else if (id === "pont") { p.tangage = 13; p.lacet = Math.sin(t * .4) * 16; visage = "love"; }
     } else L.change = null;
 
@@ -957,14 +1000,17 @@ export async function demarrer(figure, { svg, modele }) {
     }
     actif.lampe.intensity = (1 - manip.sansTete()) * ecran.lumiere.force * (700 + 3300 * (1 - energie)) * (ecran.id === "lampe" ? 3.4 : 1);
     salle.anneau.material.emissiveIntensity = 1.7 + .6 * Math.sin(temps * 2.4);
-    const cx = vers(0, 820, surPont), cz = -10;
+    const cx = vers(0, CENTRE.x, surPont), cz = -10;
     plafonnier.target.position.set(cx, 0, cz); plafonnier.position.set(cx - 420, 1150, cz + 620);
 
     const ecrit = "3615 LEMEGETON|".length, n = Math.floor(temps * 7) % 130;
     const texte = L.arrive?.id === "minitel" ? ["3615 LEMEGETON", "", "> BONJOUR", "> QUI EST LA ?", "MOI, LEME.", "> _".slice(0, 1 + n % 3)] : ["3615 LEMEGETON", "", "VAISSEAU : ???", "CAP : INCONNU", "MESSAGES : 3", ">"];
     salle.ecrire(texte.map((l, i) => (i ? l : l.slice(0, Math.min(ecrit, n + 1)))), Math.floor(temps * 2) % 2 === 0);
 
-    ciel.animer(reduit.matches ? 40 : temps + 40); pont.animer(temps);
+    ciel.animer(reduit.matches ? 40 : temps + 40);
+    holo.animer(temps, dt, { calme: reduit.matches, camera });
+    pont.animer(temps, { projette: holo.etat.projette, grand: holo.grandeur(), calme: reduit.matches });
+    pont.lampeTable.coupe = !holo.etat.projette; barreHolo.hidden = !surLePont() || tir.partie || longueVue > 0;
 
     // Caméra : elle suit Lemegéton d'une salle à l'autre ; au télescope, elle va voir la planète.
     const auTelescope = L.arrive?.id === "telescope" && L.te > 1.4 && L.te < 9.5;
@@ -980,9 +1026,12 @@ export async function demarrer(figure, { svg, modele }) {
       camera.updateProjectionMatrix();
     } else {
       if (suivi) {
-        cible.set(vers(L.x * .45, vers(L.x, 830, .5), surPont), 165, vers(L.z * .4, vers(L.z, -20, .5), surPont));
+        const aLaTable = L.arrive?.id === "holo" && !holo.etat.grand; // il consulte la table : on s'approche
+        cible.set(aLaTable ? CENTRE.x - (camera.aspect < 1 ? 30 : 60) : vers(L.x * .45, vers(L.x, CENTRE.x, .6), surPont), vers(165, 205, surPont), vers(L.z * .4, vers(L.z, CENTRE.z, .6), surPont));
         ecart.copy(cible).sub(orbite.target).multiplyScalar(1 - Math.exp(-dt * 2.6));
         orbite.target.add(ecart); camera.position.add(ecart);
+        // Le pont est plus vaste que la chambre : la caméra recule en y entrant, revient en sortant.
+        const r = vers(recul, aLaTable ? (camera.aspect < 1 ? .92 : .66) : 1 + .22 * surPont, 1 - Math.exp(-dt * 2.6)); camera.position.sub(orbite.target).multiplyScalar(r / recul).add(orbite.target); recul = r;
       }
       orbite.update();
     }
@@ -1009,7 +1058,7 @@ export async function demarrer(figure, { svg, modele }) {
     if (panneau.etat.ouvert) camera.setViewOffset(l, h, feuille ? 0 : p.clientWidth / 2, feuille ? p.clientHeight / 2 : 0, l, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };
-  scene3.prepend(toile3, cadran, bulle, fete, hudTir);
+  scene3.prepend(toile3, cadran, bulle, fete, hudTir, barreHolo);
   scene3.querySelector("[data-salle-attente]")?.remove();
   new ResizeObserver(cadrer).observe(scene3);
   cadrer();
@@ -1045,7 +1094,7 @@ export async function demarrer(figure, { svg, modele }) {
   if (!vie.libre) annoncer("Cliquez sur le sol : Lemegéton y va. Le « i » ouvre ses réglages.");
   const voulu = MODELES.find((m) => m.cle === new URLSearchParams(location.search).get("robot"));
   if (voulu && voulu.cle !== choisi) changerModele(voulu);
-  return { jeu, tir, tirer, jouerPanier, noter, L, vie, panneau, agir, alentour, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, allure: etatAllure, adapter, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
+  return { holo, pont, jeu, tir, tirer, jouerPanier, noter, L, vie, panneau, agir, alentour, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, allure: etatAllure, adapter, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.

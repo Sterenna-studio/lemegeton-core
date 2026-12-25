@@ -4,8 +4,8 @@
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
 import { ESCALES, escaleDe } from "./chroniques.js?v=e86b279a5d";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, poserMur, sol, tuyau, uni } from "./commun3d.js?v=3484eebc1c";
-import { triskel } from "./dehors.js?v=0540b07cea";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, poserMur, sol, tuyau, uni } from "./commun3d.js?v=19d68f0010";
+import { triskel } from "./dehors.js?v=d85220662d";
 import { BARRE, FAUTEUIL, HAUT, PASSERELLE, TABLE } from "./plan.js?v=f62675aade";
 import { ANNEAUX, anneau } from "./regles.js?v=90d91c61fd";
 
