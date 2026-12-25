@@ -5,7 +5,7 @@
 // Repère du modèle : x à droite de l'image, y en haut, z vers l'avant ; unités : millimètres.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { SEMELLE, JAMBE, allure, atteindre, borne, jambes, patinage, permise, semelles } from "./pose.js?v=a4669d48cf";
+import { SEMELLE, JAMBE, allure, articuler, borne, enDeuxTemps, epauleNaturelle, jambes, jeuBras, patinage, paumeDe, permise, placerEpaule, repousser, semelles } from "./pose.js?v=197c4521b0";
 import { mains3d } from "./mains3d.js?v=3a9d2fea3c";
 import { HAUT, pieds3d, tempsRoues } from "./pieds3d.js?v=fcf436f736";
 import { antenne3d } from "./antenne3d.js?v=b2efd0dce9";
@@ -155,6 +155,53 @@ export async function chargerRobot(url, svgV3, partage = null) {
     return bas;
   }
 
+  /**
+   * Un bras de LMG-A02. vise : le point du corps où va sa paume (mm), sinon la pose du geste. Dans les
+   * deux cas : l'épaule d'abord, l'extension ensuite, et ni le torse ni la tête ne sont traversés (pose.js).
+   */
+  const Qa = new THREE.Quaternion(), X = new THREE.Vector3(), Xd = new THREE.Vector3(), AXE_X = new THREE.Vector3(1, 0, 0), AXE_Z = new THREE.Vector3(0, 0, 1);
+  function brasLibre(s, i, dt, k, { b, v, avant, swing, vise, contact, tete, plus }) {
+    const c = i ? 1 : -1, vif = 1 - Math.exp(-dt * 28);
+    let j;
+    Xd.set(1, 0, 0);
+    if (vise) {
+      but3.copy(vise).applyMatrix4(inverse);
+      const P = [c * but3.x, but3.y, but3.z];
+      if (!b.vise) Object.assign(b, { vise: true, u: 0, de: b.joint ?? avant, ep: null });
+      b.u = Math.min(1, b.u + dt / .6);
+      const but = placerEpaule(P, c, { pref: epauleNaturelle(P), avant: b.ep, tete });
+      b.ep = b.ep ? { pitch: vers(b.ep.pitch, but.pitch, vif), roll: vers(b.ep.roll, but.roll, vif) } : but;
+      j = enDeuxTemps(b.de, articuler(P, b.ep.pitch, b.ep.roll), b.u, c, tete);
+      b.part = 0;
+    } else {
+      if (b.vise) { b.vise = false; Object.assign(avant, b.joint); b.ep = null; }
+      // L'épaule attend que le tuyau rentre ; le tuyau attend que l'épaule soit placée.
+      const loin = Math.abs(v.pitch - avant.pitch) + Math.abs(v.roll - avant.roll), ke = k * (v.stretch < avant.stretch - .03 ? 1 - .7 * avant.stretch : 1);
+      const sort = v.stretch * (1 - borne((loin - 12) / 40, 0, 1));
+      Object.assign(b, { pitch: vers(avant.pitch, v.pitch, ke), roll: vers(avant.roll, v.roll, ke), coude: vers(avant.coude, v.coude, k), stretch: vers(avant.stretch, sort, k), vrille: vers(avant.vrille ?? 0, 0, k) });
+      j = { pitch: borne(b.pitch + swing, -60, 180), roll: b.roll, coude: borne(b.coude + plus, 0, 100), stretch: b.stretch, vrille: b.vrille };
+      Xd.applyQuaternion(Qa.setFromAxisAngle(AXE_Z, c * j.roll * RAD)).applyQuaternion(Qa.setFromAxisAngle(AXE_X, -j.pitch * RAD));
+      const P0 = paumeDe(j), gene = !contact && jeuBras(j.pitch, j.roll, P0, c, tete) < 0;
+      b.part = gene ? 1 : vers(b.part ?? 0, 0, vif);
+      if (gene) { b.P = repousser(P0, c, tete); b.ep = placerEpaule(b.P, c, { pref: j, avant: b.ep, tete }); }
+      if (b.part > .01 && b.ep) {
+        const P = P0.map((x, a) => x + (gene ? (b.P[a] - x) * b.part : 0));
+        const libre = articuler(P, vers(j.pitch, b.ep.pitch, b.part), vers(j.roll, b.ep.roll, b.part));
+        if (libre.trop < 1) j = libre;
+      } else b.ep = null;
+    }
+    b.joint = { pitch: j.pitch, roll: j.roll, coude: j.coude, stretch: j.stretch, vrille: j.vrille ?? 0 };
+    tourner(`epaule_${s}`, j.pitch); tourner(`bras_${s}`, j.roll); tourner(`coude_${s}`, j.coude);
+    const coude = os[`coude_${s}`], main = os[`main_${s}`];
+    coude.quaternion.premultiply(Qa.setFromAxisAngle(HAUTEUR, c * (j.vrille ?? 0) * RAD));
+    // La main reste droite : elle rattrape ce que le bras a tourné.
+    Qa.copy(os[`epaule_${s}`].quaternion).multiply(os[`bras_${s}`].quaternion).multiply(coude.quaternion).invert(); X.copy(Xd).applyQuaternion(Qa);
+    const rattrape = Math.atan2(-X.z, X.x), pres = Math.atan2(Math.sin(rattrape - (b.main ?? 0)), Math.cos(rattrape - (b.main ?? 0)));
+    b.main = (b.main ?? 0) + pres * (1 - Math.exp(-dt * 20)); main.quaternion.premultiply(Qa.setFromAxisAngle(HAUTEUR, b.main));
+    const e = j.stretch * 110;
+    glisser(`avantbras_${s}`, e); glisser(`tuyau1_${s}`, e * .25); glisser(`tuyau2_${s}`, e * .5); glisser(`tuyau3_${s}`, e * .75);
+  }
+
   return {
     complet,
     groupe, os, visages, matieres, lampe, visage, clavier, antenne, lueur,
@@ -164,7 +211,7 @@ export async function chargerRobot(url, svgV3, partage = null) {
      * accroupi ; vol : jambes pendantes ; accel : à-coups, pour le balancement de l'antenne ;
      * vif : 1 suit la pose sans retard (gestes déjà adoucis par le catalogue).
      */
-    poser(dt, { lacet = 0, tangage = 0, bras = [{}, {}], pli = 0, phase = 0, ampleur = 0, vol = 0, accel = 0, appui = 0, doigts = 12, vif = 0, balance = 1,
+    poser(dt, { lacet = 0, tangage = 0, bras = [{}, {}], pli = 0, phase = 0, ampleur = 0, vol = 0, accel = 0, contact = false, eviteTete = true, appui = 0, doigts = 12, vif = 0, balance = 1,
       mains: tenues = null, prises = null, roues = 0, patins = 0, jets = 0, poussee = 0, roule = 0, foulee = 0, penche = 0, sol = 0, t = 0, calme = false }) {
       const k = 1 - Math.exp(-dt * (vif ? 24 : 9));
       const but = permise({ lacet, tangage, bras }, complet ? 30 : 6);
@@ -194,19 +241,17 @@ export async function chargerRobot(url, svgV3, partage = null) {
         });
         os.torse.position.y = -basDesSemelles() + HAUT.roues * sorties + HAUT.patin * patins + HAUT.tuyere * jets;
         pieds.poser({ roues, patins, jets, poussee, roule, sol, t, calme });
-        mains.poser(dt, tenues ?? []);
+        // La main ne prend sa pose qu'une fois le bras écarté du corps.
+        mains.poser(dt, (tenues ?? []).map((m, i) => (prises?.[i] && (vu.bras[i].vise ? vu.bras[i].u : 0) < .4 ? null : m)));
         os.torse.updateMatrix(); inverse.copy(os.torse.matrix).invert();
       }
       ["d", "g"].forEach((s, i) => {
         const b = vu.bras[i], v = but.bras[i];
+        const avant4 = { ...b };
         for (const c of ["pitch", "roll", "stretch", "coude"]) b[c] = vers(b[c], v[c], k);
         const swing = balance * vu.marche * .95 * Math.sin(phase + (i ? 0 : Math.PI));
-        // Une main qui tient ou vise quelque chose : le bras se calcule (prises : points du corps, en mm).
-        const vise = complet && prises?.[i];
-        if (vise) {
-          const a = atteindre(but3.copy(vise).applyMatrix4(inverse).toArray(), i ? 1 : -1);
-          Object.assign(b, { pitch: a.pitch, roll: a.roll, stretch: a.stretch, coude: a.coude });
-        }
+        if (complet) { brasLibre(s, i, dt, k, { b, v, avant: avant4, swing, vise: prises?.[i], contact, tete: eviteTete ? { lacet: vu.lacet, tangage: vu.tangage } : null, plus: balance * vu.marche * .5 }); return; }
+        const vise = false;
         tourner(`epaule_${s}`, borne(b.pitch + (vise ? 0 : swing), -60, 180));
         tourner(`bras_${s}`, b.roll);
         tourner(`coude_${s}`, borne(b.coude + (vise ? 0 : balance * vu.marche * .5), 0, 100));

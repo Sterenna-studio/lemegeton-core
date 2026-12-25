@@ -95,6 +95,7 @@ export const BOUTON = {
 /** Le même geste pour LMG-A02 : le bout de son index se pose au milieu du bouton (main « presse »). */
 const avant02 = { pitch: 61.7, roll: 57, coude: 63.5, stretch: .08 }, appuyer02 = { pitch: 76.9, roll: 53, coude: 75 };
 export const BOUTON_A02 = {
+  contact: true, // le doigt touche exprès
   cles: [
     { t: 0 },
     { t: .7, gauche: avant02, tete: tournee },
@@ -125,6 +126,100 @@ export function atteindre([x, y, z], k) {
   pitch = borne(pitch, -60, 180);
   const p = pitch * RAD, r = roll * RAD, ey = -C * Math.cos(p) + V * Math.sin(p), ez = C * Math.sin(p) + V * Math.cos(p);
   return { pitch, roll, coude: c / RAD, stretch, reste: Math.hypot(H * Math.sin(r) - dx, ey - dy, ez - z) };
+}
+
+// --- LMG-A02 : ses bras contournent son corps ---
+// Côté bras, x est toujours compté vers l'extérieur (k : 1 à gauche, −1 à droite). Le haut du bras
+// sait tourner sur lui-même (vrille) : le coude reste au large et l'avant-bras revient devant lui.
+const deg = (x) => x / RAD, Lmax = BRAS.bas + BRAS.tuyau;
+/** Son torse (repère du torse, mm), relevé sur le modèle : un coffre au devant penché. */
+export const TORSE = { x: 80, y0: 86, y1: 196, z0: -53, z1: 57.5, pente: .471, seuil: 114 };
+/** Sa tête, autour de son cou (0, 206, 0). */
+export const TETE = { cou: 206, x: 100, y1: 177, z0: -100, z1: 75.4 };
+/** Distance d'un point (vrai repère du torse) au torse et à la tête ; négative : dedans. tete : { lacet, tangage } ou null. */
+export function jeuCorps(x, y, z, tete = null) {
+  const t = TORSE, torse = Math.max(Math.abs(x) - t.x, t.y0 - y, y - t.y1, t.z0 - z, z - t.z1, (z - t.z1 + t.pente * (y - t.seuil)) / 1.105);
+  if (!tete) return torse;
+  const a = -(tete.lacet ?? 0) * RAD, b = (tete.tangage ?? 0) * RAD, v = y - TETE.cou;
+  const hx = x * Math.cos(a) + z * Math.sin(a), w = z * Math.cos(a) - x * Math.sin(a), hy = v * Math.cos(b) - w * Math.sin(b), hz = v * Math.sin(b) + w * Math.cos(b);
+  return Math.min(torse, Math.max(Math.abs(hx) - TETE.x, -hy, hy - TETE.y1, TETE.z0 - hz, hz - TETE.z1));
+}
+const coudeEn = (p, r) => { const C = BRAS.haut * Math.cos(r * RAD); return [BRAS.x + BRAS.haut * Math.sin(r * RAD), BRAS.y - C * Math.cos(p * RAD), C * Math.sin(p * RAD)]; };
+/** Où arrive le milieu de la paume : [x vers l'extérieur, y, z]. */
+export function paumeDe({ pitch, roll, coude, stretch = 0, vrille = 0 }) {
+  const L = BRAS.bas + BRAS.tuyau * stretch, c = coude * RAD, t = vrille * RAD, r = roll * RAD, p = pitch * RAD;
+  const v = [L * Math.sin(c) * Math.sin(t), -BRAS.haut - L * Math.cos(c), L * Math.sin(c) * Math.cos(t)];
+  const w = [v[0] * Math.cos(r) - v[1] * Math.sin(r), v[0] * Math.sin(r) + v[1] * Math.cos(r), v[2]];
+  return [BRAS.x + w[0], BRAS.y + w[1] * Math.cos(p) + w[2] * Math.sin(p), w[2] * Math.cos(p) - w[1] * Math.sin(p)];
+}
+/** L'épaule est placée (pitch, roll) : ce que font la vrille, le coude et le tuyau pour que la paume soit en P. */
+export function articuler(P, pitch, roll) {
+  const E = coudeEn(pitch, roll), [x, y, z] = [P[0] - E[0], P[1] - E[1], P[2] - E[2]], L = Math.max(1, Math.hypot(x, y, z)), p = pitch * RAD, r = roll * RAD;
+  const w1 = y * Math.cos(p) - z * Math.sin(p), w2 = y * Math.sin(p) + z * Math.cos(p), v0 = x * Math.cos(r) + w1 * Math.sin(r), v1 = w1 * Math.cos(r) - x * Math.sin(r);
+  return { pitch, roll, coude: Math.min(100, deg(Math.acos(borne(-v1 / L, -1, 1)))), vrille: Math.hypot(v0, w2) < L * .02 ? 0 : deg(Math.atan2(v0, w2)), stretch: borne((L - BRAS.bas) / BRAS.tuyau, 0, 1), L, trop: Math.max(0, deg(Math.acos(borne(-v1 / L, -1, 1))) - 100) };
+}
+/** Le jeu le plus petit entre un bras (épaule, coude, paume P) et le corps. */
+export function jeuBras(pitch, roll, P, k, tete = null) {
+  const E = coudeEn(pitch, roll), S = [BRAS.x, BRAS.y, 0], L = Math.hypot(P[0] - E[0], P[1] - E[1], P[2] - E[2]) || 1;
+  let m = Infinity;
+  const voir = (A, B, u, rayon) => { m = Math.min(m, jeuCorps(k * (A[0] + (B[0] - A[0]) * u), A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u, tete) - rayon); };
+  voir(S, E, .62, 12); voir(S, E, 1, 11.5);
+  for (const [d, rayon] of [[16, 12], [30, 14], [L * .5, 13], [L - 16, 14], [L, 12], [L + 14, 9], [L + 30, 6]]) voir(E, P, Math.max(0, d) / L, rayon);
+  return m;
+}
+/**
+ * Où placer l'épaule pour que la paume soit en P sans que rien ne traverse le corps : la position libre
+ * la plus proche de pref. avant : la réponse de l'image précédente, d'où l'on repart aussi.
+ */
+export function placerEpaule(P, k, { pref, avant = null, tete = null, marge = 1.5 }) {
+  const cout = (p, r) => {
+    if (p < -60 || p > 180 || r < -BRAS.dedans || r > 126) return Infinity;
+    const j = articuler(P, p, r), manque = Math.max(0, marge - jeuBras(p, r, P, k, tete)), loin = Math.max(0, BRAS.bas - j.L, j.L - Lmax);
+    return 9 * manque * manque + 6 * loin * loin + 2 * j.trop * j.trop + .02 * (p - pref.pitch) ** 2 + .03 * (r - pref.roll) ** 2 + .0015 * j.vrille ** 2;
+  };
+  let mieux = null;
+  for (const d of avant ? [pref, avant] : [pref, { pitch: pref.pitch, roll: pref.roll + 30 }, { pitch: pref.pitch - 40, roll: pref.roll + 10 }]) {
+    let p = borne(d.pitch, -60, 180), r = borne(d.roll, -BRAS.dedans, 126), c = cout(p, r);
+    for (let pas = 20; pas > .4; pas /= 2) for (let tours = 0; tours < 4; tours += 1) {
+      let [bp, br, bc] = [p, r, c];
+      for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [.7, -.7], [-.7, .7], [-.7, -.7]]) { const e = cout(p + u * pas, r + v * pas); if (e < bc) [bp, br, bc] = [p + u * pas, r + v * pas, e]; }
+      if (bc === c) break;
+      [p, r, c] = [bp, br, bc];
+    }
+    if (!mieux || c < mieux.c - .01) mieux = { pitch: p, roll: r, c };
+  }
+  return mieux;
+}
+/** L'épaule qu'on aimerait pour viser P : coude bas, jamais rentré. */
+export function epauleNaturelle([x, y, z]) {
+  const dx = x - BRAS.x, dy = y - BRAS.y, d = Math.hypot(dx, dy, z);
+  return { pitch: borne(deg(Math.atan2(z, -dy)) - 32 * borne(1 - (d - 90) / 130, .25, 1), -60, 170), roll: borne(deg(Math.asin(borne(dx / Math.max(d, 1), -1, 1))), 5, 100) };
+}
+/** Un point trop près du corps est repoussé juste devant (ou sur le côté). rayon : la place de la main. */
+export function repousser(P, k, tete = null, rayon = 13) {
+  const Q = [...P], f = (q) => jeuCorps(k * q[0], q[1], q[2], tete);
+  for (let i = 0; i < 6; i += 1) {
+    const d = f(Q); if (d >= rayon) break;
+    const g = [0, 1, 2].map((a) => { const q = [...Q]; q[a] += .5; return (f(q) - d) / .5; }), n = Math.hypot(...g) || 1;
+    for (let a = 0; a < 3; a += 1) Q[a] += g[a] / n * (rayon - d + .1);
+  }
+  return Q;
+}
+const doux = (x) => { const u = borne(x, 0, 1); return u * u * (3 - 2 * u); };
+/**
+ * Le chemin d'une pose à l'autre, u de 0 à 1 : le tuyau rentre, l'épaule se place, puis seulement
+ * l'avant-bras s'étend. En route, l'épaule s'écarte autant qu'il faut pour ne rien toucher.
+ */
+export function enDeuxTemps(de, vers, u, k, tete = null) {
+  if (u >= 1) return vers;
+  const a = doux(u / .55), mel = (c) => (de[c] ?? 0) + ((vers[c] ?? 0) - (de[c] ?? 0)) * a;
+  const j = { pitch: mel("pitch"), roll: mel("roll"), coude: mel("coude"), vrille: mel("vrille"), stretch: (de.stretch ?? 0) * (1 - doux(u / .3)) + vers.stretch * doux((u - .5) / .5) };
+  const jeu = (r) => jeuBras(j.pitch, r, paumeDe({ ...j, roll: r }), k, tete);
+  if (jeu(j.roll) < 0 && u < .97) {
+    let [bas, haut] = [j.roll, j.roll]; while (haut < 100 && jeu(haut) < 0) haut += 6;
+    if (jeu(haut) >= 0) { for (let i = 0; i < 6; i += 1) { const m = (bas + haut) / 2; if (jeu(m) < 0) bas = m; else haut = m; } j.roll += (haut - j.roll) * Math.min(1, (1 - u) * 5); }
+  }
+  return j;
 }
 
 /**
