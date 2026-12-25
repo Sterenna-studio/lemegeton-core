@@ -1,7 +1,7 @@
 // Le panneau de la salle 3D, ouvert par le « i » sur le côté. Simple : comment il va et quelques
 // envies à lui souffler. Missions : votre amitié et ce qu'il aimerait faire avec vous. Avancé : tous les réglages, rangés en cinq onglets. Le contenu des onglets
 // est dans espace/3d/index.html ; les boutons viennent de monde.js.
-import { BESOINS } from "./vie.js?v=09d449e78b";
+import { BESOINS } from "./vie.js?v=0e6f252db3";
 
 const el = (nom, plus = {}, ...dans) => { const e = Object.assign(document.createElement(nom), plus); e.append(...dans); return e; };
 

@@ -1,10 +1,10 @@
 // Le pont d'observation : la nouvelle scène de Lemegéton, derrière la porte de la pièce. Une
 // plateforme sous une verrière, au milieu de l'espace : une planète et ses anneaux, une lune, un
-// télescope, une table holographique et un banc. Et le ciel, qu'on voit aussi par le hublot.
+// télescope, une banquette, un pupitre et une table holographique (holo.js). Et le ciel, qu'on voit aussi par le hublot.
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "./textures.js?v=842f951d7b";
-import { PLANTES_PONT, PONT, PORTE, R, TABLE, TELESCOPE } from "./plan.js?v=b493b8a484";
-import { pave, piece, plante } from "./salle.js?v=a88842f9d9";
+import { BANC, BANQUETTE, PLANTES_PONT, PONT, PORTE, PUPITRE, R, TABLE, TELESCOPE, VERRE } from "./plan.js?v=d78dce2e09";
+import { pave, piece, plante } from "./salle.js?v=023073e882";
 
 const uni = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o });
 const metal = (c = "#59626a") => uni(c, { roughness: .4, metalness: .7 });
@@ -79,7 +79,7 @@ export function construireCiel(soleil) {
   };
 }
 
-/** Le pont : plateforme, verrière, télescope, table holographique, banc. */
+/** Le pont : plateforme et son anneau de verre, verrière, télescope, table, pupitre, banquette, banc. */
 export function construirePont() {
   const g = new THREE.Group(), lampes = [];
   const { x0, x1, z0, z1 } = PONT, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = x1 - x0;
@@ -95,15 +95,23 @@ export function construirePont() {
   // Plateforme octogonale, en caillebotis de métal, et son cercle de lumière.
   const octogone = (r) => new THREE.Shape(Array.from({ length: 8 }, (_, i) => new THREE.Vector2(Math.cos((i + .5) * Math.PI / 4) * r, Math.sin((i + .5) * Math.PI / 4) * r)));
   const rayon = L / 2 / Math.cos(Math.PI / 8);
-  const dalle = piece(new THREE.ExtrudeGeometry(octogone(rayon), { depth: 22, bevelEnabled: true, bevelSize: 6, bevelThickness: 4, bevelSegments: 3 }), coque);
-  dalle.rotation.x = -Math.PI / 2; dalle.position.set(cx, -26.6, cz);
+  // Un anneau de verre dans le sol : on marche au-dessus des étoiles.
+  const trou = (forme, r) => { forme.holes.push(new THREE.Path().absarc(0, 0, r, 0, Math.PI * 2, true)); return forme; }, rondDe = (r) => new THREE.Shape().absarc(0, 0, r, 0, Math.PI * 2);
   const quadrille = texture(toile(256, 256, (c) => { c.fillStyle = "#6a747c"; c.fillRect(0, 0, 256, 256); c.strokeStyle = "#454d54"; c.lineWidth = 5; for (let i = 0; i <= 256; i += 64) { c.strokeRect(i, -5, 64, 266); c.strokeRect(-5, i, 266, 64); } c.fillStyle = "#565f66"; for (let i = 0; i < 16; i += 1) for (let j = 0; j < 16; j += 1) c.fillRect(i * 16 + 5, j * 16 + 7, 6, 2); }), { repete: true });
   quadrille.repeat.set(1 / 130, 1 / 130);
-  const sol = new THREE.Mesh(new THREE.ShapeGeometry(octogone(rayon - 8)), uni("#ffffff", { map: quadrille, metalness: .35, roughness: .55 }));
-  sol.rotation.x = -Math.PI / 2; sol.position.set(cx, .2, cz); sol.receiveShadow = true; sol.name = "sol";
-  g.add(dalle, sol);
-  const rond = piece(new THREE.RingGeometry(118, 123, 72), bande(), TABLE.x, 1, TABLE.z, { ombre: false }); rond.rotation.x = -Math.PI / 2;
-  g.add(rond);
+  const tole = uni("#ffffff", { map: quadrille, metalness: .35, roughness: .55 });
+  const plat = (geo, m, y) => { const n = new THREE.Mesh(geo, m); n.rotation.x = -Math.PI / 2; n.position.set(cx, y, cz); return n; };
+  for (const [bas, haut] of [[trou(octogone(rayon), VERRE.r1 + 6), trou(octogone(rayon - 8), VERRE.r1)], [rondDe(VERRE.r0 - 6), rondDe(VERRE.r0)]]) {
+    const dalle = piece(new THREE.ExtrudeGeometry(bas, { depth: 22, bevelEnabled: true, bevelSize: 6, bevelThickness: 4, bevelSegments: 3, curveSegments: 48 }), coque);
+    dalle.rotation.x = -Math.PI / 2; dalle.position.set(cx, -26.6, cz);
+    const sol = plat(new THREE.ShapeGeometry(haut, 48), tole, .2); sol.receiveShadow = true; sol.name = "sol";
+    g.add(dalle, sol);
+  }
+  g.add(plat(new THREE.RingGeometry(VERRE.r0, VERRE.r1, 96), new THREE.MeshStandardMaterial({ color: "#7cc8ff", transparent: true, opacity: .16, roughness: .05, metalness: .4, depthWrite: false }), -2));
+  const eau = () => new THREE.MeshStandardMaterial({ color: "#000", emissive: "#35d6ff", emissiveIntensity: 1.5 });
+  for (const r of [VERRE.r0 - 3, VERRE.r1]) g.add(plat(new THREE.RingGeometry(r, r + 3, 96), eau(), .9));
+  for (let i = 0; i < 12; i += 1) { const a = i * Math.PI / 6, r = (VERRE.r0 + VERRE.r1) / 2, b = pave(-(VERRE.r1 - VERRE.r0) / 2 - 8, (VERRE.r1 - VERRE.r0) / 2 + 8, -16, -4, -4, 4, clair, 1); b.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), -a).add(new THREE.Vector3(cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r)); b.rotation.y = -a; g.add(b); }
+  const rond = plat(new THREE.RingGeometry(134, 138, 72), bande(), 1); g.add(rond);
 
   // Garde-corps sur sept côtés, le huitième donne sur le couloir ; arceaux de la verrière.
   const lisse = metal("#8a949c");
@@ -121,18 +129,18 @@ export function construirePont() {
   }
   const verriere = new THREE.Group();
   for (let i = 0; i < 4; i += 1) {
-    const arc = piece(new THREE.TorusGeometry(rayon - 8, 5, 10, 72, Math.PI), clair, 0, 0, 0);
+    const arc = piece(new THREE.TorusGeometry(rayon - 8, 6.5, 10, 96, Math.PI), clair, 0, 0, 0);
     arc.rotation.y = (i + .5) * Math.PI / 4;
     verriere.add(arc);
   }
-  for (const [y, r] of [[190, 1], [300, 1]]) {
+  for (const [y, r] of [[240, 1], [430, 1]]) {
     const c = Math.sqrt(Math.max(0, (rayon - 8) ** 2 - y * y)) * r;
     const t = piece(new THREE.TorusGeometry(c, 3.5, 8, 72), clair, 0, y, 0); t.rotation.x = Math.PI / 2;
     verriere.add(t);
   }
   const verre = new THREE.Mesh(new THREE.SphereGeometry(rayon - 6, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#8fd0ff", transparent: true, opacity: .045, roughness: .05, metalness: .3, side: THREE.DoubleSide, depthWrite: false }));
   verriere.add(verre);
-  verriere.position.set(cx, 0, cz); verriere.scale.y = 1.5; // assez haute pour sa tête au bord
+  verriere.position.set(cx, 0, cz); verriere.scale.y = 1.16; // assez haute pour sa tête au bord
   verriere.traverse((n) => { n.castShadow = false; });
   g.add(verriere);
 
@@ -153,37 +161,65 @@ export function construirePont() {
   t.position.set(TELESCOPE.x, 0, TELESCOPE.z);
   g.add(t);
 
-  // Table holographique : la planète en fil de lumière.
-  const table = new THREE.Group(), holo = new THREE.Group();
-  const cyan = new THREE.MeshBasicMaterial({ color: "#35e8ff", wireframe: true, transparent: true, opacity: .42 });
-  table.add(tour([[0, 0], [42, 0], [44, 5], [20, 14], [16, 60], [48, 74], [52, 78], [52, 84], [44, 86], [0, 85]], sombre));
-  const cercle = piece(new THREE.TorusGeometry(40, 2, 10, 56), new THREE.MeshStandardMaterial({ color: "#000", emissive: "#35e8ff", emissiveIntensity: 2.4 }), 0, 87, 0, { ombre: false }); cercle.rotation.x = Math.PI / 2;
-  const faisceau = new THREE.Mesh(new THREE.CylinderGeometry(58, 38, 90, 40, 1, true), new THREE.MeshBasicMaterial({ color: "#35e8ff", transparent: true, opacity: .07, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-  faisceau.position.y = 133;
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(27, 18, 12), cyan), orbite = new THREE.Mesh(new THREE.TorusGeometry(45, .7, 6, 64), new THREE.MeshBasicMaterial({ color: "#ff7bff", transparent: true, opacity: .8 }));
-  orbite.rotation.x = 1.2;
-  const vaisseau = new THREE.Mesh(new THREE.OctahedronGeometry(4), new THREE.MeshBasicMaterial({ color: "#ffd400" }));
-  holo.add(globe, orbite, vaisseau); holo.position.y = 142;
-  const l = new THREE.PointLight("#35e8ff", 620, 420, 1.3); l.position.y = 140;
-  table.add(cercle, faisceau, holo, l);
+  // Table holographique : le socle et sa lumière ; ce qu'elle montre est dans holo.js.
+  const table = new THREE.Group();
+  table.add(tour([[0, 0], [66, 0], [70, 6], [34, 18], [26, 58], [70, 74], [76, 78], [76, 84], [68, 87], [0, 86]], sombre));
+  for (const [r, e] of [[72, 2.4], [40, 1.2]]) { const c = piece(new THREE.TorusGeometry(r, e, 10, 64), new THREE.MeshStandardMaterial({ color: "#000", emissive: "#35e8ff", emissiveIntensity: 2.4 }), 0, 87.5, 0, { ombre: false }); c.rotation.x = Math.PI / 2; table.add(c); }
+  for (let i = 0; i < 6; i += 1) { const a = i * Math.PI / 3, c = piece(new THREE.CylinderGeometry(4, 5, 5, 16), laiton, Math.cos(a) * 58, 89, Math.sin(a) * 58); table.add(c); }
+  const faisceau = new THREE.Mesh(new THREE.CylinderGeometry(112, 66, 130, 48, 1, true), new THREE.MeshBasicMaterial({ color: "#35e8ff", transparent: true, opacity: .05, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  faisceau.position.y = 153;
+  const l = new THREE.PointLight("#35e8ff", 620, 620, 1.3); l.position.y = 170;
+  table.add(faisceau, l);
   table.position.set(TABLE.x, 0, TABLE.z);
   g.add(table);
-  lampes.push({ lumiere: l, force: 620, veille: true });
+  const lampeTable = { lumiere: l, force: 620, veille: true };
+  lampes.push(lampeTable);
 
-  // Banc et plantes, pour regarder passer les étoiles.
+  // Le pupitre qui règle la table, et son écran.
+  const pupitre = new THREE.Group(), toileP = toile(512, 288, () => {}), imageP = texture(toileP);
+  pupitre.add(pave(-46, 46, 0, 8, -26, 26, sombre, 3), pave(-34, 34, 8, 92, -14, 18, coque, 4), pave(-58, 58, 92, 100, -34, 26, clair, 3));
+  const couleurs = ["#35e8ff", "#ffb84a", "#ff7bff", "#7dffb0"];
+  for (let i = 0; i < 12; i += 1) pupitre.add(pave(-47 + (i % 6) * 16.4, -36 + (i % 6) * 16.4, 100, 103, i < 6 ? -28 : -14, i < 6 ? -18 : -4, new THREE.MeshStandardMaterial({ color: "#000", emissive: couleurs[(i * 5) % 4], emissiveIntensity: 1.1 }), 1));
+  const cadre = pave(-52, 52, 0, 62, -3, 3, sombre, 3), vitreP = new THREE.Mesh(new THREE.PlaneGeometry(96, 54), new THREE.MeshBasicMaterial({ map: imageP, toneMapped: false })), dos = new THREE.Group();
+  vitreP.position.set(0, 31, -3.8); vitreP.rotation.y = Math.PI; dos.add(cadre, vitreP); dos.position.set(0, 100, 14); dos.rotation.x = .18; pupitre.add(dos);
+  pupitre.position.set(PUPITRE.x, 0, PUPITRE.z); pupitre.rotation.y = -Math.PI / 4; g.add(pupitre);
+  const ecrireP = (titre, lignes) => {
+    const c = toileP.getContext("2d"); c.fillStyle = "#04161c"; c.fillRect(0, 0, 512, 288); c.fillStyle = "#35e8ff"; c.fillRect(0, 0, 512, 54);
+    c.textBaseline = "middle"; c.font = '700 30px "Courier New", monospace'; c.fillStyle = "#04161c"; c.fillText("TABLE HOLOGRAPHIQUE", 20, 29, 472);
+    c.fillStyle = "#d8f6ff"; c.font = '700 42px "Courier New", monospace'; c.fillText(titre.toUpperCase(), 20, 112, 472);
+    c.fillStyle = "#7dffb0"; c.font = '700 28px "Courier New", monospace'; lignes.forEach((x, i) => c.fillText(x, 20, 176 + i * 42, 472)); imageP.needsUpdate = true;
+  };
+
+  // La banquette en arc, et le banc, pour regarder passer les étoiles.
+  {
+    const { r0, r1, a0, a1 } = BANQUETTE, tissu = uni("#24508a", { roughness: .85 }), rad = Math.PI / 180, ouvert = (a1 - a0) * rad;
+    const arc = (profil, m) => { const n = piece(new THREE.LatheGeometry(profil.map(([r, y]) => new THREE.Vector2(r, y)), 40, Math.PI / 2 - a1 * rad, ouvert), m); n.material.side = THREE.DoubleSide; n.position.set(cx, 0, cz); g.add(n); };
+    arc([[r0 + 8, 0], [r0 + 8, 30], [r1 - 4, 30], [r1 - 4, 0]], uni("#23282c", { roughness: .6, metalness: .4 }));
+    arc([[r0, 30], [r0 - 2, 36], [r0, 48], [r0 + 6, 52], [r1 - 20, 50], [r1 - 14, 92], [r1 - 8, 98], [r1, 94], [r1, 30], [r0, 30]], tissu);
+    arc([[r0 + 5, 8], [r0 + 5, 12]], bande());
+    for (const a of [a0, a1]) { const n = pave(-(r1 - r0) / 2 - 2, (r1 - r0) / 2 + 2, 0, 62, -5, 5, boisDe("#7a4d22"), 3), r = (r0 + r1) / 2; n.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), -a * rad).add(new THREE.Vector3(cx + Math.cos(a * rad) * r, 0, cz + Math.sin(a * rad) * r)); n.rotation.y = -a * rad; g.add(n); }
+  }
   const banc = new THREE.Group();
   for (let i = 0; i < 4; i += 1) banc.add(pave(-90, 90, 46, 53, -26 + i * 13.5, -15 + i * 13.5, boisDe("#a86c35"), 2));
   for (const x of [-70, 62]) banc.add(pave(x, x + 8, 0, 46, -24, 24, metal("#3b4248"), 2));
-  banc.position.set(960, 0, 190); banc.rotation.y = -.55;
+  banc.position.set(BANC.x, 0, BANC.z);
   g.add(banc);
+
+  // Une comète, de temps en temps.
+  const queue = texture(toile(256, 16, (c) => { const d = c.createLinearGradient(0, 0, 256, 0); d.addColorStop(0, "rgba(160,220,255,0)"); d.addColorStop(.9, "rgba(210,240,255,.8)"); d.addColorStop(1, "#fff"); c.fillStyle = d; c.beginPath(); c.moveTo(0, 8); c.lineTo(250, 1); c.lineTo(256, 8); c.lineTo(250, 15); c.fill(); }));
+  const comete = new THREE.Sprite(new THREE.SpriteMaterial({ map: queue, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); comete.scale.set(900, 34, 1); comete.visible = false; g.add(comete);
   for (const [x, z, s] of PLANTES_PONT) { const p = plante(110, 13, s); p.position.set(x, 0, z); g.add(p); }
 
   return {
-    racine: g, lampes, sol, mobiles: [holo, vaisseau],
-    animer(tps) {
-      holo.rotation.y = tps * .35; holo.position.y = 142 + Math.sin(tps * 1.3) * 2.5;
-      vaisseau.position.set(Math.cos(tps * .9) * 45, Math.sin(tps * .9) * 45 * -.93, Math.sin(tps * .9) * 45 * .36);
-      faisceau.material.opacity = .06 + .015 * Math.sin(tps * 7);
+    racine: g, lampes, table, lampeTable, pupitre, ecrire: ecrireP, mobiles: [table, pupitre],
+    /** projette : la table est allumée ; grand : l'hologramme remplit la verrière ; calme : mouvement réduit. */
+    animer(tps, { projette = true, grand = 0, calme = false } = {}) {
+      faisceau.visible = projette; faisceau.material.opacity = (.05 + (calme ? 0 : .012 * Math.sin(tps * 7))) * (1 - .6 * grand);
+      const n = Math.floor(tps / 17), k = (tps / 17 - n) * 17 / 2.6; // une toutes les 17 s, pendant 2,6 s
+      comete.visible = !calme && k < 1;
+      if (!comete.visible) return;
+      const a = (n * 2.4) % 1.6 - .8, x = -2600 + 5200 * k;
+      comete.position.set(cx + 900 + x, 1500 - x * .22 + a * 500, cz - 4200); comete.material.rotation = -.22; comete.material.opacity = Math.sin(Math.PI * k);
     },
   };
 }

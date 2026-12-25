@@ -6,7 +6,7 @@
 // il choisit l'envie la plus forte, avec un peu de hasard, et la mène étape par étape. Le visiteur
 // passe toujours avant : à la moindre commande il laisse tout, attend, puis reprend sa vie.
 // Il ne déplace jamais les objets et ne change ni la tête, ni le décor, ni la lumière de la pièce :
-// c'est au visiteur. Ce qu'il fait de lui-même : bouger, jouer au ballon, allumer le lampadaire,
+// c'est au visiteur. Ce qu'il fait de lui-même : bouger, jouer au ballon, allumer le lampadaire, régler la table holographique,
 // chausser autre chose le temps d'un tour.
 
 export const BESOINS = [
@@ -26,6 +26,7 @@ export const ENVIES = [
   { id: "hublot", besoin: "decouverte", gain: 45, poids: 1, pensees: ["Et dehors, il se passe quoi ?", "Je vais regarder passer les étoiles."], plan: () => lieu("hublot", 11) },
   { id: "pont", besoin: "decouverte", gain: 60, poids: 1, pensees: ["J’ai envie de voir la planète.", "Le pont… il est toujours si calme."], plan: () => lieu("pont", 14) },
   { id: "holo", besoin: "decouverte", gain: 50, poids: .8, pensees: ["Où sommes-nous, au juste ?"], plan: () => lieu("holo", 10) },
+  { id: "pupitre", besoin: "decouverte", gain: 45, poids: .6, pensees: ["Et si la table montrait autre chose ?"], plan: () => lieu("pupitre", 9) },
   { id: "telescope", besoin: "decouverte", gain: 60, poids: .8, pensees: ["Je voudrais voir de plus près."], plan: () => lieu("telescope", 11) },
   { id: "minitel", besoin: "compagnie", gain: 25, poids: .7, pensees: ["Quelqu’un m’a peut-être écrit.", "3615… il y a du monde ?"], plan: () => lieu("minitel", 13) },
   { id: "ballon", besoin: "jeu", gain: 55, poids: 1, si: (m) => m.complet, pensees: ["Où est passé mon ballon ?", "Une petite partie ?"], plan: () => [{ faire: "ballon" }, { attendre: 1.2 }, { faire: "lancer" }, { attendre: 1.6 }, { faire: "geste", id: "bravo" }] },
