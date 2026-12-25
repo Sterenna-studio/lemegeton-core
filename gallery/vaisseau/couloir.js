@@ -1,9 +1,9 @@
 // Le couloir du Gwen Ha Star : il relie les pièces. Au milieu, la colonne et son grand écran, où le
 // vaisseau montre son visage ; à gauche la porte de sa chambre, à droite la passerelle.
 import * as THREE from "three";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=19d68f0010";
-import { BAIE, COULOIR, FUITE, HAUT, JARDIN, MACHINES } from "./plan.js?v=f62675aade";
-import { CHEMIN_HAUT } from "./regles.js?v=90d91c61fd";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cloison, ecran, lampe, neonDe, neuve, pave, piece, plaque, porte, poserMur, sol, tuyau } from "./commun3d.js?v=8d1b6c17fe";
+import { BAIE, COULOIR, FUITE, HAUT, JARDIN, MACHINES, SOUTE } from "./plan.js?v=1c5e42e11c";
+import { CHEMIN_HAUT } from "./regles.js?v=9618c3db29";
 
 export function construireCouloir() {
   const p = neuve(), g = p.racine, cyan = neonDe(p, "couloir", "#35d6ff"), { x0, x1, z0, z1 } = COULOIR;
@@ -33,16 +33,12 @@ export function construireCouloir() {
   for (const [y, m] of [[0, CUIVRE], [7, SOMBRE]]) g.add(tuyau([[BAIE.x0, CHEMIN_HAUT + 20 + y, z0], [MACHINES.x1, CHEMIN_HAUT + 20 + y, z0]], 2, m));
   for (const x of [-480, 480]) g.add(tuyau([[x, CHEMIN_HAUT + 20, BAIE.z0], [x, CHEMIN_HAUT + 20, z0]], 2, CUIVRE));
 
-  // Bord avant : la porte du jardin, et la trappe de la pièce à venir.
-  for (const [a, b] of [[x0, JARDIN.x0], [JARDIN.x1, x1]]) g.add(pave(a, b, 0, 16, z1, z1 + 14, CLAIR, 3), pave(a + 6, b - 6, 16, 19, z1 + 4, z1 + 8, cyan, 0));
+  // Bord avant : les portes du jardin et de la soute.
+  for (const [a, b] of [[x0, JARDIN.x0], [JARDIN.x1, SOUTE.x0], [SOUTE.x1, x1]]) g.add(pave(a, b, 0, 16, z1, z1 + 14, CLAIR, 3), pave(a + 6, b - 6, 16, 19, z1 + 4, z1 + 8, cyan, 0));
   cloison(p, { x0: JARDIN.x0, x1: JARDIN.x1, z1 }, -440, neonDe(p, "couloir", "#8dff7a"), "jardin");
   const jardin = plaque("JARDIN", 150, 28, { lumineuse: true, encre: "#c8ffb8" }); jardin.position.set(-440, 334, z1 + 16); g.add(jardin);
-  for (const [mot, x] of [["SOUTE", 440]]) {
-    const t = new THREE.Group(), e = plaque(`${mot} · BIENTÔT`, 170, 24, { fond: "#1a2026", encre: "#c7d0d6" });
-    e.rotation.x = -Math.PI / 2; e.position.set(0, 1.6, 44);
-    const cadre = piece(new THREE.RingGeometry(92, 98, 4, 1, Math.PI / 4), neonDe(p, "couloir", "#ffb14a", .9), 0, 1.2, 96, { ombre: false }); cadre.rotation.x = -Math.PI / 2; cadre.scale.set(1, .62, 1);
-    t.add(e, cadre); t.position.set(x, 0, 0); g.add(t);
-  }
+  cloison(p, { x0: SOUTE.x0, x1: SOUTE.x1, z1 }, 440, neonDe(p, "couloir", "#ffb14a"), "soute");
+  const soute = plaque("SOUTE", 150, 28, { lumineuse: true, encre: "#ffcf8a" }); soute.position.set(440, 334, z1 + 16); g.add(soute);
   for (const x of [-660, 0, 660]) lampe(p, "couloir", "#dff3ff", 520, x, 340, 60, 640);
 
   // La fuite : une vapeur que seuls les capteurs de LMG-R01 font apparaître.

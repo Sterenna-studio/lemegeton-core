@@ -1,8 +1,8 @@
 // Le tableau de bord du Gwen Ha Star : ses corps, l'énergie, le plan ; et l'alerte quand quelque chose
 // tombe en panne. Le contenu fixe est dans index.html ; navire.js fournit l'état et les commandes.
-import { ESCALES, LIENS, TRACES } from "./chroniques.js?v=e86b279a5d";
-import { BACS, LIEUX, PIECES } from "./plan.js?v=f62675aade";
-import { BONBONNES_MAX, CORPS, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, reseauDe, surSocle } from "./regles.js?v=90d91c61fd";
+import { ESCALES, LIENS, TRACES, escaleDe } from "./chroniques.js?v=405646fb30";
+import { BACS, LIEUX, PIECES } from "./plan.js?v=1c5e42e11c";
+import { BONBONNES_MAX, CAISSES, CORPS, enAttente, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, reseauDe, surSocle } from "./regles.js?v=9618c3db29";
 
 const el = (nom, plus = {}, ...dans) => { const { data, ...o } = plus, e = Object.assign(document.createElement(nom), o); Object.assign(e.dataset, data); e.append(...dans); return e; };
 const svg = (nom, plus = {}, ...dans) => { const e = document.createElementNS("http://www.w3.org/2000/svg", nom); for (const [k, v] of Object.entries(plus)) e.setAttribute(k, v); e.append(...dans); return e; };
@@ -55,6 +55,10 @@ export function construireTableau(figure, o) {
   // --- le jardin ---
   const bacs = BACS.map((b, i) => { const n = puce(b.nom, () => o.jardiner("bac", i)); $("bacs").append(n); return n; }), balle = puce("Lancer la balle à Mini-Titan", () => o.jardiner("balle"));
   $("bacs").append(balle);
+
+  // --- la soute ---
+  const caisses = CAISSES.map((id, i) => { const n = puce("", () => o.revoir(i)); return [id, n]; }), rangement = puce("", o.ranger), levier = puce("", o.baisserLevier);
+  $("casiers").append(rangement, ...caisses.map((x) => x[1]), levier);
 
   // --- dehors, et la carte du ciel ---
   const carte = $("ciel"), etoiles = new Map(), voyages = new Map(), trajet = svg("line", { class: "navire-trajet" }), nef = svg("path", { class: "navire-nef", d: "M8 0L-6 5L-3 0L-6 -5Z" });
@@ -120,6 +124,10 @@ export function construireTableau(figure, o) {
     }
     s.jardin.bacs.forEach((b, i) => { const q = besoin(b); texte(bacs[i], `${BACS[i].nom} · ${q === "recolter" ? "mûr !" : q === "arroser" ? "a soif" : `${Math.floor(b.pousse * 100)} %`}`); presse(bacs[i], q === "recolter"); bacs[i].disabled = pris; }); balle.disabled = pris;
     texte($("recoltes"), s.energie.reseau.jardin ? `Une récolte rend 1,5 bonbonne. Récoltes : ${s.jardin.recoltes}.` : "Le jardin est éteint : rien n’y pousse.");
+    const attend = enAttente(o.escales, o.souvenirs).length; texte(rangement, s.port ? "Porter la caisse à son casier" : attend ? `Ranger une caisse · ${attend}` : "Aucune caisse à ranger"); rangement.disabled = pris || !(attend || s.port); presse(rangement, attend > 0);
+    for (const [id, b] of caisses) { const la = o.souvenirs.has(id); texte(b, la ? escaleDe(id).souvenir.nom : `${escaleDe(id).label} · vide`); b.disabled = pris; }
+    texte(levier, s.pesanteur ? "Couper la pesanteur" : "Remettre la pesanteur"); levier.disabled = pris;
+    texte($("souvenirs"), `Souvenirs : ${o.souvenirs.size} sur ${CAISSES.length}. Chaque nouvelle escale laisse une caisse au monte-charge.`);
     rentrer.disabled = s.actif === "navire" || pris;
     for (const [r, b] of regimes) presse(b, e.regime === r.id);
     for (const [r, b] of reseaux) presse(b, e.reseau[r.id]);

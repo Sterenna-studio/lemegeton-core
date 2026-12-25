@@ -73,7 +73,7 @@ const FAIRE = {
 
   /** Le vaisseau : la vraie coque de la page vaisseau/, en lumière. Chargée le jour où on la demande. */
   async nef({ info }) {
-    const [{ construireCoque }, { construireDehors }, { mergeGeometries }] = await Promise.all([import("../vaisseau/coque.js?v=1e83c19482"), import("../vaisseau/dehors.js?v=d85220662d"), import("../vendor/three/utils/BufferGeometryUtils.js?v=fda7e946b8")]);
+    const [{ construireCoque }, { construireDehors }, { mergeGeometries }] = await Promise.all([import("../vaisseau/coque.js?v=820ce00a8c"), import("../vaisseau/dehors.js?v=2e5bbc7aae"), import("../vendor/three/utils/BufferGeometryUtils.js?v=fda7e946b8")]);
     const s = new THREE.Group(), geos = [], { toit } = construireDehors(); toit.visible = true; s.add(construireCoque().racine, toit); s.updateMatrixWorld(true);
     s.traverse((n) => {
       if (!n.isMesh || n.isInstancedMesh || n.material.transparent) return;
@@ -137,7 +137,7 @@ const FAIRE = {
 
   /** La carte des escales, et le vaisseau là où la page vaisseau/ l'a laissé (lu, jamais écrit). */
   async escales() {
-    const [{ ESCALES }, { lire }] = await Promise.all([import("../vaisseau/chroniques.js?v=e86b279a5d"), import("../vaisseau/regles.js?v=90d91c61fd")]);
+    const [{ ESCALES }, { lire }] = await Promise.all([import("../vaisseau/chroniques.js?v=405646fb30"), import("../vaisseau/regles.js?v=9618c3db29")]);
     const g = new THREE.Group(), ici = lire().escale, ou = new Map();
     for (const r of [30, 60, 90]) { const c = cercle(r, CYAN, .28); c.position.y = -30; g.add(c); }
     ESCALES.forEach((e, i) => {

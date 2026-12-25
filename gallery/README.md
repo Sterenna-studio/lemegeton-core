@@ -255,12 +255,17 @@ l’atelier des animations ne changent pas.
 - **Panier** (`salle3d/panier.js` : tir, jauge et rebonds, sans three.js ; `panier3d.js` : le dessin), sur la garde-robe.
 - **Gwen Ha Star** (`vaisseau/`, page à part) : `plan.js` pour les mesures, `regles.js` pour les corps, l’énergie,
   les pannes et la mémoire (clé `lemegeton.vaisseau`), sans navigateur. **Une pièce = un fichier** (`couloir.js`,
-  `baie.js`, `machines.js`, `jardin.js`, `passerelle.js`) qui rend ses murs, ses lampes et son `animer()` ; `navire.js` les assemble. Ajouter une
+  `baie.js`, `machines.js`, `jardin.js`, `passerelle.js`, `soute.js`) qui rend ses murs, ses lampes et son `animer()` ; `navire.js` les assemble. Ajouter une
   panne = une entrée dans `PANNES`, un poste dans `plan.js`, un geste dans `navire.js`.
 - **La passerelle** (`vaisseau/passerelle.js`) : la barre, la table des étoiles (un clic sur un point = cap dessus), le
   fauteuil. Pendant un voyage, tenir la barre (B, ou le bouton) montre ce que voit Lemegéton ; flèches, souris ou doigt
   suivent les anneaux (`ANNEAUX`, `barrer()` dans `regles.js`) : chacun rend 0,2 bonbonne et le vaisseau va jusqu’à
   35 % plus vite. Un anneau raté ne coûte rien. La pièce est branchée sur le réseau du couloir (`reseauDe`).
+- **La soute** (`vaisseau/soute.js`) : chaque escale nouvelle laisse une caisse au monte-charge (`enAttente` dans
+  `regles.js`) ; LMG-A02 la prend à deux mains, la porte à son casier, elle s’ouvre, et le souvenir y reste (`souvenirs`,
+  gardés avec le vaisseau). Une caisse à la fois ; tant qu’il la porte, il ne change pas de corps et ne prend pas la barre.
+  Le levier coupe la pesanteur de la pièce (pas retenu d’une visite à l’autre). Branchée sur le réseau du couloir.
+  Ajouter un souvenir = le champ `souvenir` d’une escale (`chroniques.js`), un dessin dans `SOUVENIRS` et un casier (`plan.js`).
 - **Le jardin** (`vaisseau/jardin.js`, `titan.js`) : quatre bacs à arroser et à récolter. Une plante mûrit en 200 s de
   lumière et d’eau (`MURIR`), un arrosage dure 110 s, une récolte rend 1,5 bonbonne, rien ne meurt et rien ne pousse
   page fermée. Le drone arrose mais ne récolte pas. Son réseau coûte 1 ; éteint, le jardin et Mini-Titan dorment.

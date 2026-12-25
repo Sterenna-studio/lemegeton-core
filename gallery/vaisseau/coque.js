@@ -3,7 +3,7 @@
 // un cargo d'exploration.
 import * as THREE from "three";
 import { boisDe, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=19d68f0010";
+import { CLAIR, SOMBRE, lampe, metal, neon, neonDe, neuve, pave, piece } from "./commun3d.js?v=8d1b6c17fe";
 
 
 const NUIT = metal("#141d2c", { roughness: .3 }), BLEU = metal("#22324d", { roughness: .28 });
@@ -31,6 +31,9 @@ export function construireCoque() {
 
   // Le ventre du jardin, qui dépasse sur le flanc.
   g.add(volume([[-872, 250], [-8, 250], [-8, 632], [-872, 632]], -90, -5, NUIT, 10), volume([[-800, 250], [-80, 250], [-150, 560], [-730, 560]], -170, -86, BLEU, 10));
+
+  // Et celui de la soute, à côté.
+  g.add(volume([[8, 250], [872, 250], [872, 632], [8, 632]], -90, -5, NUIT, 10), volume([[80, 250], [800, 250], [740, 570], [140, 570]], -170, -86, BLEU, 10));
 
   // Sa chambre, fermée : du bois et une fenêtre allumée. La passerelle est au nez (passerelle.js).
   const ch = [[-1510, -380], [-990, -380], [-990, 160], [-1510, 160]];

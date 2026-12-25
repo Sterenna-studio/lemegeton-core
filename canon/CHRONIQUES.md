@@ -36,6 +36,13 @@ combat » : ici il est resté un chien de compagnie, **sans aucune arme**.
 Inventés pour la passerelle, sans source : la barre de bateau en bois, la table des étoiles, les anneaux du courant, et
 Blip qui donne le code de la porte contre un biscuit (il refusait, tant que la pièce était fermée).
 
+Inventés pour la soute, sans source : le monte-charge, la pesanteur qu’on coupe, le conteneur de thé, et les huit
+souvenirs, tirés de ce que dit la carte de chaque lieu : un pavé de triskel (Station BZH-AE), un poste de radio qui ne
+capte qu’une phrase (Relais BZH_Λ-32), une lanterne qui chuchote (Letharia), un glaçon où quelque chose dort (Champ
+d’Épaves Cryo), une boussole en spirale (Cratère de Dérive), une boule à rêves (Dôme de Nébula IX), un sablier qui
+recommence (Red Echo), une boîte qui se contient (Ouroboros). La carte de l’équipage parle de contrebande : ici la soute
+ne contient que des souvenirs, du thé et des biscuits, **aucune arme**.
+
 ## Les escales
 
 | Lieu | Carte |

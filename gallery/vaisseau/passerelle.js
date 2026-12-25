@@ -3,11 +3,11 @@
 // anneaux de lumière à traverser (les règles sont dans regles.js).
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { ESCALES, escaleDe } from "./chroniques.js?v=e86b279a5d";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, poserMur, sol, tuyau, uni } from "./commun3d.js?v=19d68f0010";
-import { triskel } from "./dehors.js?v=d85220662d";
-import { BARRE, FAUTEUIL, HAUT, PASSERELLE, TABLE } from "./plan.js?v=f62675aade";
-import { ANNEAUX, anneau } from "./regles.js?v=90d91c61fd";
+import { ESCALES, escaleDe } from "./chroniques.js?v=405646fb30";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, poserMur, sol, tuyau, uni } from "./commun3d.js?v=8d1b6c17fe";
+import { triskel } from "./dehors.js?v=2e5bbc7aae";
+import { BARRE, FAUTEUIL, HAUT, PASSERELLE, TABLE } from "./plan.js?v=1c5e42e11c";
+import { ANNEAUX, anneau } from "./regles.js?v=9618c3db29";
 
 const T = Math.PI * 2, SEUIL = 78;
 /** L'axe du vaisseau vu de la barre, et ce que vaut un écart de 1 à l'écran. */
