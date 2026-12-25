@@ -22,9 +22,9 @@ import { etatAntenne } from "../salle3d/antenne.js?v=6f1f565ed3";
 import { fondre, mobilesDuCorps } from "../salle3d/fusion.js?v=0cdbc6fee4";
 import { creerJeu } from "../salle3d/jeu.js?v=8391df9f5b";
 import { mainsDuGeste } from "../salle3d/mains3d.js?v=3a9d2fea3c";
-import { MODELES, chargerModele } from "../salle3d/modeles3d.js?v=eef059c996";
+import { MODELES, chargerModele } from "../salle3d/modeles3d.js?v=27c7703088";
 import { construireCiel } from "../salle3d/pont.js?v=48275b31be";
-import { chargerRobot } from "../salle3d/robot3d.js?v=2aef5ed2c8";
+import { chargerRobot } from "../salle3d/robot3d.js?v=3dae1f0875";
 import { fixerDefs, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
 import { construireBaie } from "./baie.js?v=4d07fc1100";
 import { construireCoque } from "./coque.js?v=1e83c19482";
@@ -495,7 +495,7 @@ export async function demarrer(figure, { svg, modele }) {
       p.phase = c.phase;
       if (c.emote) {
         c.te += dt; const e = c.emote, q = poseEmote(e, c.te);
-        Object.assign(p, { bras: q.armPoses, lacet: q.headYaw, tangage: q.headPitch, pli: q.crouch, mains: mainsDuGeste(e, c.te) }); vif = 1;
+        Object.assign(p, { bras: q.armPoses, lacet: q.headYaw, tangage: q.headPitch, pli: q.crouch, contact: e.contact === true, mains: mainsDuGeste(e, c.te) }); vif = 1;
         if (!c.robot.roule) c.monte = q.jump * ECHELLE;
         if (e.visage) visage = e.visage;
         if (c.te >= e.duree) c.emote = null;

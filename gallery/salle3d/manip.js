@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { BALLON, PRISES } from "../catalogues/prises.js?v=95849f7a87";
 import { BORNES, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, PONT, PORTE, R, SOCLE } from "./plan.js?v=d78dce2e09";
 import { PANIER, passerPanier, vitesseTir } from "./panier.js?v=7289b5994f";
-import { trajet, longueur } from "../espace/trajet.js?v=6b85610f58";
+import { elargir, trajet, longueur } from "../espace/trajet.js?v=6b85610f58";
 
 const RAD = Math.PI / 180, PAUME = 10.6; // du milieu de la main à la surface de la paume (mm)
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -50,13 +50,15 @@ export function manipulations(c) {
   /** Le côté d'un carré au sol d'où il l'atteint par le plus court chemin : { x, z, cap }. */
   function abord(x, z, h) {
     const d = h + CORPS + 3;
-    return [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([ax, az]) => {
-      const p = { x: x + ax * d, z: z + az * d, cap: Math.atan2(-ax, -az) / RAD };
+    // Bien en face d'abord ; si les quatre côtés sont pris, un peu de travers.
+    const depuis = (decale) => [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([ax, az]) => {
+      const dx = ax * d + az * decale, dz = az * d + ax * decale, p = { x: x + dx, z: z + dz, cap: Math.atan2(-dx, -dz) / RAD };
       if (p.x < BORNES[0] || p.x > BORNES[1] || dansUn(p.x, p.z, c.rects())) return null;
       const route = trajet({ x: L.x, z: L.z }, p, c.rects(), BORNES), fin = route.at(-1);
       if (!fin || Math.hypot(fin.x - p.x, fin.z - p.z) > 1) return null;
       return { ...p, l: longueur(L, route) };
-    }).filter(Boolean).sort((a, b) => a.l - b.l)[0] ?? null;
+    }).filter(Boolean).sort((a, b) => a.l - b.l)[0];
+    return depuis(0) ?? depuis(24) ?? depuis(-24) ?? depuis(42) ?? depuis(-42) ?? null;
   }
   /** Peut-on poser là un carré de demi-côté h ? Ni meuble, ni mur, ni porte, ni place où il doit aller. */
   function libre(x, z, h) {
@@ -69,13 +71,17 @@ export function manipulations(c) {
   }
   /** La place libre la plus proche de (x, z), à portée de marche. */
   function place(x, z, h) {
+    // Il ne doit pas s'enfermer : son socle reste à portée, sauf si le passage était déjà bouché.
+    const sort = (de, murs) => { const f = trajet(de, SOCLE, murs, BORNES).at(-1) ?? de; return Math.hypot(f.x - SOCLE.x, f.z - SOCLE.z) < 60; };
+    const passait = sort({ x: L.x, z: L.z }, c.rects()); let essais = 0;
     for (let r = 0; r <= 260; r += 20) {
       const n = r ? Math.ceil(r / 8) : 1;
       for (let i = 0; i < n; i += 1) {
         const a = i / n * 2 * Math.PI, px = x + r * Math.cos(a), pz = z + r * Math.sin(a);
         if (!libre(px, pz, h)) continue;
         const ou = abord(px, pz, h);
-        if (ou) return { x: px, z: pz, ou };
+        if (!ou || (passait && !sort(ou, [...c.rects(), elargir([px - h, px + h, pz - h, pz + h], CORPS)]) && (essais += 1) < 40)) continue;
+        return { x: px, z: pz, ou };
       }
     }
     return null;
@@ -186,7 +192,7 @@ export function manipulations(c) {
     if (t < .1 || t > b + .1) return;
     depuis ??= paumes();
     const k = entre(t, .1, a), l = PAUME + 1 + 24 * Math.abs(Math.cos((t - a) * Math.PI * 2.6));
-    p.prises = [-1, 1].map((s, i) => mel(depuis[i], V(s * l, 158, 104), k));
+    p.prises = [-1, 1].map((s) => V(s * (l + 30 * (1 - k)), 158, 104));
   }
 
   /** Une image de la tâche en cours ; p : la pose que monde.js prépare. pret : il est debout, tourné. */
@@ -215,7 +221,7 @@ export function manipulations(c) {
       base.y = T.sol.y + (haut.y - T.sol.y) * entre(t, 1, 1.75);
       p.pli = 1 - entre(t, 1.05, 1.8); p.tangage = -10 * (1 - k); p.visage = t > 1 && t < 1.5 ? "surprise" : null;
       const but = mainsSur(base, prise, 16 * (1 - entre(t, .65, .95)));
-      p.prises = but.map((b, i) => mel(depuis[i], b, entre(t, 0, .7)));
+      p.prises = but; // robot3d.js place l'épaule, puis tend le bras
       p.mains = t < .6 ? ["ouverte", "ouverte"] : [prise.main, prise.main];
       if (t > 1 && !tenu) { // il le tient : la place au sol est libre
         const s = c.salle(); s.solides.splice(s.solides.indexOf(o.solide), 1); c.refaire();
@@ -245,7 +251,7 @@ export function manipulations(c) {
     lampe(T, t, p) {
       // Le bouton est sur le pied, à hauteur de sa main ; il le tourne entre le pouce et l'index.
       const g = T.o.groupe.position, but = versCorps(V(g.x, 118, g.z)); but.x -= PAUME + 4; but.z -= 22;
-      p.prises = t < 1.5 ? [mel(depuis[0], but, entre(t, 0, .7)), null] : null;
+      p.prises = t < 1.5 ? [but, null] : null;
       p.mains = [t < .55 ? "ouverte" : { nom: "pince", tourne: t > .8 && t < 1.2 ? 30 * Math.sin((t - .8) / .4 * Math.PI) : 0 }, null];
       p.tangage = -3; p.lacet = -8;
       if (t > 1 && !T.fait) { T.fait = true; for (const l of T.o.lampes) l.coupe = !l.coupe; }
@@ -253,9 +259,8 @@ export function manipulations(c) {
     },
     ramasser(T, t, p) {
       const but = versCorps(T.ou); but.x -= (BALLON.rayon / E + PAUME) * .8; but.y += (BALLON.rayon / E + PAUME) * .55;
-      const k = entre(t, 0, .75);
       p.pli = entre(t, 0, .7) * (1 - entre(t, 1.05, 1.6)); p.tangage = -12 * p.pli; p.lacet = -14 * p.pli;
-      if (t < 1.05) p.prises = [mel(depuis[0], but, k), null]; else p.bras = [{ pitch: 34, roll: 14, coude: 74 }, {}];
+      if (t < 1.05) p.prises = [but, null]; else p.bras = [{ pitch: 34, roll: 14, coude: 74 }, {}];
       p.mains = [t < .7 ? "ouverte" : { nom: "balle", tourne: -84 * entre(t, 1.05, 1.6) }, null];
       if (t > 1 && !balle.tenue) { balle.tenue = true; balle.saisie = { de: balle.p.clone(), k: 0 }; }
       if (t > 1.7) finir("Il tient le ballon. Cliquez où le lancer.");
@@ -296,6 +301,7 @@ export function manipulations(c) {
       const joues = [-1, 1].map((s) => V(centre.x + s * (tient + ouvre), centre.y + 52 * h, centre.z + 26 * (1 - a)));
       const debut = joues.map((j, i) => mel(depuis[i], V(j.x + (i ? 1 : -1) * 22 * (1 - entre(t, .5, .75)), j.y, j.z), entre(t, 0, .6)));
       if (t < 6) p.prises = t < .8 ? debut : t >= 2.95 && t < 3.6 ? (T.avant ??= paumes()).map((x, i) => mel(x, joues[i], entre(t, 2.95, 3.6))) : joues;
+      p.eviteTete = t < .8 || t > 5.6; // entre les deux, elle est dans ses mains
       p.mains = t > .6 && t < 5.7 && !(t > 2.75 && t < 3.6) ? ["plate", "plate"] : ["ouverte", "ouverte"];
       p.pli = (cel.y < 60 ? .9 : 0) * entre(k, .3, .9); p.lacet = p.tangage = 0;
       // Il se tourne un peu vers la case.

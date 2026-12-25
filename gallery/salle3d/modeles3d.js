@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { antenne3d } from "./antenne3d.js?v=b2efd0dce9";
 import { clavier3d } from "./clavier3d.js?v=3c0bd3b624";
-import { chargerRobot, lueurTorse } from "./robot3d.js?v=2aef5ed2c8";
+import { chargerRobot, lueurTorse } from "./robot3d.js?v=3dae1f0875";
 import { membres } from "./butees.js?v=72fed09e33";
 
 const RAD = Math.PI / 180;

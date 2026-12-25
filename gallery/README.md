@@ -223,6 +223,12 @@ l’atelier des animations ne changent pas.
 - **`salle3d/`** : `modeles3d.js` (les autres corps au choix : LMG-A01, `?robot=personnage`, et le vrai robot, `?robot=vrai`), `butees.js` (limites du vrai robot), `plan.js` (mesures, meubles fixes, endroits) et `pose.js` (foulée, butées) sans
   navigateur, vérifiés par `tools/check-espace.mjs` ; `robot3d.js` (visage sur la vitre, pose),
   `salle.js`, `pont.js` (et le ciel), `textures.js`, `monde.js` (lumières, commandes, boucle).
+- Les bras de LMG-A02 (`salle3d/pose.js`, `robot3d.js`) bougent en deux temps : le tuyau rentre, l’épaule se
+  place, puis seulement l’avant-bras s’étend (`enDeuxTemps`). Son torse et sa tête sont deux coffres
+  (`TORSE`, `TETE`, relevés sur le modèle) : `placerEpaule` cherche l’épaule la plus naturelle d’où la main
+  atteint son but sans rien traverser, en écartant le coude si besoin. Une pose de geste qui entrerait dans
+  le corps est repoussée devant ; `contact: true` sur un geste (le bouton du visage) autorise le contact.
+  LMG-A01 garde ses poses d’origine.
 - **LMG-A02** (`node tools/lemegeton-3d/build-a02.mjs`) part du GLB de LMG-A01, qui ne change pas, et y ajoute les
   mains, l’écart des hanches et ce qu’il a sous les pieds. `salle3d/mains3d.js` pose les mains
   (`catalogues/mains.js`), `salle3d/pieds3d.js` sort roulettes, patins et réacteurs (vitesses de

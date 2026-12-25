@@ -479,6 +479,27 @@ cas("LMG-A02 : ses mains arrivent où il faut, et ses patins le portent", () => 
   for (const c of ["pitch", "roll", "coude"]) assert.equal(tenu[c], appui[c], "bouton rouge : pose rabotée");
   for (const g of GESTES_MAINS) for (let t = 0; t <= g.duree; t += .05) for (const b of POSE.permise({ bras: GESTE.pose(g, t).armPoses }, BRAS.dedans).bras) assert.ok(b.roll >= -BRAS.dedans && b.coude <= 100);
 });
+cas("LMG-A02 : l'épaule d'abord, puis le bras, et rien ne traverse son corps", () => {
+  const repos = { pitch: 0, roll: 9, coude: 0, stretch: 0, vrille: 0 }, devant = { lacet: 0, tangage: 0 };
+  let cibles = 0, chemins = 0, touches = 0;
+  for (const k of [-1, 1]) for (let x = 30; x <= 130; x += 20) for (let y = 60; y <= 180; y += 20) for (let z = 90; z <= 170; z += 20) {
+    if (Math.hypot(x - 93, y - 176, z) > 190) continue;
+    const P = [x, y, z], e = POSE.placerEpaule(P, k, { pref: POSE.epauleNaturelle(P), tete: devant }), a = POSE.articuler(P, e.pitch, e.roll), q = POSE.paumeDe(a);
+    cibles += 1;
+    assert.ok(e.pitch >= -60 && e.pitch <= 180 && e.roll >= -POSE.BRAS.dedans && e.roll <= 126 && a.coude <= 100 && a.stretch <= 1, "épaule hors butées");
+    assert.ok(Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 6, `la main manque sa cible en ${P}`);
+    assert.ok(POSE.jeuBras(a.pitch, a.roll, P, k, devant) > -2, `bras dans le corps en ${P}`);
+    for (let u = 0; u <= 1; u += .05) {
+      const j = POSE.enDeuxTemps(repos, a, u, k, devant); chemins += 1;
+      if (u < .5) assert.equal(j.stretch, 0, "le bras s'étend avant que l'épaule soit placée");
+      if (POSE.jeuBras(j.pitch, j.roll, POSE.paumeDe(j), k, devant) < -4) touches += 1;
+    }
+    assert.deepEqual(POSE.enDeuxTemps(repos, a, 1, k), a);
+  }
+  assert.ok(cibles > 200 && touches / chemins < .01, `${touches} poses sur ${chemins} touchent le corps en route`);
+  assert.ok(POSE.jeuCorps(0, 140, 0) < 0 && POSE.jeuCorps(0, 140, 80) > 0 && POSE.jeuCorps(0, 300, 0, devant) < 0 && POSE.jeuCorps(0, 300, 0) > 0);
+  assert.equal(POSE.BOUTON_A02.contact, true);
+});
 cas("salle 3D : poses dans les butées du modèle, semelles au sol", () => {
   const glb = readFileSync(join(gallery, "modeles", "lemegeton-rig.glb"));
   assert.equal(glb.toString("ascii", 0, 4), "glTF");
