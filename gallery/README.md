@@ -278,7 +278,7 @@ l’atelier des animations ne changent pas.
 - **L’équipage et les Chronicles, à bord** : `vaisseau/chroniques.js` tient les textes (neuf traces de l’équipage,
   huit escales et le large, chacune avec le numéro de sa carte), `traces.js` dessine les objets, `dehors.js` la coque
   refermée et les lieux. Ajouter une escale = une entrée dans `ESCALES` et une fonction du même nom dans `dehors.js`.
-  Les sources et ce qui reste à trancher : `canon/CHRONIQUES.md`.
+  Les sources et ce qui a été tranché : `canon/CHRONIQUES.md`.
 - **Table holographique** (`salle3d/holo.js`, textes et points à cliquer dans `catalogues/hologrammes.js`) : six images, à
   la table ou en grand format. Ajouter un hologramme = une entrée dans le catalogue, une fonction du même nom dans `FAIRE`
   et sa place dans `PLACES` ; il est construit la première fois qu’on l’allume. Le vaisseau vient de la vraie coque

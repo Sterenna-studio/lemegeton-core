@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { CLAIR, CUIVRE, SOMBRE, cylindre, ecran, lampe, metal, neon, neonDe, neuve, pave, piece, poserMur, sol, tuyau, uni } from "./commun3d.js?v=8d1b6c17fe";
 import { BONBONNES, CONDUIT, DISJONCTEUR, MACHINES, NOYAU, VANNE } from "./plan.js?v=1c5e42e11c";
-import { CHEMIN_HAUT } from "./regles.js?v=9b38b44834";
+import { CHEMIN_HAUT } from "./regles.js?v=6cec3dbabc";
 
 const TEINTES = { veille: "#4d8dff", normal: "#35f0ff", pousse: "#ff5a3d" };
 const verre = (c = "#bfefff", o = .16) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, roughness: .06, metalness: .1, depthWrite: false });

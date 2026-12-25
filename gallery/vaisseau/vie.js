@@ -5,7 +5,7 @@
 // Le visiteur passe toujours avant. De lui-même, Lemegéton ne touche ni à l'énergie, ni au cap, ni à la
 // pesanteur, n'ouvre pas les caisses et ne découvre pas les traces : c'est au visiteur. Ce qu'il fait seul
 // ne compte pas pour l'amitié. Une panne que personne ne prend, il finit par s'en occuper.
-import { CAISSES, CORPS, besoin } from "./regles.js?v=9b38b44834";
+import { CAISSES, CORPS, besoin } from "./regles.js?v=6cec3dbabc";
 import { LIEUX } from "./plan.js?v=1c5e42e11c";
 
 /** Secondes laissées au visiteur quand il arrive ; après son dernier geste ; avant de réparer seul ; entre deux envies ; charge où il rentre, puis repart. */

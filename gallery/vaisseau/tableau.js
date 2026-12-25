@@ -1,8 +1,8 @@
 // Le tableau de bord du Gwen Ha Star : ses corps, l'énergie, le plan ; et l'alerte quand quelque chose
 // tombe en panne. Le contenu fixe est dans index.html ; navire.js fournit l'état et les commandes.
-import { ESCALES, LIENS, TRACES, escaleDe } from "./chroniques.js?v=405646fb30";
+import { ESCALES, LIENS, TRACES, escaleDe } from "./chroniques.js?v=9b2aafdcdb";
 import { BACS, LIEUX, PIECES } from "./plan.js?v=1c5e42e11c";
-import { BONBONNES_MAX, CAISSES, CORPS, enAttente, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, reseauDe, surSocle } from "./regles.js?v=9b38b44834";
+import { BONBONNES_MAX, CAISSES, CORPS, enAttente, PANNES, REGIMES, RESEAUX, corpsDe, besoin, corpsPour, demande, donne, reseauDe, surSocle } from "./regles.js?v=6cec3dbabc";
 
 const el = (nom, plus = {}, ...dans) => { const { data, ...o } = plus, e = Object.assign(document.createElement(nom), o); Object.assign(e.dataset, data); e.append(...dans); return e; };
 const svg = (nom, plus = {}, ...dans) => { const e = document.createElementNS("http://www.w3.org/2000/svg", nom); for (const [k, v] of Object.entries(plus)) e.setAttribute(k, v); e.append(...dans); return e; };
