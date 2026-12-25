@@ -266,6 +266,11 @@ l’atelier des animations ne changent pas.
   gardés avec le vaisseau). Une caisse à la fois ; tant qu’il la porte, il ne change pas de corps et ne prend pas la barre.
   Le levier coupe la pesanteur de la pièce (pas retenu d’une visite à l’autre). Branchée sur le réseau du couloir.
   Ajouter un souvenir = le champ `souvenir` d’une escale (`chroniques.js`), un dessin dans `SOUVENIRS` et un casier (`plan.js`).
+- **Sa vie à bord** (`vaisseau/vie.js`) : après 25 s sans geste du visiteur, il choisit seul une envie (`envies`, avec un
+  poids) : jardin, Mini-Titan, souvenirs, traces déjà vues, lieux, danse, autre corps, socle s’il est fatigué ; une panne
+  que personne ne prend, il la répare au bout de 40 s. Il ne touche ni à l’énergie, ni au cap, ni à la pesanteur, n’ouvre
+  pas les caisses, et rien de ce qu’il fait seul ne compte pour l’amitié. « Vivre sa vie à bord » l’arrête (retenu) ;
+  éteint d’office si l’appareil demande moins de mouvement.
 - **Le jardin** (`vaisseau/jardin.js`, `titan.js`) : quatre bacs à arroser et à récolter. Une plante mûrit en 200 s de
   lumière et d’eau (`MURIR`), un arrosage dure 110 s, une récolte rend 1,5 bonbonne, rien ne meurt et rien ne pousse
   page fermée. Le drone arrose mais ne récolte pas. Son réseau coûte 1 ; éteint, le jardin et Mini-Titan dorment.

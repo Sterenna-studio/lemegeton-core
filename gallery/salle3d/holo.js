@@ -137,7 +137,7 @@ const FAIRE = {
 
   /** La carte des escales, et le vaisseau là où la page vaisseau/ l'a laissé (lu, jamais écrit). */
   async escales() {
-    const [{ ESCALES }, { lire }] = await Promise.all([import("../vaisseau/chroniques.js?v=405646fb30"), import("../vaisseau/regles.js?v=9618c3db29")]);
+    const [{ ESCALES }, { lire }] = await Promise.all([import("../vaisseau/chroniques.js?v=405646fb30"), import("../vaisseau/regles.js?v=9b38b44834")]);
     const g = new THREE.Group(), ici = lire().escale, ou = new Map();
     for (const r of [30, 60, 90]) { const c = cercle(r, CYAN, .28); c.position.y = -30; g.add(c); }
     ESCALES.forEach((e, i) => {
