@@ -23,7 +23,8 @@
       "differs_from_upstream": "une ligne : l'adresse de GSAP (copie locale au lieu de cdnjs)",
       "ports": [
         "Minitel-Sigil : LemegetonEyes.h (mosaïque G1, temps étiré x2,5 et pose tenue)",
-        "Sterenna-studio/minitel-musee : src/eyes/lemegetonEyes.ts (identique au firmware sur les 10 émotions)"
+        "Sterenna-studio/minitel-musee : src/eyes/lemegetonEyes.ts (identique au firmware sur les 10 émotions)",
+        "sterenna : assets/js/visualiseur/yeux.js (SPECTRE.exe, d’après minitel-musee, durées du web et pose tenue 0,5 s)"
       ],
       "rule": "Les identifiants et leur ordre sont ceux de ce fichier. Un port peut étirer le temps ou tenir la pose pour la liaison Minitel, à condition de le dire."
     },

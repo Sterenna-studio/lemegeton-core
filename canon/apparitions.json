@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "audit": "08_AUDIT/AUDIT_ECOSYSTEME_2026-10-14.md",
   "description": "Registre des projets où Lemegeton apparaît. « uses » liste ce que chaque projet reprend du canon ; « canon_status » dit s'il s'y aligne déjà. Les dépôts privés n'ont ni adresse interne, ni port, ni chemin local : ce dépôt est public.",
   "canon_status_values": {
@@ -120,10 +120,24 @@
     {
       "repo": "sterenna",
       "visibility": "private",
-      "role": "Site sterenna.fr : lien vers le carnet, /lemegeton/ exclu de son déploiement",
-      "public_url": "https://sterenna.fr/",
-      "uses": ["lien"],
-      "canon_status": "own"
+      "role": "Site sterenna.fr : lien vers le carnet, /lemegeton/ exclu de son déploiement ; SPECTRE.exe, visualiseur musical où Lemegéton apparaît dans huit visuels",
+      "public_url": "https://sterenna.fr/numerique/visualiseur/",
+      "uses": [
+        "lien",
+        "émotions",
+        "yeux web",
+        "modèles 3D"
+      ],
+      "canon_status": "aligned",
+      "note": "Depuis le 2026-12-31, SPECTRE.exe (numerique/visualiseur/). Sept visuels en caractères avec ses yeux (lemegeton, alerte, essaim, matrice, brasier, hypnose, parasite) : portage JavaScript de lemegetonEyes.ts, identifiants et chronologies du canon, sans tête ronde. Écarts : durées du web (×1), pose tenue 0,5 s, gonflement et hochement au rythme de la musique ; l’alerte rouge garde la pose de la colère. L’émotion suit le volume avec la table de la radio. Huitième visuel, Lemegéton DJ : LMG-A02 en vraie 3D aux platines, avec un casque dessiné sur place ; corps, visages et placement des bras copiés tels quels de gallery/ par tools/lemegeton/importe.mjs, commit et empreintes dans assets/lemegeton/SOURCE.json. À relancer quand LMG-A02 change.",
+      "lineage": {
+        "family": "emotions",
+        "role": "port",
+        "from": [
+          "Sterenna-studio/minitel-musee"
+        ],
+        "note": "portage JavaScript, durées du web"
+      }
     },
     {
       "repo": "agentAI-config-workspace",
