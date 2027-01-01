@@ -15,7 +15,7 @@ Les noms de la première colonne servent à se comprendre ; ce ne sont pas des n
 | --- | --- | --- | --- |
 | **Carte du vaisseau** | `chronicles-tcg`, BZH02_LT001 « L’illustre Gwen-Ha-Star » | Un gros cargo anguleux, posé sur des pieds dans un hangar ; verrière en bandeau, tour à antennes sur le dos, ventre cuivré, lumières orange. L’arrière est hors cadre | Ancienne image générée par IA : une piste |
 | **Carte de l’équipage** | `chronicles-tcg`, BZH02_LU002 | Un cargo très proche du précédent, entier, de trois quarts, en vol ; image très sombre | Ancienne image IA : une piste |
-| **Carte du Commandant** | `chronicles-tcg`, BZH02_MC001 | Au fond, un petit vaisseau effilé à dérives : une autre silhouette. La carte ne dit pas que c’est le Gwen Ha Star, mais son texte en parle | Ancienne image IA : une piste |
+| **Carte du Commandant** | `chronicles-tcg`, BZH02_MC001 | Au fond, un vaisseau effilé à dérives : une autre silhouette. C’est bien le Gwen Ha Star (auteur, 2027-01-01) | Ancienne image IA : une piste |
 | **Vaisseau 3D de la page** | `lemegeton-core`, `gallery/vaisseau/` (2026-12-24) | Une coque bleu nuit basse, d’un seul étage : chambre en bois, serre du jardin, passerelle vitrée, deux dérives, deux moteurs | Construit et jouable, **allure provisoire**. Coque faite d’après l’image bleue ci-dessous, sans validation de l’auteur comme modèle de référence |
 | **Vaisseau du jeu d’aventure** | dépôt à part, chapitre 1 | La même coque et les mêmes pièces que la page : une copie, adaptée au récit | Suit la page : ce n’est pas une autre version |
 
@@ -69,9 +69,3 @@ Rien n’est décidé sur l’allure, la taille, le plan, l’âge ni les matér
 ## Références de l’auteur
 
 L’auteur cherche ses propres références. À remplir avec lui ; vide pour l’instant.
-
-## À trancher par l’auteur
-
-- Ces versions sont-elles le même vaisseau vu par des supports différents, le même à plusieurs époques, ou des vaisseaux
-  distincts ?
-- Le petit vaisseau de la carte du Commandant est-il le Gwen Ha Star ?

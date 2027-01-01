@@ -12,7 +12,7 @@ identifiants et sont recensés dans le registre.
 | [VIDEOTEX.md](VIDEOTEX.md) | Pièges connus et vérifications avant de dessiner une forme en mosaïque G1 |
 | [IDENTITE.md](IDENTITE.md) | Ce qui est dit du personnage, et ce qui reste à arbitrer |
 | [CHRONIQUES.md](CHRONIQUES.md) | Le Gwen Ha Star, l’équipage BZH PW et les Chronicles : sources, et décisions |
-| [VAISSEAU.md](VAISSEAU.md) | Les versions du Gwen Ha Star : où chacune sert, ce qu’elle vaut, ce qui reste à décider |
+| [VAISSEAU.md](VAISSEAU.md) | Les versions du Gwen Ha Star : où chacune sert et ce qu’elle vaut |
 | [UNIFICATION.md](UNIFICATION.md) | Étapes vers le rassemblement des projets |
 
 ## Règles
