@@ -4,6 +4,8 @@ Ce que la page `gallery/vaisseau/` reprend de l’univers, d’où ça vient, et
 Les contradictions entre les sources ont été tranchées par l’auteur le 2026-12-25 (voir « Décisions »). Les textes de la
 page sont dans `gallery/vaisseau/chroniques.js`.
 
+L’allure du vaisseau n’est pas décidée : voir [VAISSEAU.md](VAISSEAU.md), qui recense ses versions.
+
 Sources, lues le 2026-12-24 : le set BZH02 du jeu Chronicles (`chronicles-tcg/data/BZH02.json`, visible en collection
 mais pas encore jouable), le set BZH01, le wiki `bzh-universe`, `nitro-clicker`.
 
