@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "./textures.js?v=842f951d7b";
 import { BANC, BANQUETTE, PLANTES_PONT, PONT, PORTE, PUPITRE, R, TABLE, TELESCOPE, VERRE } from "./plan.js?v=d78dce2e09";
-import { pave, piece, plante } from "./salle.js?v=023073e882";
+import { pave, piece, plante } from "./salle.js?v=4e023f9afa";
 
 const uni = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o });
 const metal = (c = "#59626a") => uni(c, { roughness: .4, metalness: .7 });
