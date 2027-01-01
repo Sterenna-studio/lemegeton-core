@@ -1,6 +1,6 @@
 # Yeux, visage et émotions : technologies en usage
 
-Relevé du 2026-10-14, mis à jour le 2026-11-12 (Korigan, Sigil, visages Classic, Robot et Alien dans minitel-musee), dans les dépôts où Lemegeton apparaît (voir
+Relevé du 2026-10-14, mis à jour le 2026-12-31 (SPECTRE.exe) et le 2026-11-12 (Korigan, Sigil, visages Classic, Robot et Alien dans minitel-musee), dans les dépôts où Lemegeton apparaît (voir
 [apparitions.json](apparitions.json)). Les dépôts privés sont signalés comme tels,
 sans détail d'infrastructure.
 
@@ -17,6 +17,7 @@ Aperçu côte à côte des moteurs publics, pilotés par les émotions du canon 
 | **lemegetonEyes.ts** | minitel-musee `src/eyes/` | Minitel 3D (Three.js), grille G1 80×57 | TypeScript | 10 émotions | Portage de LemegetonEyes.h : même visage que le Minitel réel |
 | **Bibliothèques de visages** (BaseFaceLib, Classic, Robot, Alien, Eyes, Zyra, ZyraEyes) | minitel-face (privé) `src/libs/` | Minitel réel via ESP32, rendu différentiel par régions | Node.js | Humeurs propres à chaque bibliothèque (default, happy, angry, tired, surprised, curious, love…) | FaceRenderer, séquences, mode autonome |
 | Visages embarqués | Minitel-Face-Autonomous (privé) | Minitel réel, ESP32 sans serveur | C++ Arduino | Humeurs Zyra (NEUTRE, CALME, JOIE, CURIEUX, FOCUS, COLERE, SURPRIS, FATIGUE, AMOUR) | Les six visages de minitel-face sur le dongle ; firmware remplacé par Minitel_Sigil, dont la galerie (`Galerie.h`) rejoue ces six visages |
+| **yeux.js, humeur.js** | sterenna (privé) `assets/js/visualiseur/` | SPECTRE.exe, visualiseur musical : sextants ou caractères, toute taille de grille | JavaScript | 10 émotions | Portage de lemegetonEyes.ts, durées du web (×1) et pose tenue 0,5 s ; émotion choisie selon le volume, yeux qui gonflent et hochent au rythme |
 | **libEyes.ts, libZyraEyes.ts, EyesController.ts** | minitel-musee `src/eyes/` | Minitel 3D | TypeScript | Humeurs minitel-face | Portage de LibEyes, LibZyraEyes et FaceRenderer |
 | **libFaces.ts** | minitel-musee `src/eyes/` | Minitel 3D | TypeScript | Humeurs de Classic, Robot et Alien (le reste replié par la table du canon) | Portage des trois visages de minitel-face, identique à l'original rangée par rangée ; couleurs fixes, taille ×1 ; séquences propres (`OWN_SEQUENCES` : Robot `boot`, `error_flash`, `scan`, `talk` ; Alien `hypnotize`, `hiss`, `curious` ; Zyra `scan`, `boot`) |
 | **libZyraFace.ts** | minitel-musee `src/eyes/` | Minitel 3D | TypeScript | Humeurs Zyra | Le visage Zyra complet (halo, contour, sourcils, nez, bouche, signal) autour de libZyraEyes, comme la galerie de Minitel_Sigil ; couleurs fixes, taille ×1 |
@@ -32,6 +33,7 @@ Aperçu côte à côte des moteurs publics, pilotés par les émotions du canon 
 | --- | --- | --- | --- |
 | Événements Twitch | nitro-clicker `obs-lemegeton-twitch.html` | EventSub + chat IRC en WebSocket | follow → love, sub → excitement, raid → surprise… (voir `triggers` dans [emotions.json](emotions.json)) |
 | Radio | nitro-clicker `obs-lemegeton-radio.html` | État radio interrogé, niveau audio | Changement de morceau → surprise, émotion selon le volume |
+| Musique (SPECTRE.exe) | sterenna (privé) `humeur.js` | Son du PC, micro ou fichier analysé dans le navigateur | Table de la radio selon le volume ; montée brusque → excitement ou surprise ; silence → sleepy, reprise → surprise |
 | Mode autonome OBS | nitro-clicker `obs-lemegeton.html` | Minuteries | joy au démarrage, sleepy en veille, tirage toutes les ~7 s |
 | Message direct | nitro-clicker (OBS Twitch) | WebSocket `lemegeton:emotion` | Identifiant du canon tel quel |
 | Mesh Sigil | sigil (privé) | `GET /api/visage`, toutes les 2 s sur le Minitel | Statut de l'agent actif → couleur et émotion |
@@ -53,7 +55,7 @@ port, dit comme tel dans [apparitions.json](apparitions.json) (champ `lineage`) 
 
 | Famille | Vocabulaire | Référence | Copies identiques | Portages |
 | --- | --- | --- | --- | --- |
-| **Émotions** | les 10 de [emotions.json](emotions.json) | web-eye-animation, copie gelée de nitro-clicker (amont CyberAgentAILab) | Sigil, galerie de lemegeton-core | LemegetonEyes.h (Minitel-Sigil), puis lemegetonEyes.ts (minitel-musee) |
+| **Émotions** | les 10 de [emotions.json](emotions.json) | web-eye-animation, copie gelée de nitro-clicker (amont CyberAgentAILab) | Sigil, galerie de lemegeton-core | LemegetonEyes.h (Minitel-Sigil), puis lemegetonEyes.ts (minitel-musee), puis yeux.js (sterenna) |
 | **Humeurs** | propre à chaque bibliothèque de minitel-face | minitel-face | copie vendue dans Korigan (quatre visages, en `.cjs`, pour le 3617) | Face_Autonomous (C++), Galerie.h (Minitel-Sigil), libEyes.ts, libZyraEyes.ts, libFaces.ts et SmoothEyes.ts (minitel-musee) |
 
 **Règles.** Les identifiants d'émotion et leur ordre sont ceux du canon. Un
