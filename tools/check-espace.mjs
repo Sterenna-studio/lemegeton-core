@@ -322,7 +322,7 @@ cas("salle 3D : elle se souvient, sans toucher à la pièce v2", () => {
   const etagere = origine(exemple.objets[0]);
   const choix = { decor: { sol: "lames", murs: "vert", tapis: "aucun" }, ecran: "crt", lumiere: true, clavier: { mode: "repos", auto: false },
     objets: [{ origine: etagere, place: { x: 101.25, z: -40, r: 1.5 }, coupes: [true] }], ballon: { x: 5, z: 6, r: 0 }, robot: { x: 900, z: 10, r: -30 }, pieds: "patins", humeur: "love", antenne: { mode: "fixe", couleur: "#12ab34", force: 20 },
-    vie: { libre: false, besoins: { jeu: 40 } }, panneau: { ouvert: true, vue: "missions" }, holo: { id: "plan", grand: true, projette: false } };
+    vie: { libre: false, besoins: { jeu: 40 } }, panneau: { ouvert: true, vue: "missions" }, programme: { id: "balle", sur: "minitel" }, holo: { id: "plan", grand: true, projette: false } };
   assert.ok(ecrireSalle(texteSalle(exemple, choix), s));
   assert.equal(json(departSalle(exemple, lireSalle(s).memo)), json(choix), "tout est retrouvé");
   assert.equal(s.getItem(ETAT.CLE), v2, "la pièce v2 est intacte");
@@ -336,6 +336,24 @@ cas("salle 3D : elle se souvient, sans toucher à la pièce v2", () => {
   assert.deepEqual(lireSalle(memoire({ [CLE_SALLE]: '{"v":99}' })), { memo: null, ecriture: false }, "une version plus récente n'est pas écrasée");
   oublierSalle(s);
   assert.equal(lireSalle(s).memo, null); assert.equal(s.getItem(ETAT.CLE), v2);
+});
+const PROG = await charger("catalogues/programmes.js"), LECTEUR = await charger("salle3d/ecran.js");
+cas("salle 3D : les programmes de l'écran se dessinent, et son visage revient quand il réagit", () => {
+  const { PROGRAMMES, SUR, programmeDe, rebond } = PROG;
+  assert.equal(new Set(PROGRAMMES.map((p) => p.id)).size, PROGRAMMES.length); assert.deepEqual(SUR.map((s) => s.id), ["lui", "minitel"]);
+  assert.equal(programmeDe("toString"), null); assert.equal(programmeDe(null), null);
+  for (const p of PROGRAMMES) {
+    assert.match(p.id, /^[a-z]+$/); assert.ok(p.label && p.texte, p.id); assert.ok(Boolean(p.dessiner) !== Boolean(p.images), p.id);
+    for (const i of p.images ?? []) assert.ok(readFileSync(join(gallery, i)).length > 1000, i);
+    if (!p.dessiner) { assert.ok(p.duree > 0); continue; }
+    for (const t of [0, 1.7, 400, 90000]) {
+      let traits = 0; const bon = (...v) => { traits += 1; for (const x of v) assert.ok(Number.isFinite(x), `${p.id} à ${t} s`); };
+      p.dessiner({ fillRect: bon, fillText: (texte, ...v) => { assert.ok(texte); bon(...v); } }, 512, 384, t, new Date(2027, 0, 1, 9, 5)); assert.ok(traits > 2, p.id);
+    }
+  }
+  for (let x = -50; x < 50; x += .7) { const v = rebond(x, 2, 9); assert.ok(v >= 2 && v <= 9); }
+  assert.deepEqual(LECTEUR.contenir(100, 200, 512, 384), [160, 0, 192, 384]);
+  const libre = LECTEUR.partageEcran(1); assert.equal(libre(.1, false), true); assert.equal(libre(.1, true), false); assert.equal(libre(.5, false), false); assert.equal(libre(.6, false), true);
 });
 const VIE = await charger("salle3d/vie.js"), TOUS_GESTES = [...EMOTES, ...(await charger("catalogues/mains.js")).GESTES_MAINS];
 /** Une salle de papier : chaque étape prend quelques secondes ; rend ce qu'il a fait. */

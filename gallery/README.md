@@ -248,6 +248,12 @@ l’atelier des animations ne changent pas.
   déplace pas les objets et ne change ni la tête, ni le décor, ni la lumière. Coupée au départ si le mouvement réduit est demandé.
 - **Panneau « i »** (`salle3d/panneau.js`, contenu dans `espace/3d/index.html`) : simple (ses besoins, quelques
   demandes) ou avancé (tous les réglages, un onglet par `data-page`). À droite, ou en bas sur téléphone debout.
+- **Ce que montrent les écrans** (`catalogues/programmes.js` pour les programmes, `salle3d/ecran.js` pour le
+  lecteur) : ajouter un programme = ajouter une entrée (`dessiner()` ou `images`). Le lecteur peint sur toute toile :
+  son écran et le petit Minitel aujourd’hui, d’autres écrans ensuite. Une seule source à la fois, 24 images par
+  seconde au plus. Dès que Lemegéton réagit, parle ou dort, son visage revient (`partageEcran`). Une image ou une
+  vidéo choisie par le visiteur reste dans son navigateur et n’est jamais gardée ; une vidéo démarre muette. Pas de
+  site extérieur : un navigateur ne laisse pas le peindre sur une toile.
 - **Amitié et missions** (`catalogues/missions.js` pour les données, `salle3d/jeu.js` pour les règles) : ajouter une
   mission = ajouter une entrée ; `monde.js` signale ce qui se passe par `noter("…")`, et seul ce que le visiteur a
   demandé compte. L’amitié ne baisse jamais ; elle est gardée à part (clé `lemegeton.amitie`), même après une remise à
