@@ -71,5 +71,10 @@ export const PROGRAMMES = [
   },
 ];
 export const programmeDe = (id) => PROGRAMMES.find((p) => p.id === id) ?? null;
-/** Où le montrer : sur son écran à lui, ou sur le petit Minitel du bureau. Un seul à la fois. */
-export const SUR = [{ id: "lui", label: "Son écran" }, { id: "minitel", label: "Le petit Minitel" }];
+/** Où le montrer, dans la salle 3D : un seul écran à la fois. format : la taille de sa toile, si elle n'est pas en 4/3. */
+export const SUR = [
+  { id: "lui", label: "Son écran", ou: "sur son écran" },
+  { id: "minitel", label: "Le petit Minitel", ou: "sur le petit Minitel" },
+  { id: "pupitre", label: "Le pupitre du pont", ou: "sur le pupitre du pont", format: [512, 288] },
+];
+export const surDe = (id) => SUR.find((s) => s.id === id) ?? SUR[0];

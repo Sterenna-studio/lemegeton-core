@@ -4,8 +4,8 @@
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
 import { ESCALES } from "./chroniques.js?v=9b2aafdcdb";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, poserMur, sol, uni } from "./commun3d.js?v=40c7dc3bd4";
-import { triskel } from "./dehors.js?v=473add3444";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, poserMur, sol, uni } from "./commun3d.js?v=f56cd8540e";
+import { triskel } from "./dehors.js?v=b48e4f5fab";
 import { CAISSE, CASIERS, LEVIER, QUAI, SOUTE } from "./plan.js?v=1c5e42e11c";
 
 const T = Math.PI * 2, LIEUX = ESCALES.filter((e) => e.souvenir);

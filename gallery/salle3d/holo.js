@@ -73,7 +73,7 @@ const FAIRE = {
 
   /** Le vaisseau : la vraie coque de la page vaisseau/, en lumière. Chargée le jour où on la demande. */
   async nef({ info }) {
-    const [{ construireCoque }, { construireDehors }, { mergeGeometries }] = await Promise.all([import("../vaisseau/coque.js?v=6d028ccb0d"), import("../vaisseau/dehors.js?v=473add3444"), import("../vendor/three/utils/BufferGeometryUtils.js?v=fda7e946b8")]);
+    const [{ construireCoque }, { construireDehors }, { mergeGeometries }] = await Promise.all([import("../vaisseau/coque.js?v=ada5342ae1"), import("../vaisseau/dehors.js?v=b48e4f5fab"), import("../vendor/three/utils/BufferGeometryUtils.js?v=fda7e946b8")]);
     const s = new THREE.Group(), geos = [], { toit } = construireDehors(); toit.visible = true; s.add(construireCoque().racine, toit); s.updateMatrixWorld(true);
     s.traverse((n) => {
       if (!n.isMesh || n.isInstancedMesh || n.material.transparent) return;

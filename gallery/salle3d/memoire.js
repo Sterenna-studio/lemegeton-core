@@ -6,6 +6,7 @@
 // ce que valait la v2 à l'enregistrement : si elle a changé depuis, c'est elle qui l'emporte (le
 // dernier choix gagne). Un objet déplacé ici garde sa place tant qu'il n'a pas bougé dans la v2.
 // Sans DOM ni three.js : testé par tools/check-espace.mjs.
+import { surDe } from "../catalogues/programmes.js?v=1eb2b20667";
 
 export const CLE_SALLE = "lemegeton.salle3d";
 export const VERSION_SALLE = 1;
@@ -55,7 +56,7 @@ export function departSalle(etat, memo) {
     antenne: id(a.mode) && /^#[0-9a-f]{6}$/i.test(a.couleur) && nombre(a.force) !== null ? { mode: a.mode, couleur: a.couleur, force: Math.max(0, Math.min(100, a.force)) } : null,
     vie: m.vie ? { libre: bool(objet(m.vie).libre) ?? true, besoins: objet(objet(m.vie).besoins) } : null,
     panneau: m.panneau ? { ouvert: objet(m.panneau).ouvert === true, vue: ["simple", "missions", "avance"].includes(objet(m.panneau).vue) ? m.panneau.vue : objet(m.panneau).avance === true ? "avance" : "simple" } : null,
-    programme: m.programme ? { id: id(objet(m.programme).id), sur: objet(m.programme).sur === "minitel" ? "minitel" : "lui" } : null,
+    programme: m.programme ? { id: id(objet(m.programme).id), sur: surDe(objet(m.programme).sur).id } : null,
     holo: m.holo ? { id: id(objet(m.holo).id), grand: objet(m.holo).grand === true, projette: objet(m.holo).projette !== false } : null,
   };
 }

@@ -35,7 +35,7 @@ import { ENERGIE, jauge, niveauApres, vitesse as vitesseEnergie } from "../espac
 import { mainsDuGeste } from "./mains3d.js?v=3a9d2fea3c";
 import { RAYON } from "./pieds3d.js?v=fcf436f736";
 import { manipulations } from "./manip.js?v=36680cb244";
-import { departSalle, ecrireSalle, lireSalle, oublierSalle, texteSalle } from "./memoire.js?v=49b97a3def";
+import { departSalle, ecrireSalle, lireSalle, oublierSalle, texteSalle } from "./memoire.js?v=27765f9fc0";
 import { ENVIES, creerVie } from "./vie.js?v=0e6f252db3";
 import { construirePanneau } from "./panneau.js?v=a671e2b834";
 import { creerJeu, placesCadeaux } from "./jeu.js?v=9eee8ee0ef";
@@ -50,15 +50,17 @@ import { chargerRobot } from "./robot3d.js?v=3dae1f0875";
 import { BOUTON, BOUTON_A02 } from "./pose.js?v=197c4521b0";
 import { MODELES, chargerModele } from "./modeles3d.js?v=27c7703088";
 import { BORNES, CENTRE, CORPS, LIEUX, MEUBLES, MEUBLES_PONT, MINITEL, PLATEAU, PONT, R, SOCLE, TELESCOPE, VIDES } from "./plan.js?v=d78dce2e09";
-import { construireSalle } from "./salle.js?v=4e023f9afa";
-import { construireHolo } from "./holo.js?v=96f5aece08";
-import { PROGRAMMES, SUR, programmeDe } from "../catalogues/programmes.js?v=7670376b33";
-import { creerLecteur, partageEcran } from "./ecran.js?v=f035fbe11f";
+import { construireSalle } from "./salle.js?v=b2b06c0682";
+import { construireHolo } from "./holo.js?v=6be18a210e";
+import { PROGRAMMES, SUR, programmeDe, surDe } from "../catalogues/programmes.js?v=1eb2b20667";
+import { champFichier, creerLecteur, direFichier, partageEcran } from "./ecran.js?v=011cfaef30";
+import { creerApproche, faceDe, placeVitre, placeVue } from "./regard3d.js?v=84554e8164";
 import { HOLOGRAMMES } from "../catalogues/hologrammes.js?v=d407578a81";
-import { construireCiel, construirePont } from "./pont.js?v=3dbae33041";
+import { construireCiel, construirePont } from "./pont.js?v=9721fb2c01";
 import { fixerDefs, matiereSvg, texture, toile } from "./textures.js?v=842f951d7b";
 
-const MINITEL_COULEUR = { id: "minitel", lignes: .25 };
+const MINITEL_COULEUR = { id: "minitel", lignes: .25 }, PUPITRE_LISSE = { id: "oled", lignes: 0 }; // le pupitre est une dalle plate : pas d'effet de tube
+const FACE = new THREE.Vector3(0, 0, 1);
 const ECHELLE = .75; // comme dans la pièce v2 : le robot à 75 %
 const MARCHE = 150, COURSE = 270, DISCRET = 70;
 const SAUT = 520, PESANTEUR = 1500;
@@ -209,9 +211,11 @@ export async function demarrer(figure, { svg, modele }) {
   if (robot.emotions.includes(memoire.humeur)) L.humeur = memoire.humeur;
   if (memoire.robot) Object.assign(L, { x: borne(memoire.robot.x, BORNES[0], BORNES[1]), z: memoire.robot.x > R ? borne(memoire.robot.z, PONT.z0 + CORPS, PONT.z1 - CORPS) : borne(memoire.robot.z, -R + CORPS, R - CORPS), cap: memoire.robot.r });
   const touches = new Set();
-  // Ce que montre un écran de la salle (ecran.js) : le sien, ou le petit Minitel.
+  // Ce que montre un écran de la salle (ecran.js) : le sien, le petit Minitel, ou le pupitre du pont.
   const lecteur = creerLecteur({ racine: new URL("../", import.meta.url).href }), visageOuProgramme = partageEcran(), vitreLui = { canvas: robot.visage.canvas, vu: "" };
-  let surEcran = memoire.programme?.sur ?? "lui";
+  let surEcran = "lui";
+  const passerSur = (id) => { surEcran = surDe(id).id; lecteur.format(...(surDe(id).format ?? [])); };
+  passerSur(memoire.programme?.sur);
   if (programmeDe(memoire.programme?.id)) lecteur.choisir(memoire.programme.id);
   // Sa vie : vie.js décide, agir() exécute. soi : c'est lui qui agit, pas le visiteur.
   const vie = creerVie({ libre: memoire.vie?.libre ?? !reduit.matches, besoins: memoire.vie?.besoins });
@@ -700,37 +704,30 @@ export async function demarrer(figure, { svg, modele }) {
   bouton(zone("ambiance"), "Couper la gravité", gravite, () => L.flotte > 0);
   bouton(zone("mouvements"), "S’accroupir", accroupir, () => L.accroupi);
   bouton(zone("mouvements"), "Sauter", sauter);
-  let suivi = true;
-  // Les programmes : sur son écran ou sur le petit Minitel, et de près pour mieux voir.
+  let suivi = true, biais = 0;
+  const vise = new THREE.Vector3(), faceLui = new THREE.Vector3();
+  // Les programmes : sur l'écran choisi (SUR), et de près pour mieux voir.
   const montrer = (id) => {
     if (lecteur.id === id) { lecteur.arreter(); annoncer("Son visage revient."); return; }
-    lecteur.choisir(id); annoncer(`${programmeDe(id).texte} ${surEcran === "lui" ? "Son visage revient dès qu’il réagit." : "Sur le petit Minitel."}`);
+    lecteur.choisir(id); annoncer(`${programmeDe(id).texte} ${surEcran === "lui" ? "Son visage revient dès qu’il réagit." : `C’est ${surDe(surEcran).ou}${surEcran === "pupitre" && !surLePont() ? " ; « Voir de près » vous y emmène" : ""}.`}`);
   };
-  bouton(zone("programmes"), "Son visage", () => { lecteur.arreter(); annoncer("Son visage, et le 3615 sur le Minitel."); }, () => !lecteur.id);
+  bouton(zone("programmes"), "Son visage", () => { lecteur.arreter(); annoncer("Son visage, le 3615 sur le Minitel, et le menu sur le pupitre."); }, () => !lecteur.id);
   for (const p of PROGRAMMES) bouton(zone("programmes"), p.label, () => montrer(p.id), () => lecteur.id === p.id);
-  for (const s of SUR) bouton(zone("sur"), s.label, () => { surEcran = s.id; annoncer(s.id === "lui" ? "Le programme passe sur son écran." : "Le programme passe sur le petit Minitel."); }, () => surEcran === s.id);
-  let dePres = 0, grosPlan = false; // « pres » est déjà pris, dans image() : la porte
+  for (const s of SUR) bouton(zone("sur"), s.label, () => { passerSur(s.id); annoncer(lecteur.id ? `Le programme passe ${s.ou}.` : `Le prochain programme passera ${s.ou}.`); }, () => surEcran === s.id);
+  const approche = creerApproche(camera, orbite);
   const approcher = () => {
     if (longueVue > 0) { annoncer("Il regarde au télescope. Attendez qu’il ait fini."); return; }
-    if (!grosPlan && dePres === 0) { departPres.copy(camera.position); ciblePres.copy(orbite.target); }
-    grosPlan = !grosPlan; annoncer(grosPlan ? "De près. Glissez, ou appuyez sur Échap, pour reculer." : "On recule.");
+    approche.basculer(); annoncer(approche.pres ? "De près. Glissez, ou appuyez sur Échap, pour reculer." : "On recule.");
   };
-  const departPres = new THREE.Vector3(), ciblePres = new THREE.Vector3(), oeil = new THREE.Vector3(), vise = new THREE.Vector3();
-  bouton(zone("sur"), "Voir de près", approcher, () => grosPlan);
+  bouton(zone("sur"), "Voir de près", approcher, () => approche.pres);
   // Un fichier du visiteur : il reste dans son navigateur.
-  const choixFichier = Object.assign(document.createElement("input"), { type: "file", accept: "image/*,video/*", hidden: true });
-  choixFichier.addEventListener("change", async () => {
-    const f = choixFichier.files[0]; choixFichier.value = ""; if (!f) return;
-    annoncer("J’ouvre le fichier…");
-    annoncer(await lecteur.fichier(f) ? `${lecteur.video ? "Votre vidéo, sans le son" : "Votre image"} : ${surEcran === "lui" ? "sur son écran" : "sur le petit Minitel"}. Le fichier ne quitte pas votre appareil.` : "Ce navigateur ne sait pas lire ce fichier. Essayez une image JPEG ou PNG, ou une vidéo MP4.");
-    boutons();
-  });
+  const choixFichier = champFichier(async (f) => { annoncer("J’ouvre le fichier…"); annoncer(direFichier(await lecteur.fichier(f), lecteur, surDe(surEcran).ou)); boutons(); });
   zone("fichier")?.append(choixFichier);
   bouton(zone("fichier"), "Choisir une image ou une vidéo", () => choixFichier.click(), () => lecteur.id === "fichier");
   bouton(zone("fichier"), "Son de la vidéo", () => { if (!lecteur.video) { annoncer("Il n’y a pas de vidéo à l’écran."); return; } lecteur.son(lecteur.muet); annoncer(lecteur.muet ? "La vidéo est muette." : "La vidéo a le son."); }, () => lecteur.video && !lecteur.muet);
-  bouton(zone("simple"), "Montre quelque chose", () => { if (lecteur.id) { lecteur.arreter(); annoncer("Son visage revient."); return; } surEcran = "lui"; montrer(PROGRAMMES[Math.floor(Math.random() * PROGRAMMES.length)].id); }, () => Boolean(lecteur.id));
+  bouton(zone("simple"), "Montre quelque chose", () => { if (lecteur.id) { lecteur.arreter(); annoncer("Son visage revient."); return; } passerSur("lui"); montrer(PROGRAMMES[Math.floor(Math.random() * PROGRAMMES.length)].id); }, () => Boolean(lecteur.id));
   bouton(zone("vue"), "Caméra qui le suit", () => { suivi = !suivi; }, () => suivi);
-  bouton(zone("vue"), "Vue de départ", () => { grosPlan = false; dePres = 0; orbite.enabled = true; orbite.minDistance = 260; camera.position.set(orbite.target.x + 760, 690, orbite.target.z + 1060); });
+  bouton(zone("vue"), "Vue de départ", () => { approche.annuler(); orbite.minDistance = 260; camera.position.set(orbite.target.x + 760, 690, orbite.target.z + 1060); });
   majCadeaux(); majMissions();
   choisirEcran(ecran, false);
   degager(); majObjets(); ombresFines();
@@ -745,8 +742,8 @@ export async function demarrer(figure, { svg, modele }) {
   };
   let appui = null;
   toile3.addEventListener("pointerdown", (e) => { appui = { x: e.clientX, y: e.clientY }; });
-  toile3.addEventListener("wheel", () => { if (grosPlan) { approcher(); boutons(); } }, { passive: true });
-  toile3.addEventListener("pointermove", (e) => { if (grosPlan && e.buttons && appui && Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 16) { approcher(); boutons(); } viser(e); pointeur.actif = 4; vuA = performance.now(); pointeur.x = souris.x; pointeur.y = souris.y; });
+  toile3.addEventListener("wheel", () => { if (approche.pres) { approcher(); boutons(); } }, { passive: true });
+  toile3.addEventListener("pointermove", (e) => { if (approche.pres && e.buttons && appui && Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 16) { approcher(); boutons(); } viser(e); pointeur.actif = 4; vuA = performance.now(); pointeur.x = souris.x; pointeur.y = souris.y; });
   toile3.addEventListener("pointerup", (e) => {
     if (!appui || Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 6 || e.button) { appui = null; return; }
     appui = null;
@@ -793,7 +790,7 @@ export async function demarrer(figure, { svg, modele }) {
     if (c === "i") { if (!e.repeat) panneau.ouvrir(true); e.preventDefault(); return; }
     if (!e.repeat && ((c === " " && !tir.partie) || /^[cep1-9]$/.test(c) || TOUCHES[c])) joueur();
     if (e.key === " ") { if (tir.partie) tirer(); else sauter(); }
-    else if (c === "Escape") { if (grosPlan) approcher(); else arreterTir(); }
+    else if (c === "Escape") { if (approche.pres) approcher(); else arreterTir(); }
     else if (c === "c") { if (!e.repeat) accroupir(); }
     else if (c === "l") { if (!e.repeat) lumiere(!allume); }
     else if (c === "e") { if (!e.repeat) demanderEcran(ECRANS[(ECRANS.indexOf(ecran) + 1) % ECRANS.length]); }
@@ -1020,8 +1017,10 @@ export async function demarrer(figure, { svg, modele }) {
     animerClavier(dt); animerAntenne(visage === "blink" ? L.humeur : visage);
     // Son écran : le programme choisi, ou son visage dès qu'il réagit, parle ou dort.
     const libreLui = visageOuProgramme(dt, parole > 0 || Boolean(L.emote) || visage !== L.humeur || manip.sansTete() > 0);
-    const montreLui = lecteur.pret && surEcran === "lui" && libreLui, montreMini = lecteur.pret && surEcran === "minitel" && L.arrive?.id !== "minitel";
-    lecteur.avancer(dt, { vu: montreLui || montreMini, calme: reduit.matches, cadence: etatAllure.palier > 1 ? 12 : 24 });
+    const montre = (id) => lecteur.pret && surEcran === id && (id === "lui" ? libreLui : L.arrive?.id !== id), montreLui = montre("lui"), montreMini = montre("minitel"), montrePupitre = montre("pupitre");
+    // Un écran hors du cadre, ou de dos, n'avance pas : la vidéo attend qu'on la regarde.
+    const capEcran = (L.cap + p.lacet) * RAD, place = montreLui ? placeVue(camera, tete, faceLui.set(Math.sin(capEcran), .1, Math.cos(capEcran)), 130) : montreMini ? placeVue(camera, salle.ecranMinitel, FACE, salle.ecranMinitel.h) : montrePupitre ? placeVitre(camera, pont.ecran.vitre) : 0;
+    lecteur.avancer(dt, { vu: place > .004, calme: reduit.matches, cadence: etatAllure.palier > 1 ? 12 : 24 });
     if (montreLui) { if (lecteur.peindre(vitreLui, ecran)) { robot.visage.cle = ""; robot.visage.texture.needsUpdate = true; } }
     else { vitreLui.vu = ""; robot.visage.peindre(visage, ecran, { cligne: L.cligne < 0, regard: L.regard, parole }); }
 
@@ -1050,6 +1049,8 @@ export async function demarrer(figure, { svg, modele }) {
     if (montreMini) { if (lecteur.peindre(salle.ecranMinitel, MINITEL_COULEUR)) { salle.ecranMinitel.texture.needsUpdate = true; } }
     else { if (salle.ecranMinitel.vu) salle.ecranMinitel.oublier(); salle.ecrire(texte.map((l, i) => (i ? l : l.slice(0, Math.min(ecrit, n + 1)))), Math.floor(temps * 2) % 2 === 0); }
 
+    if (montrePupitre) { if (lecteur.peindre(pont.ecran, PUPITRE_LISSE)) pont.ecran.texture.needsUpdate = true; } else if (pont.ecran.vu) pont.ecran.oublier();
+
     ciel.animer(reduit.matches ? 40 : temps + 40);
     holo.animer(temps, dt, { calme: reduit.matches, camera });
     pont.animer(temps, { projette: holo.etat.projette, grand: holo.grandeur(), calme: reduit.matches });
@@ -1067,7 +1068,7 @@ export async function demarrer(figure, { svg, modele }) {
       camera.lookAt(orbite.target);
       if (!auTelescope && longueVue < .02) { longueVue = 0; camera.fov = 34; camera.position.copy(depart); orbite.target.copy(departCible); orbite.enabled = true; }
       camera.updateProjectionMatrix();
-    } else if (!grosPlan && dePres === 0) {
+    } else if (!approche.active) {
       if (suivi) {
         const aLaTable = L.arrive?.id === "holo" && !holo.etat.grand; // il consulte la table : on s'approche
         cible.set(aLaTable ? CENTRE.x - (camera.aspect < 1 ? 30 : 60) : vers(L.x * .45, vers(L.x, CENTRE.x, .6), surPont), vers(165, 205, surPont), vers(L.z * .4, vers(L.z, CENTRE.z, .6), surPont));
@@ -1079,13 +1080,14 @@ export async function demarrer(figure, { svg, modele }) {
       orbite.update();
     }
     // De près : face à l'écran choisi, où qu'il soit ; en sortant, la caméra retrouve sa place.
-    if (grosPlan || dePres > 0) {
-      dePres = borne(dePres + (grosPlan ? dt : -dt) / (reduit.matches ? .01 : .9), 0, 1); orbite.enabled = false;
-      const a = surEcran === "lui" ? L.cap * RAD : 0, k = dePres ** 2 * (3 - 2 * dePres), loin = (surEcran === "lui" ? 330 : 250) / Math.min(1, camera.aspect * 1.1);
-      if (surEcran === "lui") vise.set(corps.position.x, corps.position.y + 198, corps.position.z); else vise.set(MINITEL.x, PLATEAU + 64, MINITEL.z);
-      oeil.set(vise.x + Math.sin(a) * loin, vise.y + loin * .08, vise.z + Math.cos(a) * loin);
-      camera.position.lerpVectors(departPres, oeil, k); orbite.target.lerpVectors(ciblePres, vise, k); camera.lookAt(orbite.target);
-      if (!grosPlan && dePres === 0) { camera.position.copy(departPres); orbite.target.copy(ciblePres); orbite.enabled = true; }
+    if (approche.active) {
+      let cap = 0, loin = 250;
+      if (surEcran === "lui") { vise.set(corps.position.x, corps.position.y + 198, corps.position.z); cap = L.cap * RAD; loin = 330; } else if (surEcran === "minitel") vise.copy(salle.ecranMinitel); else {
+        faceDe(pont.ecran.vitre, vise, faceLui); loin = 150;
+        // Il est au pupitre, juste devant l'écran : on regarde par-dessus son épaule.
+        biais = vers(biais, Math.hypot(L.x - vise.x - faceLui.x * loin, L.z - vise.z - faceLui.z * loin) < 110 ? 1 : 0, 1 - Math.exp(-dt * 4)); cap = Math.atan2(faceLui.x, faceLui.z) + .85 * biais;
+      }
+      approche.animer(dt, { vise, cap, loin, calme: reduit.matches });
     }
     for (const m of salle.murs) m.groupe.visible = (camera.position.x - m.x) * m.nx + (camera.position.z - m.z) * m.nz > 0;
     // Le tremblement qui précède l'apesanteur (pas avec le mouvement réduit).
@@ -1146,7 +1148,7 @@ export async function demarrer(figure, { svg, modele }) {
   if (!vie.libre) annoncer("Cliquez sur le sol : Lemegéton y va. Le « i » ouvre ses réglages.");
   const voulu = MODELES.find((m) => m.cle === new URLSearchParams(location.search).get("robot"));
   if (voulu && voulu.cle !== choisi) changerModele(voulu);
-  return { lecteur, approcher, holo, pont, jeu, tir, tirer, jouerPanier, noter, L, vie, panneau, agir, alentour, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, allure: etatAllure, adapter, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
+  return { lecteur, passerSur, approche, approcher, holo, pont, jeu, tir, tirer, jouerPanier, noter, L, vie, panneau, agir, alentour, manip, chausser, demanderEcran, robot, scene, camera, orbite, image, aller, jouer, lumiere, gravite, choisirEcran, humeur, changerModele, modeles: MODELES, corps: () => actif, rendu, allure: etatAllure, adapter, lieux: LIEUX, gestes: GESTES, gestesMains: GESTES_MAINS };
 }
 
 // Lancement sur la page : la figure porte les adresses de ses ressources.

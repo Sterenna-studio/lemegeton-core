@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { SOLS, MURS, TAPIS } from "../catalogues/decors.js?v=8ebd8ed847";
 import { mur as dessinMur, sol as dessinSol, tapis as dessinTapis } from "../espace/decors.js?v=6c1feeb620";
 import { OBJETS, CASE } from "../catalogues/objets.js?v=b9e9aab0da";
-import { origine } from "./memoire.js?v=49b97a3def";
+import { origine } from "./memoire.js?v=27765f9fc0";
 import { couleur, emprise, pieces } from "../espace/objets.js?v=1997f7978b";
 import { box, frame } from "../moteur/geometrie.js?v=d755555dd4";
 import { BUREAU, MINITEL, PLATEAU, EPAIS, MUR, PORTE, R, SOCLE } from "./plan.js?v=d78dce2e09";
@@ -398,7 +398,7 @@ export function construireSalle({ decor, places, ecrans, tete }) {
   return {
     racine, solides, objets, murs, lampes, flottants, battants, cases, anneau, sol,
     /** Le même écran, prêté au lecteur (ecran.js) ; oublier() : au texte de revenir. */
-    ecranMinitel: { canvas: toileMinitel, texture: texMinitel, vu: "", oublier() { page = ""; this.vu = ""; } },
+    ecranMinitel: { canvas: toileMinitel, texture: texMinitel, x: MINITEL.x, y: PLATEAU + 64, z: MINITEL.z, h: 50, vu: "", oublier() { page = ""; this.vu = ""; } },
     /** Écran du Minitel : des lignes de texte, un curseur qui clignote. */
     ecrire(lignes, curseur) {
       const cle = `${lignes.join("\n")}|${curseur}`;

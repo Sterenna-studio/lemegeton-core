@@ -339,8 +339,11 @@ cas("salle 3D : elle se souvient, sans toucher à la pièce v2", () => {
 });
 const PROG = await charger("catalogues/programmes.js"), LECTEUR = await charger("salle3d/ecran.js");
 cas("salle 3D : les programmes de l'écran se dessinent, et son visage revient quand il réagit", () => {
-  const { PROGRAMMES, SUR, programmeDe, rebond } = PROG;
-  assert.equal(new Set(PROGRAMMES.map((p) => p.id)).size, PROGRAMMES.length); assert.deepEqual(SUR.map((s) => s.id), ["lui", "minitel"]);
+  const { PROGRAMMES, SUR, programmeDe, rebond, surDe } = PROG;
+  assert.equal(new Set(PROGRAMMES.map((p) => p.id)).size, PROGRAMMES.length); assert.deepEqual(SUR.map((s) => s.id), ["lui", "minitel", "pupitre"]);
+  for (const s of SUR) { assert.ok(s.label && /^sur /.test(s.ou), s.id); if (s.format) assert.ok(s.format.length === 2 && s.format.every((x) => x > 100 && x <= 1024), s.id); }
+  for (const s of SUR) assert.equal(MEMOIRE.departSalle(exemple, { v: 1, programme: { id: "mire", sur: s.id } }).programme.sur, s.id, "l'écran choisi est retrouvé");
+  assert.equal(surDe("zz").id, "lui"); assert.equal(surDe(undefined).id, "lui"); assert.equal(surDe("pupitre").id, "pupitre");
   assert.equal(programmeDe("toString"), null); assert.equal(programmeDe(null), null);
   for (const p of PROGRAMMES) {
     assert.match(p.id, /^[a-z]+$/); assert.ok(p.label && p.texte, p.id); assert.ok(Boolean(p.dessiner) !== Boolean(p.images), p.id);

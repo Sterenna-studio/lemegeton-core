@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "./textures.js?v=842f951d7b";
 import { BANC, BANQUETTE, PLANTES_PONT, PONT, PORTE, PUPITRE, R, TABLE, TELESCOPE, VERRE } from "./plan.js?v=d78dce2e09";
-import { pave, piece, plante } from "./salle.js?v=4e023f9afa";
+import { pave, piece, plante } from "./salle.js?v=b2b06c0682";
 
 const uni = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o });
 const metal = (c = "#59626a") => uni(c, { roughness: .4, metalness: .7 });
@@ -183,7 +183,11 @@ export function construirePont() {
   const cadre = pave(-52, 52, 0, 62, -3, 3, sombre, 3), vitreP = new THREE.Mesh(new THREE.PlaneGeometry(96, 54), new THREE.MeshBasicMaterial({ map: imageP, toneMapped: false })), dos = new THREE.Group();
   vitreP.position.set(0, 31, -3.8); vitreP.rotation.y = Math.PI; dos.add(cadre, vitreP); dos.position.set(0, 100, 14); dos.rotation.x = .18; pupitre.add(dos);
   pupitre.position.set(PUPITRE.x, 0, PUPITRE.z); pupitre.rotation.y = -Math.PI / 4; g.add(pupitre);
+  let menu = ["", []];
+  /** L'écran du pupitre, prêté au lecteur (ecran.js) ; oublier() : au menu de la table de revenir. */
+  const ecranP = { canvas: toileP, texture: imageP, vitre: vitreP, vu: "", oublier() { this.vu = ""; ecrireP(...menu); } };
   const ecrireP = (titre, lignes) => {
+    menu = [titre, lignes]; if (ecranP.vu) return; // un programme est dessus : le menu attend
     const c = toileP.getContext("2d"); c.fillStyle = "#04161c"; c.fillRect(0, 0, 512, 288); c.fillStyle = "#35e8ff"; c.fillRect(0, 0, 512, 54);
     c.textBaseline = "middle"; c.font = '700 30px "Courier New", monospace'; c.fillStyle = "#04161c"; c.fillText("TABLE HOLOGRAPHIQUE", 20, 29, 472);
     c.fillStyle = "#d8f6ff"; c.font = '700 42px "Courier New", monospace'; c.fillText(titre.toUpperCase(), 20, 112, 472);
@@ -211,7 +215,7 @@ export function construirePont() {
   for (const [x, z, s] of PLANTES_PONT) { const p = plante(110, 13, s); p.position.set(x, 0, z); g.add(p); }
 
   return {
-    racine: g, lampes, table, lampeTable, pupitre, ecrire: ecrireP, mobiles: [table, pupitre],
+    racine: g, lampes, table, lampeTable, pupitre, ecran: ecranP, ecrire: ecrireP, mobiles: [table, pupitre],
     /** projette : la table est allumée ; grand : l'hologramme remplit la verrière ; calme : mouvement réduit. */
     animer(tps, { projette = true, grand = 0, calme = false } = {}) {
       faisceau.visible = projette; faisceau.material.opacity = (.05 + (calme ? 0 : .012 * Math.sin(tps * 7))) * (1 - .6 * grand);

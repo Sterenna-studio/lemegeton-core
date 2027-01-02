@@ -250,8 +250,8 @@ l’atelier des animations ne changent pas.
   demandes) ou avancé (tous les réglages, un onglet par `data-page`). À droite, ou en bas sur téléphone debout.
 - **Ce que montrent les écrans** (`catalogues/programmes.js` pour les programmes, `salle3d/ecran.js` pour le
   lecteur) : ajouter un programme = ajouter une entrée (`dessiner()` ou `images`). Le lecteur peint sur toute toile :
-  son écran et le petit Minitel aujourd’hui, d’autres écrans ensuite. Une seule source à la fois, 24 images par
-  seconde au plus. Dès que Lemegéton réagit, parle ou dort, son visage revient (`partageEcran`). Une image ou une
+  son écran, le petit Minitel, le pupitre du pont (`SUR` ; `format` si l’écran n’est pas en 4/3). Une seule source à la fois, 24 images par
+  seconde au plus, et rien n’avance sur un écran qu’on ne voit pas (`salle3d/regard3d.js`, qui tient aussi « Voir de près »). Quand il est au pupitre, le menu de la table revient. Dès que Lemegéton réagit, parle ou dort, son visage revient (`partageEcran`). Une image ou une
   vidéo choisie par le visiteur reste dans son navigateur et n’est jamais gardée ; une vidéo démarre muette. Pas de
   site extérieur : un navigateur ne laisse pas le peindre sur une toile.
 - **Amitié et missions** (`catalogues/missions.js` pour les données, `salle3d/jeu.js` pour les règles) : ajouter une

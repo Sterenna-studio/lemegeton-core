@@ -2,8 +2,8 @@
 // menhir, un bassin et la niche de Mini-Titan. Ce qui pousse nourrit les bonbonnes du bord (regles.js).
 import * as THREE from "three";
 import { boisDe, suite, texture, toile } from "../salle3d/textures.js?v=842f951d7b";
-import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, uni } from "./commun3d.js?v=40c7dc3bd4";
-import { triskel } from "./dehors.js?v=473add3444";
+import { CLAIR, COQUE, CUIVRE, SOMBRE, cylindre, lampe, metal, neon, neonDe, neuve, pave, piece, plaque, uni } from "./commun3d.js?v=f56cd8540e";
+import { triskel } from "./dehors.js?v=b48e4f5fab";
 import { ARBRE, BACS, BASSIN, JARDIN, MENHIR, NICHE } from "./plan.js?v=1c5e42e11c";
 
 const T = Math.PI * 2, boule = (r, m, x, y, z) => piece(new THREE.SphereGeometry(r, 18, 14), m, x, y, z);
